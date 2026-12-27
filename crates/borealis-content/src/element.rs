@@ -131,6 +131,10 @@ pub struct MapsTo {
     pub kind: Option<MapKind>,
 }
 
+fn is_false(value: &bool) -> bool {
+    !*value
+}
+
 /// One content element.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -145,7 +149,7 @@ pub struct Element {
     /// Name (not id) of a Source element, or `Core`/`Internal`.
     pub source: String,
     /// Grants access to the character-sheet Psionics surfaces while this element is active.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[serde(default, skip_serializing_if = "is_false")]
     pub gives_psionics: bool,
     /// Target ruleset; absent means "the file's ruleset".
     #[serde(default, skip_serializing_if = "Option::is_none")]
