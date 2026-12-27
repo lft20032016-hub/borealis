@@ -144,6 +144,9 @@ pub struct Element {
     pub ty: String,
     /// Name (not id) of a Source element, or `Core`/`Internal`.
     pub source: String,
+    /// Grants access to the character-sheet Psionics surfaces while this element is active.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub gives_psionics: bool,
     /// Target ruleset; absent means "the file's ruleset".
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ruleset: Option<Ruleset>,
@@ -234,6 +237,7 @@ impl Element {
             name,
             ty,
             source,
+            gives_psionics,
             ruleset: _,
             supports,
             prerequisite,
@@ -260,6 +264,7 @@ impl Element {
             && self.name == *name
             && self.ty == *ty
             && self.source == *source
+            && self.gives_psionics == *gives_psionics
             && self.supports == *supports
             && self.prerequisite == *prerequisite
             && self.requirements == *requirements
@@ -380,6 +385,19 @@ mod tests {
         assert!(!e.has_support("x"));
         assert_eq!(e.all_rules().count(), 2);
         assert!(e.parse_requirements().unwrap().is_none());
+    }
+
+    #[test]
+    fn gives_psionics_round_trips_and_defaults_false() {
+        let plain = Element::new("ID_A", "A", "Class", "Core");
+        let json = serde_json::to_string(&plain).unwrap();
+        assert!(!json.contains("gives_psionics"));
+        let awakened: Element = serde_json::from_str(
+            r#"{"id":"ID_B","name":"B","type":"Feat","source":"Homebrew","gives_psionics":true}"#,
+        ).unwrap();
+        assert!(awakened.gives_psionics);
+        let back: Element = serde_json::from_str(&serde_json::to_string(&awakened).unwrap()).unwrap();
+        assert_eq!(back, awakened);
     }
 
     #[test]
