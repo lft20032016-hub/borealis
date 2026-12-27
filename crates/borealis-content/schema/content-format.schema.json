@@ -1034,6 +1034,11 @@
           "type": "string",
           "description": "Name (not id) of a Source element, or Core/Internal."
         },
+        "gives_psionics": {
+          "type": "boolean",
+          "default": false,
+          "description": "Unlocks Magic > Psionics and Play > Psionics while this element is active; does not grant or select abilities."
+        },
         "supports": {
           "type": "array",
           "items": {
