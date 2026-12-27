@@ -254,3 +254,38 @@ Forward compatibility should preserve unknown metadata where Borealis already su
 3. Add round-trip and validation tests using original synthetic content only.
 4. Add authoring form codecs for the new fields after the content contract is stable.
 5. Only then proceed to the character-sheet tab and runtime integration.
+
+
+## 12. Magic and Play views: selection versus use
+
+The character sheet has two views of the same Psionics data, with deliberately different responsibilities.
+
+### Magic > Psionics: manage and select
+
+This is the management/configuration view. It shows the catalog entries available to the character and the selections the character is allowed to make.
+
+- Browse eligible Psionic Abilities.
+- Make, change, and replace selections when allowed by the class/feature rules.
+- Review known, granted, and selected abilities, including their source and prerequisites.
+- Review progression and ability details.
+- It is the place where the player chooses which abilities their character has.
+
+### Play > Psionics: use selected abilities
+
+This is the play-time view. It shows only the abilities the character currently has access to and can use or consult during play.
+
+- Show abilities already selected, granted, or otherwise acquired.
+- Do not offer catalog browsing or new ability selection here.
+- Show relevant activation information, costs, augmentation choices, and supported action controls.
+- Show current resource values when relevant to using those abilities.
+- It is the place where the player accesses the abilities their character already has.
+
+### Shared data and visibility
+
+- Both views read from the same character Psionics state; they are not separate lists or separate ownership records.
+- A selection or grant made in Magic is reflected in Play.
+- A valid replacement/removal in Magic updates Play accordingly.
+- The Play view must not independently grant, select, or duplicate an ability.
+- Both Psionics views are visible only while the character has at least one active element with `gives_psionics: true`.
+- Hiding either view must not delete selections, grants, or character data.
+- The Magic view is the management surface; the Play view is the use surface. This distinction should remain explicit in navigation, permissions, and tests.
