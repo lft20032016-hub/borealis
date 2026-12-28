@@ -12,6 +12,7 @@ use crate::state::{CharacterState, Choice, ClassSlot, SlotKey};
 use crate::universe::{Cond, EditionStatus, UElem, URule, UStat, Universe};
 use borealis_content::expr::{BoolExpr, Dynamic, SupportsExpr, SupportsLeaf};
 use borealis_content::{Rule, SourceRestriction};
+use serde_json::Value;
 use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
