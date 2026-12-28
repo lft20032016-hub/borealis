@@ -209,6 +209,27 @@ Augmentation is modeled as optional enhancements attached to an ability. Each en
 
 The first implementation should not invent automatic effect execution for every free-text rule. Structured costs and supported mechanical effects can be automated; unsupported effects remain clearly presented as table-resolved text.
 
+### Resource-backed augmentation metadata
+
+```json
+{
+  "data": {
+    "psionics": {
+      "augmentations": [
+        {
+          "id": "overchannel",
+          "name": "Overchannel",
+          "description": "Increase the ability's damage.",
+          "resource": "psi_points",
+          "cost": 2
+        }
+      ]
+    }
+  }
+}
+```
+
+The `resource` value refers to a resource already declared by the owning class or feature through Borealis's existing resource rule. Play reads the current pool from the normal resource snapshot and spends it through the normal resource command. A missing resource is surfaced as unavailable; the Psionics layer does not create a parallel tracker. Base ability costs use the existing `resource_cost` rule and its `resource_costs` snapshot. Augmentation effects remain content-described unless a supported structured effect is authored.
 ## 8. Suggested JSON shape summary
 
 The intended separation is:
