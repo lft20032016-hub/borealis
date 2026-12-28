@@ -82,6 +82,7 @@ pub fn build_snapshot(input: &MapInput<'_>) -> CharacterSnapshot {
                 source: entry.element.source.clone(),
             },
             gives_psionics: entry.gives_psionics,
+            psionics: entry.element.data.get("psionics").cloned(),
             index: entry.index,
             parent: entry.parent,
             acquired: entry.acquired.clone(),
