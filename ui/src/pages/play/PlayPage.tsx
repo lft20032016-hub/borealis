@@ -83,6 +83,7 @@ function selectionBudgets(s: CharacterSnapshot): SelectionBudgetSummary[] {
 
 function Body({ s }: { s: CharacterSnapshot }) {
   const { play } = s;
+  const { mutate, busy } = useCharacter();
   const budgets = selectionBudgets(s);
   const [tab, setTab] = useState("play");
   const [sel, setSel] = useState<PlaySelection>(null);
@@ -129,10 +130,47 @@ function Body({ s }: { s: CharacterSnapshot }) {
         detail={<>
           <h1 className="v5-desc-title">{selected?.element.name ?? "Psionics"}</h1>
           <p className="v5-lead">{selected ? `${selected.element.source} · acquired by ${selected.acquired}` : "Select an acquired Psionic Ability to read its details."}</p>
+          {selected?.psionics && <>
+            <p className="v5-note">{[
+              selected.psionics.category,
+              selected.psionics.order ? `Order ${selected.psionics.order}` : null,
+              selected.psionics.at_will ? "At will" : null,
+            ].filter(Boolean).join(" · ")}</p>
+            {selected.psionics.activation && <dl className="v5-facts">
+              {selected.psionics.activation.time && <div><dt>Activation</dt><dd>{selected.psionics.activation.time}</dd></div>}
+              {selected.psionics.activation.range && <div><dt>Range</dt><dd>{selected.psionics.activation.range}</dd></div>}
+              {selected.psionics.activation.duration && <div><dt>Duration</dt><dd>{selected.psionics.activation.duration}</dd></div>}
+              {selected.psionics.activation.target && <div><dt>Target</dt><dd>{selected.psionics.activation.target}</dd></div>}
+              {selected.psionics.activation.concentration && <div><dt>Concentration</dt><dd>Required</dd></div>}
+            </dl>}
+          </>}
           {psionicDetail?.id === psionicId && <>
             {psionicDetail.facts.length > 0 && <dl className="v5-facts">{psionicDetail.facts.map((fact) => <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}</dl>}
             {psionicDetail.descriptionHtml ? <SafeHtml html={psionicDetail.descriptionHtml} /> : <p>No description is available.</p>}
           </>}
+          {selected?.psionics?.augmentations && selected.psionics.augmentations.length > 0 && <section className="pr-card">
+            <h2>Augmentations</h2>
+            <ul className="v5-list">
+              {selected.psionics.augmentations.map((augmentation) => {
+                const resource = augmentation.resource ? play.resources.find((item) => item.id === augmentation.resource) : undefined;
+                const cost = augmentation.cost ?? 0;
+                return <li key={augmentation.id} className="v5-row static">
+                  <span className="grow"><strong>{augmentation.name}</strong>
+                    <span className="v5-note" style={{ display: "block" }}>{augmentation.description}</span>
+                    {augmentation.resource && <span className="v5-note" style={{ display: "block" }}>
+                      {resource ? `${cost} ${resource.name} · ${resource.current}/${resource.max} remaining` : `Resource '${augmentation.resource}' is not currently available.`}
+                    </span>}
+                  </span>
+                  {augmentation.resource && cost > 0 && <button type="button" className="bp-choose-btn"
+                    disabled={busy || !resource || resource.current < cost}
+                    onClick={() => void mutate((api, id) => api.spendResource({ characterId: id, resourceId: augmentation.resource!, uses: cost }))}>
+                    Spend {cost}
+                  </button>}
+                </li>;
+              })}
+            </ul>
+            <p className="v5-note">Spending uses the character's existing resource tracker. Resolve the augmentation's described effect in play.</p>
+          </section>}
         </>}
         list={<div className="pr-cols pr-one">
           {abilities.length === 0
