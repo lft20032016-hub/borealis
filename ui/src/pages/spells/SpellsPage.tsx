@@ -191,7 +191,7 @@ function MagicBody() {
       </section>
     : sc.classes.length === 0 && !hasSpellSlots
       ? <p className="sp-empty">Your character doesn't have any spellcasting available here...</p>
-      : cur ? <ClassMagic key={cur.classSlotId} cls={cur} picked={picked} onPick={setPicked} /> : <Overview picked={picked} onPick={onPick} filter={filter} onFilter={setFilter} current={current} onCurrent={setCurrent} />;
+      : cur ? <ClassMagic key={cur.classSlotId} cls={cur} picked={picked} onPick={setPicked} /> : <Overview picked={picked} onPick={setPicked} filter={filter} onFilter={setFilter} current={current} onCurrent={setCurrent} />;
   return (
     <>
       <Tabs inBand tabs={tabs} active={activeId} onChange={(id) => { setActive(id); if (!filter.pinned) setFilter(EMPTY_FILTER); }} label="Magic sections" idPrefix="magic" />
