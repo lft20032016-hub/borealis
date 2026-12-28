@@ -167,6 +167,13 @@ function MagicBody() {
   const hasPsionics = snapshot.elements?.some((element) => element.givesPsionics) ?? false;
   const psionicAbilities = snapshot.elements?.filter((element) => element.element.type === "psionic-ability") ?? [];
   const psionicSlots = snapshot.slots.filter((slot) => slot.tab === "psionics");
+  const psionicProgressions = snapshot.elements.flatMap((entry) => {
+    const rows = entry.psionics?.order_progression;
+    if (!rows?.length) return [];
+    const classLevel = snapshot.level.classes.find((cls) => cls.classId === entry.element.id)?.level ?? 0;
+    const current = rows.filter((row) => row.class_level <= classLevel).sort((a, b) => b.class_level - a.class_level)[0];
+    return current ? [{ name: entry.element.name, level: classLevel, maximumOrder: current.maximum_order }] : [];
+  });
   const tabs = [
     { id: OVERVIEW, label: "Spellcasting" },
     ...sc.classes.map((c) => ({ id: c.classSlotId, label: phone ? c.className : c.className.toUpperCase() })),
@@ -182,6 +189,7 @@ function MagicBody() {
         <div className="sp-col"><div className="sp-main-wrap">
           <Band title="Psionics" />
           <p className="sp-empty">Browse the abilities eligible for each selection slot. Borealis applies the owning class or feature's selection rules and prerequisites.</p>
+          {psionicProgressions.length > 0 && <p className="sp-empty">{psionicProgressions.map((p) => `${p.name} ${p.level}: maximum Order ${p.maximumOrder}`).join(" · ")}</p>}
           {psionicSlots.length === 0
             ? <p className="sp-empty">No Psionic Ability selection slots are configured for this character.</p>
             : psionicSlots.map((slot) => <PsionicsSlotPicker key={slot.id} characterId={snapshot.id} slot={slot} picked={picked} onPick={setPicked} />)}
