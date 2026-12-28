@@ -8,7 +8,7 @@ import { renderApp, seededId } from "./utils";
 
 // Tester B13 (B-136): the phone Build badge counted picks that live on Magic, so the tester looked for them on Build.
 const byTab = (counts: Partial<Record<BuilderTab, number>>): Record<BuilderTab, number> => ({
-  race: 0, class: 0, background: 0, abilities: 0, feats: 0, languages: 0, proficiencies: 0, companion: 0, spells: 0, ...counts,
+  race: 0, class: 0, background: 0, abilities: 0, feats: 0, languages: 0, proficiencies: 0, companion: 0, spells: 0, psionics: 0, ...counts,
 });
 const snap = (counts: Partial<Record<BuilderTab, number>>): CharacterSnapshot => {
   const tabs = byTab(counts);
