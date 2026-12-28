@@ -44,12 +44,12 @@ const STARTING_EQUIPMENT_PROMPT = "Next: choose your starting equipment (Gear ta
 /** The Build section names (BuilderPage's tab labels); `race` follows the ruleset's word. */
 const SECTION: Record<Exclude<BuilderTab, "race" | "spells">, string> = {
   class: "Class", background: "Background", abilities: "Ability Scores", feats: "Feats", languages: "Languages",
-  proficiencies: "Proficiencies", companion: "Companion",
+  proficiencies: "Proficiencies", companion: "Companion", psionics: "Psionics",
 };
 
 /** Where a slot is picked, in the phone's words: the bottom tab, and the Build section. */
 function placeOf(slot: SelectionSlot, s: CharacterSnapshot): string {
-  if (slot.tab === "spells") return "Magic tab";
+  if (slot.tab === "spells" || slot.tab === "psionics") return "Magic tab";
   const section = slot.tab === "race" ? (s.ruleset === "dnd2024" ? "Species" : "Race") : SECTION[slot.tab];
   return `Build tab, ${section}`;
 }
