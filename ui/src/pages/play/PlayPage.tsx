@@ -1,8 +1,9 @@
-import { useState } from "react";
-import type { CharacterSnapshot, SelectionBudgetSummary } from "../../api/contract";
+import { useEffect, useState } from "react";
+import type { CharacterSnapshot, ElementDetail, SelectionBudgetSummary } from "../../api/contract";
 import { ExplainStat, Stat, StatRow, TabPanel, Tabs, signed } from "../../components";
 import { RequireCharacter } from "../../components/RequireCharacter";
 import { useCharacter } from "../../state/CharacterContext";
+import { useApi } from "../../state/ApiContext";
 import { AbilitiesPanel } from "./AbilitiesPanel";
 import { AttackDetail, AttacksPanel } from "./AttacksPanel";
 import { HitDiceCard } from "./DiceCards";
@@ -16,6 +17,7 @@ import { ConcentrationBanner, SpellSlotsCard } from "./SpellSlotsCard";
 import { SpellDetail, SpellsPanel } from "./SpellsPanel";
 import { TrackersCard } from "./TrackersCard";
 import { DefensesCard, FeatureDetail, FeaturesCard, SensesCard, SituationalCard } from "./TraitsPanel";
+import { SafeHtml } from "../../components";
 import "./play-sheet.css";
 
 /**
@@ -87,6 +89,16 @@ function Body({ s }: { s: CharacterSnapshot }) {
   const [featId, setFeatId] = useState<string | null>(null);
   const [attackId, setAttackId] = useState<string | null>(null);
   const [spellId, setSpellId] = useState<string | null>(null);
+  const [psionicId, setPsionicId] = useState<string | null>(null);
+  const [psionicDetail, setPsionicDetail] = useState<ElementDetail | null>(null);
+  const api = useApi();
+  useEffect(() => {
+    if (!psionicId) { setPsionicDetail(null); return; }
+    let current = true;
+    api.getElement({ elementId: psionicId }).then((detail) => { if (current) setPsionicDetail(detail); })
+      .catch(() => { if (current) setPsionicDetail(null); });
+    return () => { current = false; };
+  }, [api, psionicId]);
   const tabs = tabsFor(s);
   const active = tabs.some((t) => t.id === tab) ? tab : "play";
   const statRow = <StatTiles s={s} />;
@@ -112,16 +124,29 @@ function Body({ s }: { s: CharacterSnapshot }) {
       detail={<SpellDetail s={s} spellId={spellId} />} list={<div className={`pr-cols ${s.spellcasting.classes.length > 1 ? "" : "pr-one"}`}><RollBar s={s} /><SpellsPanel s={s} selectedId={spellId} onSelect={setSpellId} /></div>} />,
     psionics: () => {
       const abilities = s.elements?.filter((element) => element.element.type === "psionic-ability") ?? [];
-      return <PlaySplit label="Psionics" title={null} onClose={() => undefined}
-        detail={<><h1 className="v5-desc-title">Psionics</h1><p className="v5-lead">Abilities acquired by your character are listed here for use during play. Activation costs and augmentation will appear when their class rules are connected.</p></>}
+      const selected = abilities.find((entry) => entry.element.id === psionicId);
+      return <PlaySplit label="Psionics" title={selected?.element.name ?? null} onClose={() => setPsionicId(null)}
+        detail={<>
+          <h1 className="v5-desc-title">{selected?.element.name ?? "Psionics"}</h1>
+          <p className="v5-lead">{selected ? `${selected.element.source} · acquired by ${selected.acquired}` : "Select an acquired Psionic Ability to read its details."}</p>
+          {psionicDetail?.id === psionicId && <>
+            {psionicDetail.facts.length > 0 && <dl className="v5-facts">{psionicDetail.facts.map((fact) => <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}</dl>}
+            {psionicDetail.descriptionHtml ? <SafeHtml html={psionicDetail.descriptionHtml} /> : <p>No description is available.</p>}
+          </>}
+        </>}
         list={<div className="pr-cols pr-one">
           {abilities.length === 0
             ? <p className="sp-empty">No Psionic Abilities have been acquired yet.</p>
-            : <section className="pr-card"><h2>Acquired Psionic Abilities</h2>{abilities.map((entry) =>
-                <div className="pr-row" key={entry.index + ":" + entry.element.id}>
-                  <strong>{entry.element.name}</strong><span>{entry.element.source} · {entry.acquired}</span>
-                </div>
-              )}</section>}
+            : <section className="pr-card"><h2>Acquired Psionic Abilities</h2><ul className="v5-list">
+                {abilities.map((entry) =>
+                  <li key={entry.index + ":" + entry.element.id}>
+                    <button type="button" className="v5-row" aria-current={entry.element.id === psionicId}
+                      onClick={() => setPsionicId(entry.element.id)}>
+                      <span className="grow"><strong>{entry.element.name}</strong><span className="v5-note" style={{ display: "block" }}>{entry.element.source} · {entry.acquired}</span></span>
+                    </button>
+                  </li>
+                )}
+              </ul></section>}
         </div>} />;
     },
     traits: () => <PlaySplit label="Traits" title={feature?.name ?? null} onClose={() => setFeatId(null)} detail={<FeatureDetail feature={feature} />}
