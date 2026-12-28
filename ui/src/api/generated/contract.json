@@ -5011,6 +5011,16 @@
       "name": "CharacterDetails"
      }
     },
+    "elements": {
+     "opt": false,
+     "t": {
+      "k": "array",
+      "t": {
+       "k": "ref",
+       "name": "RegisteredElementSnapshot"
+      }
+     }
+    },
     "dirty": {
      "opt": false,
      "t": {
@@ -5152,6 +5162,16 @@
       "k": "prim"
      }
     }
+   }
+  },
+  "RegisteredElementSnapshot": {
+   "k": "object",
+   "props": {
+    "acquired": {"opt": false, "t": {"k": "prim"}},
+    "element": {"opt": false, "t": {"k": "ref", "name": "ElementRef"}},
+    "givesPsionics": {"opt": false, "t": {"k": "prim"}},
+    "index": {"opt": false, "t": {"k": "prim"}},
+    "parent": {"opt": false, "t": {"k": "prim"}}
    }
   },
   "CharacterStats": {
