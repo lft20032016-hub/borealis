@@ -80,6 +80,7 @@ pub fn ui_type(content_type: &str) -> &'static str {
         "Skill" => "skill",
         "Proficiency" => "proficiency",
         "Spell" => "spell",
+        "Psionic Ability" => "psionic-ability",
         "Item" | "Equipment Package" => "item",
         "Weapon" => "weapon",
         "Armor" => "armor",
