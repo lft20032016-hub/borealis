@@ -59,7 +59,7 @@ jobs:
         run: npm --prefix ui run build
 
       - name: Test Psionic Order progression
-        run: cargo test --release -p borealis-engine psionic_order
+        run: cargo test --release -p borealis-engine psionic
 
       - name: Build the Borealis desktop binary
         run: cargo build --release -p borealis
