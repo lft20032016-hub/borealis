@@ -164,7 +164,7 @@ function MagicBody() {
   if (!snapshot) return null;
   const sc = magicSpellcasting(snapshot.spellcasting);
   const hasPsionics = snapshot.elements?.some((element) => element.givesPsionics) ?? false;
-  const psionicAbilities = snapshot.elements?.filter((element) => element.element.type === "Psionic Ability") ?? [];
+  const psionicAbilities = snapshot.elements?.filter((element) => element.element.type === "psionic-ability") ?? [];
   const tabs = [
     { id: OVERVIEW, label: "Spellcasting" },
     ...sc.classes.map((c) => ({ id: c.classSlotId, label: phone ? c.className : c.className.toUpperCase() })),
