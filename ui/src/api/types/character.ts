@@ -624,7 +624,7 @@ export interface CharacterSnapshot {
   stats: CharacterStats;
   slots: SelectionSlot[];
   /** Active content elements, including the universal Psionics access flag. */
-  elements?: RegisteredElementSnapshot[];
+  elements: RegisteredElementSnapshot[];
   progress: SelectionProgress;
   spellcasting: SpellcastingState;
   inventory: InventoryState;
