@@ -277,6 +277,9 @@ pub struct ReplacedRef {
 pub struct RegisteredElement {
     /// The element.
     pub element: ElementRef,
+    /// This active element grants access to the character's Psionics surfaces.
+    #[serde(default)]
+    pub gives_psionics: bool,
     /// Instance index.
     pub index: usize,
     /// Parent instance index.

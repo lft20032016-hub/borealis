@@ -597,6 +597,15 @@ export interface CompanionFeature {
 
 /* ---------- Snapshot ---------- */
 
+/** One active element in the character's registered feature tree. */
+export interface RegisteredElementSnapshot {
+  element: ElementRef;
+  givesPsionics: boolean;
+  index: number;
+  parent: number | null;
+  acquired: string;
+}
+
 export interface CharacterSnapshot {
   id: string;
   name: string;
@@ -614,6 +623,8 @@ export interface CharacterSnapshot {
   abilities: AbilityState;
   stats: CharacterStats;
   slots: SelectionSlot[];
+  /** Active content elements, including the universal Psionics access flag. */
+  elements?: RegisteredElementSnapshot[];
   progress: SelectionProgress;
   spellcasting: SpellcastingState;
   inventory: InventoryState;

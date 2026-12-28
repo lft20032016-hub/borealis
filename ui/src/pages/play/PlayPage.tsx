@@ -29,6 +29,7 @@ function tabsFor(s: CharacterSnapshot) {
     { id: "abilities", label: "Abilities" },
     { id: "attacks", label: "Attacks" },
     ...(s.spellcasting.classes.length > 0 ? [{ id: "spells", label: "Spells" }] : []),
+    ...(s.elements?.some((element) => element.givesPsionics) ? [{ id: "psionics", label: "Psionics" }] : []),
     { id: "traits", label: "Traits" },
   ];
 }
@@ -109,6 +110,20 @@ function Body({ s }: { s: CharacterSnapshot }) {
       detail={<AttackDetail s={s} attack={attack} />} list={<div className="pr-cols pr-one"><RollBar s={s} /><AttacksPanel s={s} selectedId={attackId} onSelect={setAttackId} /></div>} />,
     spells: () => <PlaySplit label="Spells" title={spell?.name ?? null} onClose={() => setSpellId(null)}
       detail={<SpellDetail s={s} spellId={spellId} />} list={<div className={`pr-cols ${s.spellcasting.classes.length > 1 ? "" : "pr-one"}`}><RollBar s={s} /><SpellsPanel s={s} selectedId={spellId} onSelect={setSpellId} /></div>} />,
+    psionics: () => {
+      const abilities = s.elements?.filter((element) => element.element.type === "Psionic Ability") ?? [];
+      return <PlaySplit label="Psionics" title={null} onClose={() => undefined}
+        detail={<><h1 className="v5-desc-title">Psionics</h1><p className="v5-lead">Abilities acquired by your character are listed here for use during play. Activation costs and augmentation will appear when their class rules are connected.</p></>}
+        list={<div className="pr-cols pr-one">
+          {abilities.length === 0
+            ? <p className="sp-empty">No Psionic Abilities have been acquired yet.</p>
+            : <section className="pr-card"><h2>Acquired Psionic Abilities</h2>{abilities.map((entry) =>
+                <div className="pr-row" key={entry.index + ":" + entry.element.id}>
+                  <strong>{entry.element.name}</strong><span>{entry.element.source} · {entry.acquired}</span>
+                </div>
+              )}</section>}
+        </div>} />;
+    },
     traits: () => <PlaySplit label="Traits" title={feature?.name ?? null} onClose={() => setFeatId(null)} detail={<FeatureDetail feature={feature} />}
       list={<>{statRow}<FeaturesCard features={play.features} selectedId={featId} onSelect={setFeatId} />
         <DefensesCard play={play} /><SensesCard play={play} /><SituationalCard play={play} /></>} />,

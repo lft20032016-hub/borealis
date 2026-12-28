@@ -581,6 +581,7 @@ impl<'u> Evaluation<'u> {
                 let node = &self.graph.nodes[*n];
                 RegisteredElement {
                     element: element_ref(node.e),
+                    gives_psionics: node.e.el.gives_psionics,
                     index: index[n],
                     parent: node.parent.and_then(|p| index.get(&p).copied()),
                     acquired: match node.origin {

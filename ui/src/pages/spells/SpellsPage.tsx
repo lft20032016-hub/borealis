@@ -163,18 +163,40 @@ function MagicBody() {
   }, [wanted]);
   if (!snapshot) return null;
   const sc = magicSpellcasting(snapshot.spellcasting);
-  const tabs = [{ id: OVERVIEW, label: "Spellcasting" }, ...sc.classes.map((c) => ({ id: c.classSlotId, label: phone ? c.className : c.className.toUpperCase() }))];
+  const hasPsionics = snapshot.elements?.some((element) => element.givesPsionics) ?? false;
+  const psionicAbilities = snapshot.elements?.filter((element) => element.element.type === "Psionic Ability") ?? [];
+  const tabs = [
+    { id: OVERVIEW, label: "Spellcasting" },
+    ...sc.classes.map((c) => ({ id: c.classSlotId, label: phone ? c.className : c.className.toUpperCase() })),
+    ...(hasPsionics ? [{ id: "psionics", label: "Psionics" }] : []),
+  ];
   const cur = sc.classes.find((c) => c.classSlotId === active);
+  const psionicsActive = hasPsionics && active === "psionics";
+  const activeId = psionicsActive ? "psionics" : cur ? cur.classSlotId : OVERVIEW;
   // B1: a feat's spell picks (Magic Initiate) are made here even without a spellcasting class.
   const hasSpellSlots = snapshot.slots.some((s) => s.tab === "spells");
-  const body = sc.classes.length === 0 && !hasSpellSlots
-    ? <p className="sp-empty">Your character doesn't have any spellcasting available here...</p>
-    : cur ? <ClassMagic key={cur.classSlotId} cls={cur} picked={picked} onPick={setPicked} /> : <Overview picked={picked} onPick={setPicked} filter={filter} onFilter={setFilter} current={current} onCurrent={setCurrent} />;
+  const body = psionicsActive
+    ? <section className="sp-block" aria-label="Psionics management">
+        <div className="sp-col"><div className="sp-main-wrap">
+          <Band title="Psionics" />
+          <p className="sp-empty">Your character has Psionics access. Abilities already acquired by this character appear here.</p>
+          {psionicAbilities.length === 0
+            ? <p className="sp-empty">No Psionic Abilities have been acquired yet.</p>
+            : <ul className="sp-known">{psionicAbilities.map((entry) =>
+                <li key={entry.index + ":" + entry.element.id}>
+                  <strong>{entry.element.name}</strong><span>{entry.element.source} · {entry.acquired}</span>
+                </li>
+              )}</ul>}
+        </div></div>
+      </section>
+    : sc.classes.length === 0 && !hasSpellSlots
+      ? <p className="sp-empty">Your character doesn't have any spellcasting available here...</p>
+      : cur ? <ClassMagic key={cur.classSlotId} cls={cur} picked={picked} onPick={setPicked} /> : <Overview picked={picked} onPick={onPick} filter={filter} onFilter={setFilter} current={current} onCurrent={setCurrent} />;
   return (
     <>
-      <Tabs inBand tabs={tabs} active={cur ? cur.classSlotId : OVERVIEW} onChange={(id) => { setActive(id); if (!filter.pinned) setFilter(EMPTY_FILTER); }} label="Magic sections" idPrefix="magic" />
+      <Tabs inBand tabs={tabs} active={activeId} onChange={(id) => { setActive(id); if (!filter.pinned) setFilter(EMPTY_FILTER); }} label="Magic sections" idPrefix="magic" />
       <h1 className="sr-only">Magic</h1>
-      <TabPanel active={cur ? cur.classSlotId : OVERVIEW} idPrefix="magic">
+      <TabPanel active={activeId} idPrefix="magic">
         <TwoPane left={<div className="sp-page"><ErrorBoundary label="This Magic section" resetKey={snapshot}>{body}</ErrorBoundary></div>} descEmpty={!picked} descId={picked} />
       </TabPanel>
     </>
