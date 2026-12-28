@@ -126,6 +126,8 @@ function Body({ s }: { s: CharacterSnapshot }) {
     psionics: () => {
       const abilities = s.elements?.filter((element) => element.element.type === "psionic-ability") ?? [];
       const selected = abilities.find((entry) => entry.element.id === psionicId);
+      const activationCost = selected ? play.resourceCosts.find((cost) => cost.option === selected.element.name) : undefined;
+      const activationResource = activationCost ? play.resources.find((resource) => resource.id === activationCost.resource) : undefined;
       return <PlaySplit label="Psionics" title={selected?.element.name ?? null} onClose={() => setPsionicId(null)}
         detail={<>
           <h1 className="v5-desc-title">{selected?.element.name ?? "Psionics"}</h1>
@@ -148,6 +150,15 @@ function Body({ s }: { s: CharacterSnapshot }) {
             {psionicDetail.facts.length > 0 && <dl className="v5-facts">{psionicDetail.facts.map((fact) => <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}</dl>}
             {psionicDetail.descriptionHtml ? <SafeHtml html={psionicDetail.descriptionHtml} /> : <p>No description is available.</p>}
           </>}
+          {activationCost && <section className="pr-card">
+            <h2>Activation cost</h2>
+            <p>{activationResource ? `${activationCost.cost} ${activationResource.name} · ${activationResource.current}/${activationResource.max} remaining` : `Resource '${activationCost.resource}' is not currently available.`}</p>
+            {activationResource && activationCost.cost > 0 && <button type="button" className="bp-choose-btn"
+              disabled={busy || activationResource.current < activationCost.cost}
+              onClick={() => void mutate((api, id) => api.spendResource({ characterId: id, resourceId: activationCost.resource, uses: activationCost.cost }))}>
+              Spend {activationCost.cost}
+            </button>}
+          </section>}
           {selected?.psionics?.augmentations && selected.psionics.augmentations.length > 0 && <section className="pr-card">
             <h2>Augmentations</h2>
             <ul className="v5-list">
