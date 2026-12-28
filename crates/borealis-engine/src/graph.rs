@@ -1374,6 +1374,23 @@ impl<'u> Graph<'u> {
         if !type_ok || !(cand.edition.is_accepted() || inherited || kept || relax.edition) {
             return false;
         }
+        // Psionic Orders are class-specific. A class with no progression table imposes no cap;
+        // when it has one, the latest row at or below that class's own level applies.
+        if cand.el.ty == "Psionic Ability" {
+            if let Some(order) = cand.el.data.get("psionics").and_then(|p| p.get("order")).and_then(Value::as_u64) {
+                let manager = n.mgr;
+                let class_data = self.nodes.iter()
+                    .find(|node| node.alive && node.mgr == manager
+                        && matches!(node.e.el.ty.as_str(), "Class" | "Multiclass"))
+                    .map(|node| &node.e.el.data);
+                let progression = class_data
+                    .and_then(|data| data.get("psionics"))
+                    .and_then(|data| data.get("order_progression"));
+                if !psionic_order_within_progression(progression, self.mgr_level(manager), order) {
+                    return false;
+                }
+            }
+        }
         if !existing {
             // a superseded foreign element (its native equivalent replaces it) is still one a
             // character of its own edition uses: the relaxed check counts it
@@ -1918,6 +1935,26 @@ impl DynamicSupports for SpellDynamics<'_, '_> {
     }
 }
 
+/// Whether a Psionic Ability's Order is within the owning class's optional progression table.
+/// No table means no class-imposed Order cap; a present table with no applicable row grants no Order yet.
+fn psionic_order_within_progression(
+    progression: Option<&Value>,
+    class_level: u32,
+    order: u64,
+) -> bool {
+    let Some(rows) = progression.and_then(Value::as_array) else {
+        return true;
+    };
+    rows.iter()
+        .filter_map(|row| {
+            let level = row.get("class_level")?.as_u64()?;
+            let maximum = row.get("maximum_order")?.as_u64()?;
+            (level <= u64::from(class_level)).then_some((level, maximum))
+        })
+        .max_by_key(|(level, _)| *level)
+        .is_some_and(|(_, maximum)| order <= maximum)
+}
+
 /// The Secret tag of a language (Druidic, Thieves' Cant): its own tag, the implicit one of a `Secret` setter, or the
 /// Core support id.
 const SECRET_TAGS: [&str; 2] = ["Secret", "ID_INTERNAL_SUPPORT_LANGUAGE_SECRET"];
@@ -1945,6 +1982,26 @@ fn secret_language_hidden(s: &borealis_content::SelectRule, cand: &UElem) -> boo
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn psionic_order_progression_uses_the_latest_class_level_row() {
+        let progression = serde_json::json!([
+            { "class_level": 1, "maximum_order": 1 },
+            { "class_level": 3, "maximum_order": 2 },
+            { "class_level": 5, "maximum_order": 4 }
+        ]);
+        assert!(!psionic_order_within_progression(Some(&progression), 1, 2));
+        assert!(psionic_order_within_progression(Some(&progression), 1, 1));
+        assert!(psionic_order_within_progression(Some(&progression), 4, 2));
+        assert!(!psionic_order_within_progression(Some(&progression), 4, 3));
+        assert!(psionic_order_within_progression(Some(&progression), 5, 4));
+        assert!(!psionic_order_within_progression(Some(&progression), 5, 5));
+    }
+
+    #[test]
+    fn missing_psionic_progression_does_not_impose_an_order_cap() {
+        assert!(psionic_order_within_progression(None, 1, 9));
+    }
 
     #[test]
     fn literal_level_spell_selects() {
