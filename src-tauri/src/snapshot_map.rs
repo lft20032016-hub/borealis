@@ -1,8 +1,9 @@
 //! Engine snapshot -> contract `CharacterSnapshot` (identity, levels, abilities, stats, slots).
 
 use crate::dto::{
-    AbilityRecord, AbilityState, CharacterSnapshot, CharacterStats, ClassLevelInfo, FeatureEntry,
-    LevelState, PointBuyState, ProficiencyGroup, RollRecord, SaveEntry, SelectionProgress,
+    AbilityRecord, AbilityState, CharacterSnapshot, CharacterStats, ClassLevelInfo, ElementRef,
+    FeatureEntry, LevelState, PointBuyState, ProficiencyGroup, RegisteredElementDto, RollRecord,
+    SaveEntry, SelectionProgress,
     SelectionSlot, SkillEntry, StandardArrayState, SuggestedScores,
 };
 use crate::extras::{self, ui_extras};
@@ -73,6 +74,18 @@ pub fn build_snapshot(input: &MapInput<'_>) -> CharacterSnapshot {
         abilities: abilities(input, &engine_snap),
         stats: stats(&engine_snap),
         slots,
+        elements: engine_snap.elements.iter().map(|entry| RegisteredElementDto {
+            element: ElementRef {
+                id: entry.element.id.clone(),
+                name: entry.element.name.clone(),
+                ty: ids::ui_type(&entry.element.ty).to_string(),
+                source: entry.element.source.clone(),
+            },
+            gives_psionics: entry.gives_psionics,
+            index: entry.index,
+            parent: entry.parent,
+            acquired: entry.acquired.clone(),
+        }).collect(),
         progress,
         spellcasting: extras::spellcasting(input, &engine_snap),
         inventory: extras::inventory(input, &engine_snap),
