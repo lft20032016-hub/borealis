@@ -10,7 +10,10 @@
   ],
   "properties": {
     "format": {
-      "enum": ["borealis-content/1", "aurora-content/1"],
+      "enum": [
+        "borealis-content/1",
+        "aurora-content/1"
+      ],
       "description": "Schema identifier and major version. aurora-content/1 is the pre-rename id, accepted on read."
     },
     "info": {
@@ -187,7 +190,10 @@
       ],
       "properties": {
         "format": {
-          "enum": ["borealis-index/1", "aurora-index/1"]
+          "enum": [
+            "borealis-index/1",
+            "aurora-index/1"
+          ]
         },
         "min_app_version": {
           "type": "string",
@@ -1016,7 +1022,14 @@
       "description": "Shared psionic catalog metadata or class-owned progression. The character sheet interprets these fields without assuming a specific psionic class system.",
       "properties": {
         "category": {
-          "enum": ["power", "talent", "discipline", "mode", "psionic_spell", "other"]
+          "enum": [
+            "power",
+            "talent",
+            "discipline",
+            "mode",
+            "psionic_spell",
+            "other"
+          ]
         },
         "order": {
           "type": "integer",
@@ -1025,8 +1038,12 @@
         },
         "tier": {
           "oneOf": [
-            { "type": "string" },
-            { "type": "object" }
+            {
+              "type": "string"
+            },
+            {
+              "type": "object"
+            }
           ]
         },
         "at_will": {
@@ -1035,29 +1052,58 @@
         "activation": {
           "type": "object",
           "properties": {
-            "time": { "type": "string" },
-            "range": { "type": "string" },
-            "duration": { "type": "string" },
-            "target": { "type": "string" },
-            "concentration": { "type": "boolean" }
+            "time": {
+              "type": "string"
+            },
+            "range": {
+              "type": "string"
+            },
+            "duration": {
+              "type": "string"
+            },
+            "target": {
+              "type": "string"
+            },
+            "concentration": {
+              "type": "boolean"
+            }
           },
           "additionalProperties": true
         },
         "spell_reference": {
           "type": "object",
-          "required": ["id"],
+          "required": [
+            "id"
+          ],
           "properties": {
-            "id": { "type": "string", "minLength": 1 },
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
             "overrides": {
               "type": "object",
               "properties": {
-                "name": { "type": "string" },
-                "description": { "type": "string" },
-                "time": { "type": "string" },
-                "range": { "type": "string" },
-                "duration": { "type": "string" },
-                "target": { "type": "string" },
-                "components": { "type": "string" }
+                "name": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "time": {
+                  "type": "string"
+                },
+                "range": {
+                  "type": "string"
+                },
+                "duration": {
+                  "type": "string"
+                },
+                "target": {
+                  "type": "string"
+                },
+                "components": {
+                  "type": "string"
+                }
               },
               "additionalProperties": false
             }
@@ -1066,22 +1112,73 @@
         },
         "contains": {
           "type": "array",
-          "items": { "type": "string", "minLength": 1 },
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
           "uniqueItems": true
         },
         "keywords": {
           "type": "array",
-          "items": { "type": "string" },
+          "items": {
+            "type": "string"
+          },
           "uniqueItems": true
         },
         "order_progression": {
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["class_level", "maximum_order"],
+            "required": [
+              "class_level",
+              "maximum_order"
+            ],
             "properties": {
-              "class_level": { "type": "integer", "minimum": 1 },
-              "maximum_order": { "type": "integer", "minimum": 1, "maximum": 9 }
+              "class_level": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "maximum_order": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "augmentations": {
+          "type": "array",
+          "description": "Optional augmentations for this ability. Each cost spends from a class- or feature-owned resource already defined by Borealis.",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "name",
+              "description"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": {
+                "type": "string"
+              },
+              "resource": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Existing resource id declared by the owning class or feature."
+              },
+              "cost": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Amount spent from the named existing resource."
+              }
             },
             "additionalProperties": false
           }
@@ -1219,7 +1316,9 @@
           "type": "object",
           "description": "Structured type-specific data. The psionics member has a shared schema; other members remain extensible.",
           "properties": {
-            "psionics": { "$ref": "#/$defs/PsionicsData" }
+            "psionics": {
+              "$ref": "#/$defs/PsionicsData"
+            }
           }
         }
       },
