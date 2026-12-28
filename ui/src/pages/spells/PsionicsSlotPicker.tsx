@@ -28,6 +28,8 @@ export function PsionicsSlotPicker({ characterId, slot, picked, onPick }: {
             <span className="ap-stats">{slot.required ? "Required selection" : "Optional selection"}</span>
           </div>
           {slot.chosen && <p className="sp-empty">Selected: <strong>{slot.chosen.name}</strong></p>}
+          {slot.chosen && !slot.required && !slot.locked && <Button small variant="ghost" disabled={busy}
+            onClick={() => void mutate((api, id) => api.clearSelection({ characterId: id, slotId: slot.id }))}>Clear selection</Button>}
           {slot.hint && <p className="sp-empty">{slot.hint}</p>}
           {picker.showBar && <PickerFilterBar title="psionic abilities" filter={picker.filter} onChange={picker.setFilter}
             sources={picker.sources} editions={picker.editions} cleared={picker.cleared}
