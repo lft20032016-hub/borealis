@@ -398,6 +398,12 @@ mod tests {
     }
 
     #[test]
+    fn psionic_abilities_use_the_magic_psionics_tab() {
+        assert_eq!(tab_for("Psionic Ability"), "psionics");
+        assert!(TABS.contains(&"psionics"));
+    }
+
+    #[test]
     fn rfc3339_formats_known_instants() {
         assert_eq!(rfc3339(SystemTime::UNIX_EPOCH), "1970-01-01T00:00:00Z");
         let t = SystemTime::UNIX_EPOCH + Duration::from_secs(1_709_210_096);
