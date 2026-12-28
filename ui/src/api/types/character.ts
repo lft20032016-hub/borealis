@@ -598,10 +598,40 @@ export interface CompanionFeature {
 
 /* ---------- Snapshot ---------- */
 
+/** Structured Psionics metadata carried by an active catalog element. */
+export interface PsionicActivation {
+  time?: string;
+  range?: string;
+  duration?: string;
+  target?: string;
+  concentration?: boolean;
+}
+export interface PsionicAugmentation {
+  id: string;
+  name: string;
+  description: string;
+  resource?: string;
+  cost?: number;
+}
+export interface PsionicOrderProgression {
+  class_level: number;
+  maximum_order: number;
+}
+export interface PsionicMetadata {
+  category?: "power" | "talent" | "discipline" | "mode" | "psionic_spell" | "other";
+  order?: number;
+  tier?: string | Record<string, unknown>;
+  at_will?: boolean;
+  activation?: PsionicActivation;
+  augmentations?: PsionicAugmentation[];
+  order_progression?: PsionicOrderProgression[];
+}
+
 /** One active element in the character's registered feature tree. */
 export interface RegisteredElementSnapshot {
   element: ElementRef;
   givesPsionics: boolean;
+  psionics?: PsionicMetadata | null;
   index: number;
   parent: number | null;
   acquired: string;
