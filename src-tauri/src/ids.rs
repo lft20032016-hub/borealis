@@ -106,12 +106,13 @@ pub fn tab_for(content_type: &str) -> &'static str {
         "Proficiency" | "Skill" => "proficiencies",
         "Companion" => "companion",
         "Spell" => "spells",
+        "Psionic Ability" => "psionics",
         _ => "class",
     }
 }
 
 /// All builder tabs, in the order of the UI's `BuilderTab`.
-pub const TABS: [&str; 9] = [
+pub const TABS: [&str; 10] = [
     "race",
     "class",
     "background",
@@ -121,6 +122,7 @@ pub const TABS: [&str; 9] = [
     "proficiencies",
     "companion",
     "spells",
+    "psionics",
 ];
 
 /// Selection Flow priority of a content type `flow_priority` does not list: after every listed one.
