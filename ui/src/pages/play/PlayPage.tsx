@@ -111,7 +111,7 @@ function Body({ s }: { s: CharacterSnapshot }) {
     spells: () => <PlaySplit label="Spells" title={spell?.name ?? null} onClose={() => setSpellId(null)}
       detail={<SpellDetail s={s} spellId={spellId} />} list={<div className={`pr-cols ${s.spellcasting.classes.length > 1 ? "" : "pr-one"}`}><RollBar s={s} /><SpellsPanel s={s} selectedId={spellId} onSelect={setSpellId} /></div>} />,
     psionics: () => {
-      const abilities = s.elements?.filter((element) => element.element.type === "Psionic Ability") ?? [];
+      const abilities = s.elements?.filter((element) => element.element.type === "psionic-ability") ?? [];
       return <PlaySplit label="Psionics" title={null} onClose={() => undefined}
         detail={<><h1 className="v5-desc-title">Psionics</h1><p className="v5-lead">Abilities acquired by your character are listed here for use during play. Activation costs and augmentation will appear when their class rules are connected.</p></>}
         list={<div className="pr-cols pr-one">
