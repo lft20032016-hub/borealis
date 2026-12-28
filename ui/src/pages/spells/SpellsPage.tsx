@@ -12,6 +12,7 @@ import { Band, TwoPane } from "./TwoPane";
 import { classesScope, EMPTY_FILTER, filterClass, type FilterScope, SpellFilterBar, type SpellFilterState } from "./SpellFilter";
 import { catalogueClassOf, SlotsTable, sourceOf } from "./SlotsTable";
 import { SlotOptionsGrid } from "./SlotOptionsGrid";
+import { PsionicsSlotPicker } from "./PsionicsSlotPicker";
 import { PickerStateProvider } from "../builder/pickerState";
 import { AddedPicks } from "../builder/AddedPicks";
 import { magicSpellcasting } from "./magicSpellcasting";
@@ -165,6 +166,7 @@ function MagicBody() {
   const sc = magicSpellcasting(snapshot.spellcasting);
   const hasPsionics = snapshot.elements?.some((element) => element.givesPsionics) ?? false;
   const psionicAbilities = snapshot.elements?.filter((element) => element.element.type === "psionic-ability") ?? [];
+  const psionicSlots = snapshot.slots.filter((slot) => slot.tab === "psionics");
   const tabs = [
     { id: OVERVIEW, label: "Spellcasting" },
     ...sc.classes.map((c) => ({ id: c.classSlotId, label: phone ? c.className : c.className.toUpperCase() })),
@@ -179,14 +181,18 @@ function MagicBody() {
     ? <section className="sp-block" aria-label="Psionics management">
         <div className="sp-col"><div className="sp-main-wrap">
           <Band title="Psionics" />
-          <p className="sp-empty">Your character has Psionics access. Abilities already acquired by this character appear here.</p>
-          {psionicAbilities.length === 0
-            ? <p className="sp-empty">No Psionic Abilities have been acquired yet.</p>
-            : <ul className="sp-known">{psionicAbilities.map((entry) =>
-                <li key={entry.index + ":" + entry.element.id}>
-                  <strong>{entry.element.name}</strong><span>{entry.element.source} · {entry.acquired}</span>
-                </li>
-              )}</ul>}
+          <p className="sp-empty">Browse the abilities eligible for each selection slot. Borealis applies the owning class or feature's selection rules and prerequisites.</p>
+          {psionicSlots.length === 0
+            ? <p className="sp-empty">No Psionic Ability selection slots are configured for this character.</p>
+            : psionicSlots.map((slot) => <PsionicsSlotPicker key={slot.id} characterId={snapshot.id} slot={slot} picked={picked} onPick={setPicked} />)}
+          {psionicAbilities.length > 0 && <>
+            <h2>Acquired Psionic Abilities</h2>
+            <ul className="sp-known">{psionicAbilities.map((entry) =>
+              <li key={entry.index + ":" + entry.element.id}>
+                <strong>{entry.element.name}</strong><span>{entry.element.source} · {entry.acquired}</span>
+              </li>
+            )}</ul>
+          </>}
         </div></div>
       </section>
     : sc.classes.length === 0 && !hasSpellSlots
