@@ -78,7 +78,7 @@ pub fn build_snapshot(input: &MapInput<'_>) -> CharacterSnapshot {
             element: ElementRef {
                 id: entry.element.id.clone(),
                 name: entry.element.name.clone(),
-                ty: ids::ui_type(&entry.element.ty).to_string(),
+                ty: ui_type(&entry.element.ty).to_string(),
                 source: entry.element.source.clone(),
             },
             gives_psionics: entry.gives_psionics,
