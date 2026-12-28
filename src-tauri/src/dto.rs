@@ -2,6 +2,7 @@
 
 use borealis_engine::state::AbilityMethod;
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use std::collections::BTreeMap;
 
 pub use borealis_content::Ruleset;
@@ -831,6 +832,8 @@ pub struct AbilityLineDto {
 pub struct RegisteredElementDto {
     pub element: ElementRef,
     pub gives_psionics: bool,
+    /// Structured catalog metadata for this element, when it defines Psionics data.
+    pub psionics: Option<Value>,
     pub index: usize,
     pub parent: Option<usize>,
     pub acquired: String,
