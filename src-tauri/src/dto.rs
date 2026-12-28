@@ -825,6 +825,17 @@ pub struct AbilityLineDto {
     pub damage: String,
 }
 
+/// One registered element in the active character graph.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RegisteredElementDto {
+    pub element: ElementRef,
+    pub gives_psionics: bool,
+    pub index: usize,
+    pub parent: Option<usize>,
+    pub acquired: String,
+}
+
 /// The complete character view, returned by every mutation.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -844,6 +855,8 @@ pub struct CharacterSnapshot {
     pub abilities: AbilityState,
     pub stats: CharacterStats,
     pub slots: Vec<SelectionSlot>,
+    /// Active elements registered on the character, including Psionics access providers.
+    pub elements: Vec<RegisteredElementDto>,
     pub progress: SelectionProgress,
     pub spellcasting: SpellcastingState,
     pub inventory: InventoryState,
