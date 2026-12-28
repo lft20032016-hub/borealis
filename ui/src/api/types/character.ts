@@ -12,7 +12,8 @@ export type BuilderTab =
   | "languages"
   | "proficiencies"
   | "companion"
-  | "spells";
+  | "spells"
+  | "psionics";
 
 /** Gender is a free string; the UI offers suggestions. */
 export interface CharacterSummary {
