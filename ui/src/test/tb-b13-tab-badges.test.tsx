@@ -49,6 +49,12 @@ describe("bottom tab badges count open picks per tab (B13)", () => {
     expect(openPicksFor("play", s, true)).toBe(0);
   });
 
+  it("on a phone, Psionics selections are counted on Magic", () => {
+    const s = snap({ psionics: 2 });
+    expect(openPicksFor("magic", s, true)).toBe(2);
+    expect(openPicksFor("build", s, true)).toBe(0);
+  });
+
   it("with only Magic Initiate spell picks open, Build shows nothing on a phone", () => {
     const s = snap({ spells: 3 });
     expect(openPicksFor("build", s, true)).toBe(0);
