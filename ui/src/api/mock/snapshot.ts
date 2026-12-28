@@ -126,6 +126,7 @@ export function buildSnapshot(input: MockCharacter, rules: RuleSettings): { char
     id: c.id, name: c.name, ruleset: c.ruleset, portrait: c.portrait, group: c.group, favorite: c.favorite, vaultNote: c.vaultNote ?? null, dirty: c.dirty, displayPath: c.path ?? "",
     level: deriveLevel(c), abilities, stats, slots, progress: progress(slots),
     spellcasting, inventory: inv, details: c.details, detailChoices: detailChoices(),
+    elements: [],
     attacks: resolveAttacks(c, mods, profBonus(totalLevel(c))),
     companion: companions[0] ?? null, companions, options: c.options,
     availableOptions: OPTION_DEFS, sourceRestrictions: c.sourceRestrictions, notices: c.notices, missingContent: [],
