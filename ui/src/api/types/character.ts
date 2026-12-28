@@ -624,6 +624,9 @@ export interface PsionicMetadata {
   at_will?: boolean;
   activation?: PsionicActivation;
   augmentations?: PsionicAugmentation[];
+  spell_reference?: { id: string; overrides?: Record<string, string> };
+  contains?: string[];
+  keywords?: string[];
   order_progression?: PsionicOrderProgression[];
 }
 
