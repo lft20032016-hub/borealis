@@ -10,9 +10,9 @@ export function openPicksFor(tabId: string, snapshot: CharacterSnapshot | null, 
   if (!snapshot) return 0;
   const { remaining, byTab } = snapshot.progress;
   if (!phone) return tabId === "build" ? remaining : 0;
-  const spells = byTab.spells ?? 0;
-  if (tabId === "build") return Math.max(0, remaining - spells);
-  if (tabId === "magic") return spells;
+  const magicPicks = (byTab.spells ?? 0) + (byTab.psionics ?? 0);
+  if (tabId === "build") return Math.max(0, remaining - magicPicks);
+  if (tabId === "magic") return magicPicks;
   if (tabId === "equipment") return openPackages(snapshot).length;
   return 0;
 }
