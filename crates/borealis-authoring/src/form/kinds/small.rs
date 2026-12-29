@@ -436,7 +436,7 @@ pub(super) fn other_kind() -> KindDef {
             "Play controls",
             GENERAL,
             Control::PsionicControls,
-            Codec::DataJson("play_controls"),
+            Codec::PsionicControls,
         )
         .default("[]")
         .help("Controls shown for this ability in Play > Psionics. Use dice buttons, manual trackers, or checkboxes."),

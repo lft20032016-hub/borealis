@@ -88,6 +88,8 @@ pub enum Codec {
     DataText(&'static str),
     /// An arbitrary structured `data` value edited by a dedicated form control.
     DataJson(&'static str),
+    /// Creator-defined Play controls nested in `data.psionics.play_controls`.
+    PsionicControls,
     /// A language's rarity: the setters `standard`/`exotic`/`secret`, the tag and `data.rarity`.
     LanguageRarity,
     /// The rule blocks (placement only: blocks live in `FormState::blocks`).
@@ -161,6 +163,7 @@ impl Codec {
             }
             Self::OtherSetters => s("setters"),
             Self::DataText(k) | Self::DataJson(k) => vec![format!("data.{k}")],
+            Self::PsionicControls => vec!["data.psionics.play_controls".into()],
             Self::LanguageRarity => {
                 let mut b: Vec<String> = RARITIES.iter().map(|r| format!("setter:{r}")).collect();
                 b.push("supports:Standard|Exotic|Secret|Rare".into());
@@ -464,6 +467,11 @@ pub(crate) fn read(codec: Codec, r: &mut Reader<'_>, cx: &FormContext<'_>) -> Op
             let v = r.take_data(k);
             plain(v.cloned().unwrap_or_else(|| json!([])), present(v))
         }
+        Codec::PsionicControls => {
+            let psionics = r.take_data("psionics");
+            let controls = psionics.and_then(|v| v.get("play_controls"));
+            plain(controls.cloned().unwrap_or_else(|| json!([])), present(psionics))
+        }
         Codec::LanguageRarity => small::read_rarity(r),
         Codec::Small(f) => small::read(f, r, cx),
         Codec::Item(f) => super::item_codec::read(f, r, cx),
@@ -677,6 +685,20 @@ pub(crate) fn write(
                 out.element.data.insert(k.to_string(), v);
             }
         }
+        Codec::PsionicControls => {
+            let controls: Value = decode(value, path)?;
+            let mut psionics = raw.and_then(stored).and_then(Value::as_object).cloned().unwrap_or_default();
+            if controls.is_null() || controls.as_array().is_some_and(|items| items.is_empty()) {
+                psionics.remove("play_controls");
+            } else {
+                psionics.insert("play_controls".into(), controls);
+            }
+            if psionics.is_empty() {
+                out.element.data.remove("psionics");
+            } else {
+                out.element.data.insert("psionics".into(), Value::Object(psionics));
+            }
+        }
         Codec::LanguageRarity => small::write_rarity(&text()?, memo, out, path)?,
         Codec::Small(f) => small::write(f, value, memo, path, out)?,
         Codec::Item(f) => super::item_codec::write(f, value, memo, path, out, cx)?,
@@ -747,6 +769,11 @@ fn write_raw(codec: Codec, m: &FieldMemo, out: &mut Out, path: &str) -> Result<(
         Codec::DataText(k) | Codec::DataJson(k) => {
             if let Some(v) = stored(raw) {
                 out.element.data.insert(k.to_string(), v.clone());
+            }
+        }
+        Codec::PsionicControls => {
+            if let Some(v) = stored(raw) {
+                out.element.data.insert("psionics".into(), v.clone());
             }
         }
         Codec::LanguageRarity => {

@@ -16176,6 +16176,10 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
           {
             "value": "Property",
             "label": "Property"
+          },
+          {
+            "value": "psionic-ability",
+            "label": "Psionic Ability"
           }
         ],
         "allowCustom": true,
