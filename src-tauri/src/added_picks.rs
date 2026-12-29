@@ -110,6 +110,7 @@ fn word(kind: AddedKind) -> &'static str {
         AddedKind::Spell => "spell",
         AddedKind::Language => "language",
         AddedKind::Proficiency => "proficiency",
+        AddedKind::Psionic => "psionic ability",
     }
 }
 
