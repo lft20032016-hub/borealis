@@ -8,7 +8,7 @@ import { setStatus } from "../../state/status";
 import { haptic } from "../../lib/haptics";
 
 /** The Add action's singular noun per kind ("Add Feat", "No feat matches."). */
-export const KIND_NOUN: Record<AddedKind, string> = { feat: "Feat", spell: "Spell", language: "Language", proficiency: "Proficiency" };
+export const KIND_NOUN: Record<AddedKind, string> = { feat: "Feat", spell: "Spell", language: "Language", proficiency: "Proficiency", psionic: "Psionic" };
 
 const levelText = (level: number): string => (level === 0 ? "Cantrip" : `Level ${level}`);
 
