@@ -489,7 +489,15 @@ impl<'u> Evaluation<'u> {
                     .then(|| self.graph.left_out_classes(id, si, &options))
                     .flatten();
                 let problem = if include_options {
-                    self.graph.slot_problem(id, si)
+                    self.graph.slot_problem(id, si).or_else(|| {
+                        crate::selection_budgets::problem(&self.graph, id, si).map(|message| {
+                            crate::snapshot::SlotProblem {
+                                message,
+                                elements: vec![n.e.el.id.clone()],
+                                own_rule: Some(slot.rule),
+                            }
+                        })
+                    })
                 } else {
                     None
                 };
