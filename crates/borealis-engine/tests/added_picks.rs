@@ -19,6 +19,7 @@ const PLAIN_PROXY: &str = "ID_TB_INTERNAL_ITEM_FEAT_PROXY_PLAIN";
 const STRONG: &str = "ID_TB_FEAT_STRONG";
 const TONGUE: &str = "ID_TB_LANGUAGE_OLD_TONGUE";
 const STEALTH: &str = "ID_PROFICIENCY_SKILL_STEALTH";
+const MIND_LANCE: &str = "ID_HOMEbrew_MIND_LANCE";
 const WIZARD: &str = "ID_2024_CLASS_WIZARD";
 const MAGIC_MISSILE: &str = "ID_2024_SPELL_MAGIC_MISSILE";
 const FIREBALL: &str = "ID_2024_SPELL_FIREBALL";
@@ -35,6 +36,8 @@ fn engine() -> &'static Engine {
             json!({"id": STRONG, "name": "Strong Feat", "type": "Feat", "source": BOOK,
                    "prerequisite": "Strength 13 or higher", "requirements": "[str:13]"}),
             json!({"id": TONGUE, "name": "Old Tongue", "type": "Language", "source": BOOK}),
+            // no `_PSIONIC_` in the id, mixed case, and a source with no abbreviation
+            json!({"id": MIND_LANCE, "name": "Mind Lance", "type": "Psionic Ability", "source": "Homebrew"}),
         ];
         let file: ContentFile =
             serde_json::from_value(json!({"format": "borealis-content/1", "elements": elements}))
@@ -417,4 +420,23 @@ fn a_proxy_id_both_srd_books_share_names_each_editions_own_spell() {
         "ID_PHB_SPELL_MAGIC_MISSILE",
         "the same Aurora id names the 2014 spell for a 2014 character"
     );
+}
+
+#[test]
+fn an_added_psionic_ability_registers_reloads_and_is_removed() {
+    let hero = wizard(1, 10);
+    assert_eq!(
+        offers(&hero, AddedKind::Psionic, None, MIND_LANCE),
+        Some(true)
+    );
+    let s = reload(&add(&hero, AddedKind::Psionic, MIND_LANCE, None));
+    let snap = engine().derive(&s);
+    assert!(snap.has_element(MIND_LANCE));
+    let added = pick(&snap.added_picks, MIND_LANCE);
+    assert_eq!((added.kind, added.applied), (AddedKind::Psionic, true));
+    assert_eq!(offers(&s, AddedKind::Psionic, None, MIND_LANCE), None);
+    let removed = commands::remove_pick(engine(), &s, &added.uid)
+        .expect("remove")
+        .state;
+    assert!(!engine().derive(&removed).has_element(MIND_LANCE));
 }
