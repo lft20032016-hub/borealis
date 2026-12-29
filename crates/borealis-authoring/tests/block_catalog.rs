@@ -141,8 +141,8 @@ fn every_engine_kind_has_a_block_and_every_block_an_engine_kind() {
     );
     assert_eq!(
         KNOWN_KINDS.len(),
-        72,
-        "the registry currently contains 72 kinds"
+        73,
+        "the registry currently contains 73 kinds"
     );
     assert_eq!(
         custom_blocks().len(),
