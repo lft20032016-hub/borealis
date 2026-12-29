@@ -503,6 +503,16 @@ fn feat_label(snap: &Engine, s: &SlotSnapshot) -> String {
         .unwrap_or_else(|| s.owner.name.clone())
 }
 
+fn other_edition(
+    o: &borealis_engine::snapshot::OtherEditionOptions,
+) -> crate::dto::OtherEditionOptions {
+    crate::dto::OtherEditionOptions {
+        edition: o.edition,
+        rejected: o.rejected,
+        not_allowed: o.not_allowed,
+    }
+}
+
 /// A7: what a Weapon Mastery pick is, numbered when the feature gives several ("(1 of 2)").
 const MASTERY_HINT: &str = "Choose a kind of weapon whose mastery property you can use";
 
@@ -603,15 +613,10 @@ fn slots(snap: &Engine) -> (Vec<SelectionSlot>, SelectionProgress) {
                 .empty_reason
                 .as_ref()
                 .map(|r| crate::dto::SlotEmptyReason {
-                    other_edition: r.other_edition.as_ref().map(|o| {
-                        crate::dto::OtherEditionOptions {
-                            edition: o.edition,
-                            rejected: o.rejected,
-                            not_allowed: o.not_allowed,
-                        }
-                    }),
+                    other_edition: r.other_edition.as_ref().map(other_edition),
                     restricted: r.restricted,
                 }),
+            left_out: s.left_out.as_ref().map(other_edition),
             problem: s.problem.as_ref().map(|p| p.message.clone()),
             prerequisites_unmet: s.prerequisites_unmet,
             selection_budget: s.selection_budget.as_ref().map(|b| {
@@ -706,6 +711,7 @@ mod tests {
             gained_level: 1,
             replaced: Vec::new(),
             empty_reason: None,
+            left_out: None,
             problem: None,
             prerequisites_unmet: false,
             selection_budget: None,
