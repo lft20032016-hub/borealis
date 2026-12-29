@@ -6,7 +6,7 @@ use borealis_engine::snapshot::CharacterSnapshot as Engine;
 use borealis_engine::spell_tracker::TrackerView;
 use borealis_engine::state::PlayState;
 use serde::Serialize;
-use serde_json::{Map, Value};
+use serde_json::{json, Map, Value};
 
 /// Rewrite every object key of `v` from snake_case to camelCase.
 #[must_use]
