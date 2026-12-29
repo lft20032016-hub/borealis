@@ -76,6 +76,11 @@ function withCurrent(choices: readonly { value: string; label: string }[], curre
  * linked with `aria-describedby` (8.3). Read-only fields (the Source label) are shown, not edited.
  */
 export function FieldView({ field, value, problems, onChange, kindId, idPrefix = "", childEditing, note }: FieldViewProps) {
+  const env = useCreatorEnv();
+  if (field.control === "psionicControls") {
+    const elementType = typeof env.form?.fields.type === "string" ? env.form.fields.type.toLowerCase() : "";
+    if (kindId !== "other" || !elementType.includes("psionic")) return null;
+  }
   const own = problemsFor(field, problems);
   const severity = fieldSeverity(own);
   const shown = BUILDERS.has(field.control) ? own.filter((p) => p.path === `fields.${field.key}`) : own;

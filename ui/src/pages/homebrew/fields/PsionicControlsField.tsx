@@ -26,6 +26,7 @@ export function PsionicControlsField({ id, value, onChange }: Props) {
     onChange(rows.map((row, i) => i === index ? { ...row, ...patch } as PsionicPlayControl : row));
   const changeKind = (index: number, kind: PsionicPlayControl["kind"]) => {
     const old = rows[index];
+    if (!old) return;
     const common = { id: old.id, label: old.label, ...(old.description ? { description: old.description } : {}) };
     const next: PsionicPlayControl = kind === "dice"
       ? { ...common, kind, expression: "1d6" }
