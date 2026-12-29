@@ -91,6 +91,8 @@ pub struct PlayStateDto {
     pub concentration_spells: Value,
     /// The user's own trackers.
     pub trackers: Value,
+    /// Character-specific values of creator-defined Psionics controls.
+    pub psionic_controls: Value,
     /// Hit dice per class (GitHub #1), with the spent counts (B-194).
     pub hit_dice: Vec<crate::play_rolls::HitDiceDto>,
     /// Current, maximum and temporary hit points (B-194).
@@ -136,6 +138,7 @@ pub fn play_state(s: &Engine, tracker: &TrackerView, play: &PlayState) -> PlaySt
         concentration: dto(&tracker.concentration),
         concentration_spells: dto(&tracker.concentration_spells),
         trackers: dto(&tracker.trackers),
+        psionic_controls: play.extra.get("psionic_controls").cloned().unwrap_or_else(|| json!({})),
         hit_dice: crate::play_rolls::hit_dice(s, play),
         hit_points: dto(&borealis_engine::hit_points::hit_points(play, s)),
     }

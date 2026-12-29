@@ -90,6 +90,11 @@ pub fn set_heroic_inspiration(
 }
 
 #[tauri::command(async)]
+pub fn set_psionic_control_state(state: S<'_>, character_id: String, ability_id: String, control_id: String, value: serde_json::Value) -> ApiResult<CharacterSnapshot> {
+    state.set_psionic_control_state(&character_id, &ability_id, &control_id, value)
+}
+
+#[tauri::command(async)]
 pub fn choose_weapon_masteries(
     state: S<'_>,
     character_id: String,

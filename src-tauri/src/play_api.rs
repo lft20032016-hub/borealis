@@ -10,6 +10,7 @@ use crate::state::AppState;
 use borealis_character::{apply_conversion, convert_to_2024_with, Character, ConvertError};
 use borealis_engine::commands;
 use borealis_engine::{Choice, SlotKey};
+use serde_json::{json, Value};
 
 /// Weapon Mastery slots are `Weapon` selects named after the feature.
 pub(crate) fn is_mastery_slot(ty: &str, name: &str) -> bool {
@@ -129,6 +130,42 @@ impl AppState {
         })
     }
 
+    /// Save a manually changed creator-defined Psionics control on this character.
+    ///
+    /// # Errors
+    /// Rejects controls that are not declared by an active Psionic Ability or values of the wrong type.
+    pub fn set_psionic_control_state(&self, id: &str, ability_id: &str, control_id: &str, value: Value) -> ApiResult<CharacterSnapshot> {
+        self.mutate(id, |ctx, d| {
+            let derived = ctx.hub.derive(&d.character.build);
+            if !derived.elements.iter().any(|e| e.element.id == ability_id) {
+                return Err(ApiError::not_found("That Psionic Ability is not active on this character."));
+            }
+            let element = ctx.hub.element(ability_id).ok_or_else(|| ApiError::not_found("That Psionic Ability is not installed."))?;
+            if element.ty != "psionic-ability" { return Err(ApiError::invalid("Controls can only be changed on a Psionic Ability.")); }
+            let control = element.data.get("psionics").and_then(|p| p.get("play_controls")).and_then(Value::as_array)
+                .and_then(|rows| rows.iter().find(|row| row.get("id").and_then(Value::as_str) == Some(control_id)))
+                .ok_or_else(|| ApiError::not_found("That control is not defined by this ability."))?;
+            match control.get("kind").and_then(Value::as_str) {
+                Some("tracker") => {
+                    let n = value.as_i64().and_then(|n| i32::try_from(n).ok()).filter(|n| (-9999..=9999).contains(n))
+                        .ok_or_else(|| ApiError::invalid("A tracker value must be a whole number from -9999 to 9999."))?;
+                    if control.get("maximum").and_then(Value::as_i64).is_some_and(|max| i64::from(n) > max) {
+                        return Err(ApiError::invalid("The tracker value cannot exceed its maximum."));
+                    }
+                }
+                Some("checkbox") if value.is_boolean() => {}
+                Some("checkbox") => return Err(ApiError::invalid("A checkbox value must be true or false.")),
+                _ => return Err(ApiError::invalid("Only trackers and checkboxes have saved state.")),
+            }
+            let state = d.character.build.play.extra.entry("psionic_controls".to_string()).or_insert_with(|| json!({}));
+            if !state.is_object() { *state = json!({}); }
+            let by_ability = state.as_object_mut().expect("object initialized");
+            let controls = by_ability.entry(ability_id.to_string()).or_insert_with(|| json!({}));
+            if !controls.is_object() { *controls = json!({}); }
+            controls.as_object_mut().expect("object initialized").insert(control_id.to_string(), value);
+            Ok(())
+        })
+    }
     /// Replace all Weapon Mastery picks with `weapon_ids` (in slot order; fewer picks leave slots
     /// open).
     ///
