@@ -12,7 +12,7 @@ import { Band, TwoPane } from "./TwoPane";
 import { classesScope, EMPTY_FILTER, filterClass, type FilterScope, SpellFilterBar, type SpellFilterState } from "./SpellFilter";
 import { catalogueClassOf, SlotsTable, sourceOf } from "./SlotsTable";
 import { SlotOptionsGrid } from "./SlotOptionsGrid";
-import { PsionicsSlotPicker } from "./PsionicsSlotPicker";
+import { PsionicsManage } from "./PsionicsManage";
 import { PickerStateProvider } from "../builder/pickerState";
 import { AddedPicks } from "../builder/AddedPicks";
 import { magicSpellcasting } from "./magicSpellcasting";
@@ -150,30 +150,22 @@ function Overview({ picked, onPick, filter, onFilter, current, onCurrent }: Over
 
 function MagicBody() {
   const { snapshot } = useCharacter();
-  const [active, setActive] = useState(OVERVIEW);
+  const sectionOf = (slotId: string | null) => (snapshot?.slots.some((s) => s.id === slotId && s.tab === "psionics") ? "psionics" : OVERVIEW);
   const [picked, setPicked] = useState<string | null>(null);
   const [filter, setFilter] = useState<SpellFilterState>(EMPTY_FILTER);
   const [params] = useSearchParams();
   const wanted = params.get("slot");
+  const [active, setActive] = useState(() => sectionOf(wanted));
   const [current, setCurrent] = useState<string | null>(wanted);
   const phone = usePhone();
   const seen = useRef(wanted);
   // NEXT SELECTION re-enters this page with a new ?slot=: highlight that row and show its options.
   useEffect(() => {
-    if (wanted && wanted !== seen.current) { seen.current = wanted; setCurrent(wanted); setActive(OVERVIEW); }
-  }, [wanted]);
+    if (wanted && wanted !== seen.current) { seen.current = wanted; setCurrent(wanted); setActive(sectionOf(wanted)); }
+  }, [wanted]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!snapshot) return null;
   const sc = magicSpellcasting(snapshot.spellcasting);
   const hasPsionics = snapshot.elements?.some((element) => element.givesPsionics) ?? false;
-  const psionicAbilities = snapshot.elements?.filter((element) => element.element.type === "psionic-ability") ?? [];
-  const psionicSlots = snapshot.slots.filter((slot) => slot.tab === "psionics");
-  const psionicProgressions = snapshot.elements.flatMap((entry) => {
-    const rows = entry.psionics?.order_progression;
-    if (!rows?.length) return [];
-    const classLevel = snapshot.level.classes.find((cls) => cls.classId === entry.element.id)?.level ?? 0;
-    const current = rows.filter((row) => row.class_level <= classLevel).sort((a, b) => b.class_level - a.class_level)[0];
-    return current ? [{ name: entry.element.name, level: classLevel, maximumOrder: current.maximum_order }] : [];
-  });
   const tabs = [
     { id: OVERVIEW, label: "Spellcasting" },
     ...sc.classes.map((c) => ({ id: c.classSlotId, label: phone ? c.className : c.className.toUpperCase() })),
@@ -185,24 +177,7 @@ function MagicBody() {
   // B1: a feat's spell picks (Magic Initiate) are made here even without a spellcasting class.
   const hasSpellSlots = snapshot.slots.some((s) => s.tab === "spells");
   const body = psionicsActive
-    ? <section className="sp-block" aria-label="Psionics management">
-        <div className="sp-col"><div className="sp-main-wrap">
-          <Band title="Psionics" />
-          <p className="sp-empty">Browse the abilities eligible for each selection slot. Borealis applies the owning class or feature's selection rules and prerequisites.</p>
-          {psionicProgressions.length > 0 && <p className="sp-empty">{psionicProgressions.map((p) => `${p.name} ${p.level}: maximum Order ${p.maximumOrder}`).join(" · ")}</p>}
-          {psionicSlots.length === 0
-            ? <p className="sp-empty">No Psionic Ability selection slots are configured for this character.</p>
-            : psionicSlots.map((slot) => <PsionicsSlotPicker key={slot.id} characterId={snapshot.id} slot={slot} picked={picked} onPick={setPicked} />)}
-          {psionicAbilities.length > 0 && <>
-            <h2>Acquired Psionic Abilities</h2>
-            <ul className="sp-known">{psionicAbilities.map((entry) =>
-              <li key={entry.index + ":" + entry.element.id}>
-                <strong>{entry.element.name}</strong><span>{entry.element.source} · {entry.acquired}</span>
-              </li>
-            )}</ul>
-          </>}
-        </div></div>
-      </section>
+    ? <PsionicsManage classes={sc.classes} picked={picked} onPick={setPicked} current={current} onCurrent={setCurrent} />
     : sc.classes.length === 0 && !hasSpellSlots
       ? <p className="sp-empty">Your character doesn't have any spellcasting available here...</p>
       : cur ? <ClassMagic key={cur.classSlotId} cls={cur} picked={picked} onPick={setPicked} /> : <Overview picked={picked} onPick={setPicked} filter={filter} onFilter={setFilter} current={current} onCurrent={setCurrent} />;
