@@ -7,7 +7,7 @@ import { setStatus } from "../../state/status";
 import { AddPickDialog, KIND_NOUN } from "./AddPickDialog";
 import "./builder.css";
 
-const PLURAL: Record<AddedKind, string> = { feat: "feats", spell: "spells", language: "languages", proficiency: "proficiencies" };
+const PLURAL: Record<AddedKind, string> = { feat: "feats", spell: "spells", language: "languages", proficiency: "proficiencies", psionic: "psionics" };
 
 /** The notice of a pick kept but not applied (its prerequisites fail while the house rule is off), as HR3's slot notice. */
 export const withheldText = (name: string): string =>
