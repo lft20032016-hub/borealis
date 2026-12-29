@@ -532,6 +532,7 @@ export class MockApi implements Api {
   async setCondition(a: { characterId: string; conditionId: string; on: boolean }) { return this.mutate(a.characterId, (c) => play.setCondition(c, a.conditionId, a.on)); }
   async setExhaustion(a: { characterId: string; level: number }) { return this.mutate(a.characterId, (c) => play.setExhaustion(c, a.level)); }
   async setHeroicInspiration(a: { characterId: string; has: boolean }) { return this.mutate(a.characterId, (c) => play.setInspiration(c, a.has)); }
+  async setPsionicControlState(a: Parameters<Api["setPsionicControlState"]>[0]) { return this.mutate(a.characterId, (c) => play.setPsionicControlState(c, a.abilityId, a.controlId, a.value)); }
   /** Spell tracker (GitHub #2); `sc` = the spellcasting the snapshot shows. */
   private tracked(id: string, fn: (t: track.MockTracking | undefined, sc: CharacterSnapshot["spellcasting"]) => track.MockTracking) {
     return this.mutate(id, (c) => play.withTracking(c, (t) => fn(t, buildSnapshot(c, this.rules).snapshot.spellcasting)));

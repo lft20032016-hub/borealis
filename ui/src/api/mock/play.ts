@@ -22,6 +22,8 @@ export interface MockPlay {
   hp?: MockHitPoints;
   /** Ids of the switched-on conditions (HC1); absent = none. */
   conditions?: string[];
+  /** Character-specific values of creator-defined Psionics controls. */
+  psionicControls?: Record<string, Record<string, number | boolean>>;
 }
 
 /** The SRD's conditions the mock's content holds, without Exhaustion (its own levels): name and a line of its text. */
@@ -150,6 +152,7 @@ export function buildPlay(c: MockCharacter, sc: SpellcastingState, conMod = 0, h
     ...trackerPlay(p.tracking, sc),
     hitDice: hitDiceOf(c, conMod),
     hitPoints: hitPointsOf(p.hp, hpMax),
+    psionicControls: p.psionicControls ?? {},
   };
 }
 
@@ -211,6 +214,16 @@ export function setToggle(c: MockCharacter, id: string, on: boolean): MockCharac
   return withPlay(pooled, (p) => ({ ...p, toggles: [...p.toggles, id] }));
 }
 
+/** Store a manually changed Psionics tracker or checkbox in this character's mock play state. */
+export function setPsionicControlState(c: MockCharacter, abilityId: string, controlId: string, value: number | boolean): MockCharacter {
+  return withPlay(c, (p) => ({
+    ...p,
+    psionicControls: {
+      ...(p.psionicControls ?? {}),
+      [abilityId]: { ...(p.psionicControls?.[abilityId] ?? {}), [controlId]: value },
+    },
+  }));
+}
 export function setExhaustion(c: MockCharacter, level: number): MockCharacter {
   if (level > MAX_EXHAUSTION) throw apiError("requirement_failed", `Exhaustion goes up to ${MAX_EXHAUSTION}.`);
   return withPlay(c, (p) => ({ ...p, exhaustion: level }));

@@ -272,6 +272,8 @@ export interface PlayState {
   /** Concentration spells the character knows or has prepared, by level and name. */
   concentrationSpells: PlayConcentrationSpell[];
   trackers: PlayTracker[];
+  /** Character-specific values of creator-defined Psionics controls, keyed by ability and control id. */
+  psionicControls: Record<string, Record<string, number | boolean>>;
   /** Hit dice per class (GitHub #1), with the spent counts (B-194). */
   hitDice: PlayHitDice[];
   hitPoints: PlayHitPoints;

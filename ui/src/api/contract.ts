@@ -303,6 +303,8 @@ export interface ApiMethods {
   setCondition(args: Cid & { conditionId: string; on: boolean }): Promise<CharacterSnapshot>;
   setExhaustion(args: Cid & { level: number }): Promise<CharacterSnapshot>;
   setHeroicInspiration(args: Cid & { has: boolean }): Promise<CharacterSnapshot>;
+  /** Saves the player-edited value of a creator-defined Psionics tracker or checkbox. */
+  setPsionicControlState(args: Cid & { abilityId: string; controlId: string; value: number | boolean }): Promise<CharacterSnapshot>;
   /* Spell tracker (GitHub #2). Rests are shortRest/longRest. Spends and restores are relative, like spendResource. */
   /** Marks `uses` (default 1) more slots of spell level `level` used; with `pact`, Pact Magic slots (`level` ignored). */
   spendSpellSlot(args: Cid & { level: number; pact?: boolean; uses?: number }): Promise<CharacterSnapshot>;
@@ -828,6 +830,7 @@ export const COMMANDS = {
   setCondition: "set_condition",
   setExhaustion: "set_exhaustion",
   setHeroicInspiration: "set_heroic_inspiration",
+  setPsionicControlState: "set_psionic_control_state",
   spendSpellSlot: "spend_spell_slot",
   restoreSpellSlot: "restore_spell_slot",
   setConcentration: "set_concentration",

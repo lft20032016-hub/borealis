@@ -1,4 +1,5 @@
 import type { CharacterSnapshot, RegisteredElementSnapshot } from "../../api/contract";
+import type { PsionicPlayControl } from "../../api/types/character";
 import { Button, EmptyState } from "../../components";
 import { Expander } from "../../components/controls";
 import { useCharacter } from "../../state/CharacterContext";
@@ -6,6 +7,8 @@ import { Tag } from "../ai/Panes";
 import { psionicAbilities, psionicText } from "../spells/psionicText";
 import { ElementDescription } from "./PlaySplit";
 import { usePlayMutate } from "./playQueue";
+import { tryParseNotation } from "../../lib/dice";
+import { useRoller } from "./rolls/RollContext";
 
 /** An ability's base cost, joined to the character's pool it is paid from (undefined pool: not on this character). */
 function costOf(s: CharacterSnapshot, entry: RegisteredElementSnapshot) {
@@ -74,6 +77,50 @@ export function PsionicsPanel({ s, selectedId, onSelect }: { s: CharacterSnapsho
   );
 }
 
+function PsionicPlayControls({ s, entry }: { s: CharacterSnapshot; entry: RegisteredElementSnapshot }) {
+  const run = usePlayMutate();
+  const roller = useRoller();
+  const controls = entry.psionics?.play_controls ?? [];
+  const saved = s.play.psionicControls?.[entry.element.id] ?? {};
+  if (controls.length === 0) return null;
+  const save = (control: PsionicPlayControl, value: number | boolean) =>
+    void run((api, characterId) => api.setPsionicControlState({ characterId, abilityId: entry.element.id, controlId: control.id, value }));
+  return (
+    <section className="pr-psionic-controls" aria-label="Ability controls">
+      <h2>Controls</h2>
+      <ul className="v5-list">
+        {controls.map((control) => {
+          const current = saved[control.id];
+          if (control.kind === "dice") {
+            const expr = tryParseNotation(control.expression);
+            return <li key={control.id} className="v5-line pr-line">
+              <span className="v5-row static grow"><span className="grow"><strong>{control.label}</strong>{control.description && <span className="v5-note" style={{ display: "block" }}>{control.description}</span>}</span></span>
+              <span className="v5-ctrls pr-rolls"><Button small disabled={!expr} onClick={() => expr && roller.dice({ label: control.label, expr })}>Roll {control.expression}</Button></span>
+            </li>;
+          }
+          if (control.kind === "tracker") {
+            const value = typeof current === "number" ? current : control.initial ?? 0;
+            const max = control.maximum;
+            return <li key={control.id} className="v5-line pr-line">
+              <span className="v5-row static grow"><span className="grow"><strong>{control.label}</strong>{control.description && <span className="v5-note" style={{ display: "block" }}>{control.description}</span>}</span></span>
+              <span className="v5-count" role="status">{max === undefined ? value : `${value}/${max}`}</span>
+              <span className="v5-ctrls pr-rolls">
+                <Button small disabled={value <= -9999} aria-label={`Decrease ${control.label}`} onClick={() => save(control, value - 1)}>−</Button>
+                <Button small disabled={value >= 9999 || (max !== undefined && value >= max)} aria-label={`Increase ${control.label}`} onClick={() => save(control, value + 1)}>+</Button>
+              </span>
+            </li>;
+          }
+          const checked = typeof current === "boolean" ? current : control.default_checked ?? false;
+          return <li key={control.id} className="v5-line pr-line">
+            <label className="v5-row grow"><span className="grow"><strong>{control.label}</strong>{control.description && <span className="v5-note" style={{ display: "block" }}>{control.description}</span>}</span>
+              <input type="checkbox" checked={checked} onChange={(e) => save(control, e.target.checked)} />
+            </label>
+          </li>;
+        })}
+      </ul>
+    </section>
+  );
+}
 /** Description pane body for a psionic ability: as a spell's, then its cost and augmentations. */
 export function PsionicDetail({ s, psionicId }: { s: CharacterSnapshot; psionicId: string | null }) {
   const { busy } = useCharacter();
@@ -92,6 +139,7 @@ export function PsionicDetail({ s, psionicId }: { s: CharacterSnapshot; psionicI
       lead={<><h1 className="v5-desc-title">{entry.element.name}</h1><p className="v5-lead">{psionicText(entry.psionics) || entry.element.source}</p></>}>
       {facts.length > 0 && <ul className="pr-facts">{facts.map(([k, v]) => <li key={k}><i>{k}.</i> {v}</li>)}</ul>}
       {paid && <p className="v5-note">{paid.pool ? `Cost: ${paid.cost.cost} ${paid.pool.name} (${paid.pool.current}/${paid.pool.max} left)` : `Resource '${paid.cost.resource}' is not currently available.`}</p>}
+      <PsionicPlayControls s={s} entry={entry} />
       {augments.length > 0 && (
         <section aria-label="Augmentations">
           <h2>Augmentations</h2>
