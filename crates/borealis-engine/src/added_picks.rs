@@ -38,6 +38,8 @@ pub enum AddedKind {
     Language,
     /// A skill, saving throw, armor, weapon or tool proficiency (Proficiencies section).
     Proficiency,
+    /// A psionic ability (Magic, Psionics).
+    Psionic,
 }
 
 impl AddedKind {
@@ -49,15 +51,22 @@ impl AddedKind {
             Self::Spell => "Spell",
             Self::Language => "Language",
             Self::Proficiency => "Proficiency",
+            Self::Psionic => "Psionic Ability",
         }
     }
 
     /// The kind of an element type, if it is one.
     #[must_use]
     pub fn of_type(ty: &str) -> Option<Self> {
-        [Self::Feat, Self::Spell, Self::Language, Self::Proficiency]
-            .into_iter()
-            .find(|k| k.element_type() == ty)
+        [
+            Self::Feat,
+            Self::Spell,
+            Self::Language,
+            Self::Proficiency,
+            Self::Psionic,
+        ]
+        .into_iter()
+        .find(|k| k.element_type() == ty)
     }
 }
 
