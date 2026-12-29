@@ -1186,6 +1186,25 @@
             },
             "additionalProperties": false
           }
+        },
+        "play_controls": {
+          "type": "array",
+          "description": "Creator-defined controls shown with this ability in Play > Psionics. Values are character-specific and manually changed by the player.",
+          "items": {
+            "type": "object",
+            "required": ["id", "kind", "label"],
+            "properties": {
+              "id": {"type": "string", "minLength": 1},
+              "kind": {"enum": ["dice", "tracker", "checkbox"]},
+              "label": {"type": "string", "minLength": 1, "maxLength": 60},
+              "description": {"type": "string"},
+              "expression": {"type": "string", "minLength": 1, "maxLength": 80, "description": "Dice notation, parsed by Borealis' roll engine."},
+              "initial": {"type": "integer", "minimum": -9999, "maximum": 9999},
+              "maximum": {"type": "integer", "minimum": 1, "maximum": 9999},
+              "default_checked": {"type": "boolean"}
+            },
+            "additionalProperties": false
+          }
         }
       },
       "additionalProperties": true

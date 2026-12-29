@@ -619,6 +619,12 @@ export interface PsionicOrderProgression {
   class_level: number;
   maximum_order: number;
 }
+/** A control a creator attaches to one Psionic Ability for the Play tab. */
+export type PsionicPlayControl =
+  | { id: string; kind: "dice"; label: string; description?: string; expression: string }
+  | { id: string; kind: "tracker"; label: string; description?: string; initial?: number; maximum?: number }
+  | { id: string; kind: "checkbox"; label: string; description?: string; default_checked?: boolean };
+
 export interface PsionicMetadata {
   category?: "power" | "talent" | "discipline" | "mode" | "psionic_spell" | "other";
   order?: number;
@@ -629,7 +635,7 @@ export interface PsionicMetadata {
   spell_reference?: { id: string; overrides?: Record<string, string> };
   contains?: string[];
   keywords?: string[];
-  order_progression?: PsionicOrderProgression[];
+  order_progression?: PsionicOrderProgression[];\n  play_controls?: PsionicPlayControl[];
 }
 
 /** One active element in the character's registered feature tree. */
