@@ -1,15 +1,15 @@
-import { useEffect, useState } from "react";
-import type { CharacterSnapshot, ElementDetail, SelectionBudgetSummary } from "../../api/contract";
+import { useState } from "react";
+import type { CharacterSnapshot, SelectionBudgetSummary } from "../../api/contract";
 import { ExplainStat, Stat, StatRow, TabPanel, Tabs, signed } from "../../components";
 import { RequireCharacter } from "../../components/RequireCharacter";
 import { useCharacter } from "../../state/CharacterContext";
-import { useApi } from "../../state/ApiContext";
 import { AbilitiesPanel } from "./AbilitiesPanel";
 import { AttackDetail, AttacksPanel } from "./AttacksPanel";
 import { HitDiceCard } from "./DiceCards";
 import { HitPointsCard } from "./HitPointsCard";
 import { ExhaustionCard, PlayDetail, type PlaySelection, ResourcesCard, SelectionBudgetsCard, TogglesCard } from "./PlayCards";
 import { PlaySplit } from "./PlaySplit";
+import { PsionicDetail, PsionicsPanel } from "./PsionicsPanel";
 import { RestBar } from "./RestBar";
 import { RollProvider } from "./rolls/RollContext";
 import { RollHistoryButton } from "./rolls/RollResult";
@@ -17,7 +17,6 @@ import { ConcentrationBanner, SpellSlotsCard } from "./SpellSlotsCard";
 import { SpellDetail, SpellsPanel } from "./SpellsPanel";
 import { TrackersCard } from "./TrackersCard";
 import { DefensesCard, FeatureDetail, FeaturesCard, SensesCard, SituationalCard } from "./TraitsPanel";
-import { SafeHtml } from "../../components";
 import "./play-sheet.css";
 
 /**
@@ -83,7 +82,6 @@ function selectionBudgets(s: CharacterSnapshot): SelectionBudgetSummary[] {
 
 function Body({ s }: { s: CharacterSnapshot }) {
   const { play } = s;
-  const { mutate, busy } = useCharacter();
   const budgets = selectionBudgets(s);
   const [tab, setTab] = useState("play");
   const [sel, setSel] = useState<PlaySelection>(null);
@@ -91,20 +89,12 @@ function Body({ s }: { s: CharacterSnapshot }) {
   const [attackId, setAttackId] = useState<string | null>(null);
   const [spellId, setSpellId] = useState<string | null>(null);
   const [psionicId, setPsionicId] = useState<string | null>(null);
-  const [psionicDetail, setPsionicDetail] = useState<ElementDetail | null>(null);
-  const api = useApi();
-  useEffect(() => {
-    if (!psionicId) { setPsionicDetail(null); return; }
-    let current = true;
-    api.getElement({ elementId: psionicId }).then((detail) => { if (current) setPsionicDetail(detail); })
-      .catch(() => { if (current) setPsionicDetail(null); });
-    return () => { current = false; };
-  }, [api, psionicId]);
   const tabs = tabsFor(s);
   const active = tabs.some((t) => t.id === tab) ? tab : "play";
   const statRow = <StatTiles s={s} />;
   const attack = s.attacks.find((a) => a.id === attackId);
   const spell = s.spellcasting.classes.flatMap((c) => c.spells).find((x) => x.id === spellId);
+  const psionic = s.elements?.find((e) => e.element.id === psionicId);
   const feature = play.features.find((f) => f.id === featId);
   const panes: Record<string, () => JSX.Element> = {
     // GitHub #2: the rests for the whole page first, then concentration pinned, then the stats and the cards the rests affect:
@@ -123,81 +113,8 @@ function Body({ s }: { s: CharacterSnapshot }) {
       detail={<AttackDetail s={s} attack={attack} />} list={<div className="pr-cols pr-one"><RollBar s={s} /><AttacksPanel s={s} selectedId={attackId} onSelect={setAttackId} /></div>} />,
     spells: () => <PlaySplit label="Spells" title={spell?.name ?? null} onClose={() => setSpellId(null)}
       detail={<SpellDetail s={s} spellId={spellId} />} list={<div className={`pr-cols ${s.spellcasting.classes.length > 1 ? "" : "pr-one"}`}><RollBar s={s} /><SpellsPanel s={s} selectedId={spellId} onSelect={setSpellId} /></div>} />,
-    psionics: () => {
-      const abilities = s.elements?.filter((element) => element.element.type === "psionic-ability") ?? [];
-      const selected = abilities.find((entry) => entry.element.id === psionicId);
-      const activationCost = selected ? play.resourceCosts.find((cost) => cost.option === selected.element.name) : undefined;
-      const activationResource = activationCost ? play.resources.find((resource) => resource.id === activationCost.resource) : undefined;
-      return <PlaySplit label="Psionics" title={selected?.element.name ?? null} onClose={() => setPsionicId(null)}
-        detail={<>
-          <h1 className="v5-desc-title">{selected?.element.name ?? "Psionics"}</h1>
-          <p className="v5-lead">{selected ? `${selected.element.source} · acquired by ${selected.acquired}` : "Select an acquired Psionic Ability to read its details."}</p>
-          {selected?.psionics && <>
-            <p className="v5-note">{[
-              selected.psionics.category,
-              selected.psionics.order ? `Order ${selected.psionics.order}` : null,
-              selected.psionics.at_will ? "At will" : null,
-            ].filter(Boolean).join(" · ")}</p>
-            {selected.psionics.activation && <dl className="v5-facts">
-              {selected.psionics.activation.time && <div><dt>Activation</dt><dd>{selected.psionics.activation.time}</dd></div>}
-              {selected.psionics.activation.range && <div><dt>Range</dt><dd>{selected.psionics.activation.range}</dd></div>}
-              {selected.psionics.activation.duration && <div><dt>Duration</dt><dd>{selected.psionics.activation.duration}</dd></div>}
-              {selected.psionics.activation.target && <div><dt>Target</dt><dd>{selected.psionics.activation.target}</dd></div>}
-              {selected.psionics.activation.concentration && <div><dt>Concentration</dt><dd>Required</dd></div>}
-            </dl>}
-          </>}
-          {psionicDetail?.id === psionicId && <>
-            {psionicDetail.facts.length > 0 && <dl className="v5-facts">{psionicDetail.facts.map((fact) => <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}</dl>}
-            {psionicDetail.descriptionHtml ? <SafeHtml html={psionicDetail.descriptionHtml} /> : <p>No description is available.</p>}
-          </>}
-          {activationCost && <section className="pr-card">
-            <h2>Activation cost</h2>
-            <p>{activationResource ? `${activationCost.cost} ${activationResource.name} · ${activationResource.current}/${activationResource.max} remaining` : `Resource '${activationCost.resource}' is not currently available.`}</p>
-            {activationResource && activationCost.cost > 0 && <button type="button" className="bp-choose-btn"
-              disabled={busy || activationResource.current < activationCost.cost}
-              onClick={() => void mutate((api, id) => api.spendResource({ characterId: id, resourceId: activationCost.resource, uses: activationCost.cost }))}>
-              Spend {activationCost.cost}
-            </button>}
-          </section>}
-          {selected?.psionics?.augmentations && selected.psionics.augmentations.length > 0 && <section className="pr-card">
-            <h2>Augmentations</h2>
-            <ul className="v5-list">
-              {selected.psionics.augmentations.map((augmentation) => {
-                const resource = augmentation.resource ? play.resources.find((item) => item.id === augmentation.resource) : undefined;
-                const cost = augmentation.cost ?? 0;
-                return <li key={augmentation.id} className="v5-row static">
-                  <span className="grow"><strong>{augmentation.name}</strong>
-                    <span className="v5-note" style={{ display: "block" }}>{augmentation.description}</span>
-                    {augmentation.resource && <span className="v5-note" style={{ display: "block" }}>
-                      {resource ? `${cost} ${resource.name} · ${resource.current}/${resource.max} remaining` : `Resource '${augmentation.resource}' is not currently available.`}
-                    </span>}
-                  </span>
-                  {augmentation.resource && cost > 0 && <button type="button" className="bp-choose-btn"
-                    disabled={busy || !resource || resource.current < cost}
-                    onClick={() => void mutate((api, id) => api.spendResource({ characterId: id, resourceId: augmentation.resource!, uses: cost }))}>
-                    Spend {cost}
-                  </button>}
-                </li>;
-              })}
-            </ul>
-            <p className="v5-note">Spending uses the character's existing resource tracker. Resolve the augmentation's described effect in play.</p>
-          </section>}
-        </>}
-        list={<div className="pr-cols pr-one">
-          {abilities.length === 0
-            ? <p className="sp-empty">No Psionic Abilities have been acquired yet.</p>
-            : <section className="pr-card"><h2>Acquired Psionic Abilities</h2><ul className="v5-list">
-                {abilities.map((entry) =>
-                  <li key={entry.index + ":" + entry.element.id}>
-                    <button type="button" className="v5-row" aria-current={entry.element.id === psionicId}
-                      onClick={() => setPsionicId(entry.element.id)}>
-                      <span className="grow"><strong>{entry.element.name}</strong><span className="v5-note" style={{ display: "block" }}>{entry.element.source} · {entry.acquired}</span></span>
-                    </button>
-                  </li>
-                )}
-              </ul></section>}
-        </div>} />;
-    },
+    psionics: () => <PlaySplit label="Psionics" title={psionic?.element.name ?? null} onClose={() => setPsionicId(null)}
+      detail={<PsionicDetail s={s} psionicId={psionicId} />} list={<div className="pr-cols pr-one"><RollBar s={s} /><PsionicsPanel s={s} selectedId={psionicId} onSelect={setPsionicId} /></div>} />,
     traits: () => <PlaySplit label="Traits" title={feature?.name ?? null} onClose={() => setFeatId(null)} detail={<FeatureDetail feature={feature} />}
       list={<>{statRow}<FeaturesCard features={play.features} selectedId={featId} onSelect={setFeatId} />
         <DefensesCard play={play} /><SensesCard play={play} /><SituationalCard play={play} /></>} />,
