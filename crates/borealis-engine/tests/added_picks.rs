@@ -38,6 +38,30 @@ fn engine() -> &'static Engine {
             json!({"id": TONGUE, "name": "Old Tongue", "type": "Language", "source": BOOK}),
             // no `_PSIONIC_` in the id, mixed case, and a source with no abbreviation
             json!({"id": MIND_LANCE, "name": "Mind Lance", "type": "Psionic Ability", "source": "Homebrew"}),
+            json!({"id": "ID_TB_FEAT_BUDGET_A", "name": "Budget A", "type": "Feat", "source": BOOK,
+                   "rules": [
+                     {"kind": "selection_budget", "name": "shared", "maximum": 2},
+                     {"kind": "select", "type": "Feat", "name": "Shared A", "budget": "shared"}
+                   ]}),
+            json!({"id": "ID_TB_FEAT_BUDGET_B", "name": "Budget B", "type": "Feat", "source": BOOK,
+                   "rules": [
+                     {"kind": "selection_budget", "name": "shared", "maximum": 3},
+                     {"kind": "select", "type": "Feat", "name": "Shared B", "budget": "shared"}
+                   ]}),
+            json!({"id": "ID_TB_FEAT_BUDGET_ZERO", "name": "Budget Zero", "type": "Feat", "source": BOOK,
+                   "rules": [
+                     {"kind": "selection_budget", "name": "zero", "maximum": 0},
+                     {"kind": "select", "type": "Feat", "name": "Zero Picks", "budget": "zero"}
+                   ]}),
+            json!({"id": "ID_TB_FEAT_BUDGET_UNKNOWN", "name": "Budget Unknown", "type": "Feat", "source": BOOK,
+                   "rules": [
+                     {"kind": "select", "type": "Feat", "name": "Unknown Picks", "budget": "missing_pool"}
+                   ]}),
+            json!({"id": "ID_TB_FEAT_BUDGET_INVALID", "name": "Budget Invalid", "type": "Feat", "source": BOOK,
+                   "rules": [
+                     {"kind": "selection_budget", "name": "invalid_pool", "maximum": "class:No Such Class"},
+                     {"kind": "select", "type": "Feat", "name": "Invalid Picks", "budget": "invalid_pool"}
+                   ]}),
         ];
         let file: ContentFile =
             serde_json::from_value(json!({"format": "borealis-content/1", "elements": elements}))
@@ -440,3 +464,42 @@ fn an_added_psionic_ability_registers_reloads_and_is_removed() {
         .state;
     assert!(!engine().derive(&removed).has_element(MIND_LANCE));
 }
+#[test]
+fn selection_budgets_combine_contributions_and_explain_unusable_pools() {
+    let hero = wizard(1, 10);
+    let mut s = add(&hero, AddedKind::Feat, "ID_TB_FEAT_BUDGET_A", None);
+    s = add(&s, AddedKind::Feat, "ID_TB_FEAT_BUDGET_B", None);
+    s = add(&s, AddedKind::Feat, "ID_TB_FEAT_BUDGET_ZERO", None);
+    s = add(&s, AddedKind::Feat, "ID_TB_FEAT_BUDGET_UNKNOWN", None);
+    s = add(&s, AddedKind::Feat, "ID_TB_FEAT_BUDGET_INVALID", None);
+
+    let slots = engine().derive(&s).slots;
+    let slot = |owner: &str, name: &str| {
+        slots.iter().find(|slot| slot.owner.id == owner && slot.name == name)
+            .unwrap_or_else(|| panic!("missing slot {owner}:{name}"))
+    };
+
+    // Independent features contribute to the same named pool.
+    for (owner, name) in [
+        ("ID_TB_FEAT_BUDGET_A", "Shared A"),
+        ("ID_TB_FEAT_BUDGET_B", "Shared B"),
+    ] {
+        assert_eq!(slot(owner, name).selection_budget.as_ref().unwrap().maximum, 5);
+    }
+
+    // A valid zero-point budget leaves no affordable options, so the slot is complete.
+    let zero = slot("ID_TB_FEAT_BUDGET_ZERO", "Zero Picks");
+    assert!(zero.options.is_empty());
+    assert!(!zero.requires_selection);
+
+    // An unknown budget name is visible as a content problem, not treated as unlimited.
+    let unknown = slot("ID_TB_FEAT_BUDGET_UNKNOWN", "Unknown Picks");
+    assert!(unknown.options.is_empty());
+    assert!(unknown.problem.as_ref().unwrap().message.contains("not declared"));
+
+    // An unreadable maximum is also surfaced and does not remove the limit.
+    let invalid = slot("ID_TB_FEAT_BUDGET_INVALID", "Invalid Picks");
+    assert!(invalid.options.is_empty());
+    assert!(invalid.problem.as_ref().unwrap().message.contains("unreadable maximum"));
+}
+
