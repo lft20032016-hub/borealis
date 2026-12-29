@@ -43,12 +43,13 @@ const SPELL_FOCUS_GROUPS: &str = "ID_INTERNAL_PROFICIENCY_SPELLFOCUS_GROUP_";
 /// Every proxy name and category starts with this.
 const ADDITIONAL: &str = "Additional ";
 /// The kinds in the order of their generated categories (`specs/proxy-items.md` 1.3).
-const KIND_ORDER: [Kind; 5] = [
+const KIND_ORDER: [Kind; 6] = [
     Kind::Feat,
     Kind::Language,
     Kind::Proficiency,
     Kind::Asi,
     Kind::Spell,
+    Kind::Psionic,
 ];
 
 /// The kinds of proxy Aurora generates.
@@ -59,6 +60,8 @@ enum Kind {
     Proficiency,
     Asi,
     Spell,
+    /// Borealis's own (Aurora has no Psionic Ability type).
+    Psionic,
 }
 
 impl Kind {
@@ -70,6 +73,8 @@ impl Kind {
             Self::Proficiency => "_PROFICIENCY_",
             Self::Asi => "_ASI_",
             Self::Spell => "_SPELL_",
+            // authored ids follow no formula: see `split_part`
+            Self::Psionic => "ID_",
         }
     }
 
@@ -81,6 +86,7 @@ impl Kind {
             Self::Proficiency => "PROFICIENCY_PROXY_PROFICIENCY_",
             Self::Asi => "PROXY_ASI_",
             Self::Spell => "_SPELL_PROXY_SPELL_",
+            Self::Psionic => "PSIONIC_PROXY_",
         }
     }
 
@@ -92,6 +98,7 @@ impl Kind {
             Self::Proficiency => "Proficiency",
             Self::Asi => "Ability Score Improvement",
             Self::Spell => "Spell",
+            Self::Psionic => "Psionic Ability",
         }
     }
 
@@ -105,6 +112,7 @@ impl Kind {
             "Language" => Some(Self::Language),
             "Proficiency" => Some(Self::Proficiency),
             "Spell" => Some(Self::Spell),
+            "Psionic Ability" => Some(Self::Psionic),
             _ => None,
         }
     }
@@ -158,6 +166,7 @@ pub fn category_for_type(ty: &str, cast: &str) -> Option<String> {
         "Language" => Kind::Language,
         "Proficiency" => Kind::Proficiency,
         "Spell" => Kind::Spell,
+        "Psionic Ability" => Kind::Psionic,
         _ => return None,
     };
     Some(category_name(
@@ -218,6 +227,10 @@ fn is_core(el: &Element) -> bool {
 
 /// What follows the last `kind.split()` in the id (`None` when the id lacks it).
 fn split_part(el: &Element, kind: Kind) -> Option<&str> {
+    // a psionic ability's id need not name its type, so the whole id (less `ID_`) is kept
+    if kind == Kind::Psionic {
+        return Some(el.id.strip_prefix("ID_").unwrap_or(&el.id));
+    }
     if !el.id.contains(kind.split()) {
         return None;
     }
@@ -229,7 +242,13 @@ fn parse(id: &str) -> Option<(Kind, &str, &str, &str)> {
     let rest = id.strip_prefix("ID_")?;
     let at = rest.find(ITEM_MARKER)?;
     let (abbr, tail) = (&rest[..at], &rest[at + ITEM_MARKER.len()..]);
-    for kind in [Kind::Feat, Kind::Language, Kind::Proficiency, Kind::Asi] {
+    for kind in [
+        Kind::Feat,
+        Kind::Language,
+        Kind::Proficiency,
+        Kind::Asi,
+        Kind::Psionic,
+    ] {
         if let Some(kept) = tail.strip_prefix(kind.infix()) {
             return Some((kind, abbr, "", kept));
         }
@@ -442,7 +461,11 @@ impl<'u> Proxies<'u> {
     /// Score Improvement, Spell, then one spell category per spellcasting name.
     #[must_use]
     pub fn categories(&self) -> Vec<String> {
-        let plain = KIND_ORDER.iter().map(|k| category_name(*k, ""));
+        let listed = &self.table.listed;
+        let plain = KIND_ORDER
+            .iter()
+            .filter(|k| **k != Kind::Psionic || listed.iter().any(|l| l.kind == Kind::Psionic))
+            .map(|k| category_name(*k, ""));
         let cast = self.table.casts[1..]
             .iter()
             .map(|c| category_name(Kind::Spell, c));
