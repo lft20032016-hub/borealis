@@ -86,6 +86,8 @@ pub enum Codec {
     OtherSetters,
     /// A text `data` key.
     DataText(&'static str),
+    /// An arbitrary structured `data` value edited by a dedicated form control.
+    DataJson(&'static str),
     /// A language's rarity: the setters `standard`/`exotic`/`secret`, the tag and `data.rarity`.
     LanguageRarity,
     /// The rule blocks (placement only: blocks live in `FormState::blocks`).
@@ -158,7 +160,7 @@ impl Codec {
                 vec![format!("setter:{n}")]
             }
             Self::OtherSetters => s("setters"),
-            Self::DataText(k) => vec![format!("data.{k}")],
+            Self::DataText(k) | Self::DataJson(k) => vec![format!("data.{k}")],
             Self::LanguageRarity => {
                 let mut b: Vec<String> = RARITIES.iter().map(|r| format!("setter:{r}")).collect();
                 b.push("supports:Standard|Exotic|Secret|Rare".into());
@@ -458,6 +460,10 @@ pub(crate) fn read(codec: Codec, r: &mut Reader<'_>, cx: &FormContext<'_>) -> Op
                 present(v),
             )
         }
+        Codec::DataJson(k) => {
+            let v = r.take_data(k);
+            plain(v.cloned().unwrap_or_else(|| json!([])), present(v))
+        }
         Codec::LanguageRarity => small::read_rarity(r),
         Codec::Small(f) => small::read(f, r, cx),
         Codec::Item(f) => super::item_codec::read(f, r, cx),
@@ -663,6 +669,14 @@ pub(crate) fn write(
                 out.element.data.insert(k.to_string(), json!(t));
             }
         }
+        Codec::DataJson(k) => {
+            let v: Value = decode(value, path)?;
+            if v.is_null() || v.as_array().is_some_and(|items| items.is_empty()) {
+                out.element.data.remove(k);
+            } else {
+                out.element.data.insert(k.to_string(), v);
+            }
+        }
         Codec::LanguageRarity => small::write_rarity(&text()?, memo, out, path)?,
         Codec::Small(f) => small::write(f, value, memo, path, out)?,
         Codec::Item(f) => super::item_codec::write(f, value, memo, path, out, cx)?,
@@ -730,7 +744,7 @@ fn write_raw(codec: Codec, m: &FieldMemo, out: &mut Out, path: &str) -> Result<(
         | Codec::OtherSetters => {
             out.setters(raw_setters(raw), &m.slots.setters);
         }
-        Codec::DataText(k) => {
+        Codec::DataText(k) | Codec::DataJson(k) => {
             if let Some(v) = stored(raw) {
                 out.element.data.insert(k.to_string(), v.clone());
             }

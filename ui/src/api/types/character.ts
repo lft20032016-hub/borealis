@@ -635,7 +635,8 @@ export interface PsionicMetadata {
   spell_reference?: { id: string; overrides?: Record<string, string> };
   contains?: string[];
   keywords?: string[];
-  order_progression?: PsionicOrderProgression[];\n  play_controls?: PsionicPlayControl[];
+  order_progression?: PsionicOrderProgression[];
+  play_controls?: PsionicPlayControl[];
 }
 
 /** One active element in the character's registered feature tree. */

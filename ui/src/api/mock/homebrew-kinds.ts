@@ -16206,6 +16206,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         }
       },
       {
+        "key": "playControls",
+        "label": "Play controls",
+        "tab": "general",
+        "control": "psionicControls",
+        "required": false,
+        "bindings": [
+          "data.play_controls"
+        ],
+        "default": [],
+        "help": "Controls shown for this ability in Play > Psionics. Use dice buttons, manual trackers, or checkboxes."
+      },
+      {
         "key": "tags",
         "label": "Tags",
         "tab": "general",

@@ -5,6 +5,7 @@ import type {
 } from "../../api/contract";
 import { ComboBox, EditableComboBox, Icon, NumericUpDown, TextBox, ToggleSwitch } from "../../components";
 import { DescCheck } from "./fields/DescCheck";
+import { PsionicControlsField } from "./fields/PsionicControlsField";
 import { BlockList, REPEAT_KINDS } from "./blocks/BlockList";
 import { NumbersControl } from "./blocks/valueControls";
 import type { ChildEditing } from "./class/ChildDialog";
@@ -55,7 +56,7 @@ const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is
 const BUILDERS: ReadonlySet<HomebrewFieldSpec["control"]> = new Set(["condition", "tagFilter", "equipped", "formula", "blocks", "entries", "legendary"]);
 /** Controls that take the whole row of the form grid. */
 const WIDE: ReadonlySet<HomebrewFieldSpec["control"]> = new Set(["condition", "tagFilter", "equipped", "formula", "richText", "sheet", "setters", "mapsTo", "blocks", "references", "contents", "packageOptions", "spellLists", "levels", "package", "children", "skillChoice", "numbers",
-  "featGrant", "choices", "writtenList", "armorClass", "hitPoints", "speeds", "abilities", "bonuses", "damage", "senses", "challenge", "entries", "legendary",
+  "featGrant", "choices", "writtenList", "psionicControls", "armorClass", "hitPoints", "speeds", "abilities", "bonuses", "damage", "senses", "challenge", "entries", "legendary",
   "lair"]);
 /** A creature's entry lists name each entry by this noun (WB-20). */
 const ENTRY_NOUNS: Readonly<Record<string, string>> = { traits: "Trait", actions: "Action", bonusActions: "Bonus action", reactions: "Reaction" };
@@ -134,6 +135,11 @@ function Control({ field, value, onChange, id, labelledBy, describedBy, invalid,
   const env = useCreatorEnv();
   const label = field.label;
   const builderProblems = relativeProblems(problems, `fields.${field.key}`);
+  if (field.control === "psionicControls") {
+    const elementType = typeof env.form?.fields.type === "string" ? env.form.fields.type.toLowerCase() : "";
+    if (kindId !== "other" || !elementType.includes("psionic")) return null;
+    return <PsionicControlsField id={id} value={value} onChange={(v) => onChange(v, false)} />;
+  }
   switch (field.control) {
     case "text":
       return <TextBox id={id} value={text(value)} aria-labelledby={labelledBy} aria-describedby={describedBy} invalid={invalid} aria-required={field.required || undefined} onChange={(e) => onChange(e.target.value, true)} />;

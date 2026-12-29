@@ -431,6 +431,15 @@ pub(super) fn other_kind() -> KindDef {
         )
         .picker(SETTER_NAMES)
         .help("Each property is a name and a value; the names other elements of this type use are offered."),
+        field(
+            "playControls",
+            "Play controls",
+            GENERAL,
+            Control::PsionicControls,
+            Codec::DataJson("play_controls"),
+        )
+        .default("[]")
+        .help("Controls shown for this ability in Play > Psionics. Use dice buttons, manual trackers, or checkboxes."),
     ];
     KindDef {
         id: OTHER_KIND,

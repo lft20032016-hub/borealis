@@ -134,6 +134,8 @@ pub enum Control {
     Legendary,
     /// A creature's lair actions or regional effects.
     Lair,
+    /// Creator-defined controls attached to a Psionic Ability.
+    PsionicControls,
 }
 
 impl Control {
@@ -184,6 +186,7 @@ impl Control {
             Self::Entries => "entries",
             Self::Legendary => "legendary",
             Self::Lair => "lair",
+            Self::PsionicControls => "psionicControls",
         }
     }
 }
