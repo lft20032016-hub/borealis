@@ -685,7 +685,7 @@ export interface CharacterSnapshot {
 }
 
 /** B3: the kinds of extra the builder's Add actions add. */
-export type AddedKind = "feat" | "spell" | "language" | "proficiency";
+export type AddedKind = "feat" | "spell" | "language" | "proficiency" | "psionic";
 
 /** B3: a pick added in the builder for an extra the DM grants. */
 export interface AddedPick {
