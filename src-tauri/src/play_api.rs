@@ -17,12 +17,12 @@ pub(crate) fn is_mastery_slot(ty: &str, name: &str) -> bool {
     ty == "Weapon" && name.to_lowercase().contains("mastery")
 }
 
-/// Resolve class-owned Psionics resource settings at the class's current level.
-fn psionic_resource_settings(
+/// Resolve the maximum cost of one activation for a class-owned Psionics resource.
+fn psionic_spend_limit(
     hub: &crate::state::ContentHub,
     build: &borealis_engine::state::CharacterState,
     class_id: &str,
-) -> ApiResult<(String, u32, u32, String)> {
+) -> ApiResult<u32> {
     let snapshot = hub.derive(build);
     let class_level = snapshot
         .classes
@@ -45,88 +45,44 @@ fn psionic_resource_settings(
         .ok_or_else(|| {
             ApiError::invalid("This class has no Psionics resource tracking configured.")
         })?;
-    let mode = tracking
-        .get("mode")
-        .and_then(Value::as_str)
-        .unwrap_or("none");
-
-    let (name, maximum, limit, recovery) = match mode {
-        "points_with_limit" => {
+    match tracking.get("mode").and_then(Value::as_str) {
+        Some("points_with_limit") => {
             let points = tracking
                 .get("points")
                 .ok_or_else(|| ApiError::invalid("The Psionics points configuration is missing."))?;
-            let name = points
-                .get("name")
-                .and_then(Value::as_str)
-                .filter(|name| !name.trim().is_empty())
-                .unwrap_or("Psionic Points")
-                .to_string();
-            let maximum = progression_number(points.get("maximum"), class_level)
-                .ok_or_else(|| {
-                    ApiError::invalid("No Psionics maximum is configured for this class level.")
-                })?;
-            let limit = progression_number(points.get("spend_limit"), class_level)
+            progression_number(points.get("spend_limit"), class_level)
                 .ok_or_else(|| {
                     ApiError::invalid(
                         "No Psionics activation limit is configured for this class level.",
                     )
-                })?;
-            let recovery = points
-                .get("recovery")
-                .and_then(Value::as_str)
-                .unwrap_or("long_rest")
-                .to_string();
-            (name, maximum, limit, recovery)
+                })
         }
-        "scaling_dice" => {
+        Some("scaling_dice") => {
             let dice = tracking
                 .get("scaling_dice")
                 .ok_or_else(|| ApiError::invalid("The Scaling Dice configuration is missing."))?;
-            if dice.get("pool_enabled").and_then(Value::as_bool) != Some(true) {
-                return Err(ApiError::invalid(
-                    "This class uses a scaling die, not an expendable dice pool.",
-                ));
+            if dice.get("pool_enabled").and_then(Value::as_bool) == Some(true) {
+                Ok(1)
+            } else {
+                Err(ApiError::invalid(
+                    "This class does not have an expendable Scaling Dice pool.",
+                ))
             }
-            let maximum = progression_number(dice.get("pool_count"), class_level)
-                .ok_or_else(|| {
-                    ApiError::invalid("No Scaling Dice pool is configured for this class level.")
-                })?;
-            let recovery = dice
-                .get("recovery")
-                .and_then(Value::as_str)
-                .unwrap_or("long_rest")
-                .to_string();
-            ("Scaling Dice".to_string(), maximum, 1, recovery)
         }
-        _ => {
-            return Err(ApiError::invalid(
-                "This class does not use a spendable Psionics resource.",
-            ));
-        }
-    };
-
-    Ok((name, maximum.min(999), limit.min(999), recovery))
+        _ => Err(ApiError::invalid(
+            "This class does not use a spendable Psionics resource.",
+        )),
+    }
 }
 
-/// Validate one class-owned resource spend against its activation and pool limits.
-fn validate_psionic_spend(
-    used: u32,
-    maximum: u32,
-    limit: u32,
-    uses: u32,
-) -> ApiResult<()> {
+/// Validate a spend against the maximum cost of one activation.
+fn validate_activation_limit(limit: u32, uses: u32) -> ApiResult<()> {
     if uses == 0 {
         return Err(ApiError::invalid("Spend at least one use."));
     }
     if uses > limit {
         return Err(ApiError::invalid(format!(
             "This activation can spend at most {limit}."
-        )));
-    }
-    if used.saturating_add(uses) > maximum {
-        return Err(ApiError::invalid(format!(
-            "Only {} uses remain.",
-            maximum.saturating_sub(used)
         )));
     }
     Ok(())
@@ -146,50 +102,6 @@ fn progression_number(rows: Option<&Value>, class_level: u32) -> Option<u32> {
         .map(|(_, value)| value)
 }
 
-/// Whether a configured resource is restored by this rest event.
-fn recovers_on(configured: &str, rest: &str) -> bool {
-    configured == rest
-}
-
-/// Clear one class-owned pool when its configured recovery matches the completed rest.
-fn apply_psionic_recovery(
-    used: &mut std::collections::BTreeMap<String, u32>,
-    class_id: &str,
-    configured: &str,
-    rest: &str,
-) {
-    if recovers_on(configured, rest) {
-        used.remove(class_id);
-    }
-}
-
-/// Recover configured class-owned Psionics pools on a rest.
-fn recover_psionic_resources(
-    hub: &crate::state::ContentHub,
-    build: &mut borealis_engine::state::CharacterState,
-    rest: &str,
-) {
-    let snapshot = hub.derive(build);
-    let class_ids: Vec<String> = snapshot
-        .classes
-        .iter()
-        .filter_map(|class| class.class.as_ref().map(|element| element.id.clone()))
-        .collect();
-
-    for class_id in class_ids {
-        if let Ok((_, _, _, recovery)) =
-            psionic_resource_settings(hub, build, &class_id)
-        {
-            apply_psionic_recovery(
-                &mut build.play.psionic_resources_used,
-                &class_id,
-                &recovery,
-                rest,
-            );
-        }
-    }
-}
-
 impl AppState {
     /// Expend `uses` of a limited-use resource.
     ///
@@ -201,76 +113,20 @@ impl AppState {
         resource: &str,
         uses: u32,
     ) -> ApiResult<CharacterSnapshot> {
-        self.mutate(id, |ctx, d| {
-            let out =
-                commands::spend_resource(&ctx.hub.engine, &d.character.build, resource, uses)?;
-            apply(d, out);
-            Ok(())
-        })
-    }
-
-    /// Spend a class-owned Psionics pool, enforcing its per-activation cap.
-    pub fn spend_psionic_resource(
-        &self,
-        id: &str,
-        class_id: &str,
-        uses: u32,
-    ) -> ApiResult<CharacterSnapshot> {
         self.mutate(id, |ctx, draft| {
-            let (_, maximum, limit, _) =
-                psionic_resource_settings(ctx.hub, &draft.character.build, class_id)?;
-            let used = draft
-                .character
-                .build
-                .play
-                .psionic_resources_used
-                .get(class_id)
-                .copied()
-                .unwrap_or(0);
-            validate_psionic_spend(used, maximum, limit, uses)?;
-            draft
-                .character
-                .build
-                .play
-                .psionic_resources_used
-                .insert(class_id.to_string(), used + uses);
-            Ok(())
-        })
-    }
-
-    /// Restore uses to a class-owned Psionics pool.
-    pub fn restore_psionic_resource(
-        &self,
-        id: &str,
-        class_id: &str,
-        uses: u32,
-    ) -> ApiResult<CharacterSnapshot> {
-        self.mutate(id, |ctx, draft| {
-            let _ = psionic_resource_settings(ctx.hub, &draft.character.build, class_id)?;
-            let used = draft
-                .character
-                .build
-                .play
-                .psionic_resources_used
-                .get(class_id)
-                .copied()
-                .unwrap_or(0);
-            let left = used.saturating_sub(uses);
-            if left == 0 {
-                draft
-                    .character
-                    .build
-                    .play
-                    .psionic_resources_used
-                    .remove(class_id);
-            } else {
-                draft
-                    .character
-                    .build
-                    .play
-                    .psionic_resources_used
-                    .insert(class_id.to_string(), left);
+            if let Some(class_id) =
+                resource.strip_prefix(borealis_engine::play_rules::PSIONIC_RESOURCE_ID_PREFIX)
+            {
+                let limit = psionic_spend_limit(ctx.hub, &draft.character.build, class_id)?;
+                validate_activation_limit(limit, uses)?;
             }
+            let out = commands::spend_resource(
+                &ctx.hub.engine,
+                &draft.character.build,
+                resource,
+                uses,
+            )?;
+            apply(draft, out);
             Ok(())
         })
     }
@@ -301,7 +157,6 @@ impl AppState {
         self.mutate(id, |ctx, d| {
             let out = commands::short_rest(&ctx.hub.engine, &d.character.build)?;
             apply(d, out);
-            recover_psionic_resources(ctx.hub, &mut d.character.build, "short_rest");
             Ok(())
         })
     }
@@ -314,8 +169,6 @@ impl AppState {
         self.mutate(id, |ctx, d| {
             let out = commands::long_rest(&ctx.hub.engine, &d.character.build)?;
             apply(d, out);
-            recover_psionic_resources(ctx.hub, &mut d.character.build, "short_rest");
-            recover_psionic_resources(ctx.hub, &mut d.character.build, "long_rest");
             Ok(())
         })
     }
@@ -631,11 +484,10 @@ fn convert_err(e: ConvertError) -> ApiError {
 #[cfg(test)]
 mod psionic_resource_lifecycle_tests {
     use super::*;
-    use serde_json::json;
 
     #[test]
     fn progression_uses_highest_row_at_or_below_class_level() {
-        let rows = json!([
+        let rows = serde_json::json!([
             {"level": 1, "value": 2},
             {"level": 5, "value": 5},
             {"level": 11, "value": 9}
@@ -647,37 +499,10 @@ mod psionic_resource_lifecycle_tests {
     }
 
     #[test]
-    fn rest_recovery_matches_only_the_configured_rest() {
-        assert!(recovers_on("short_rest", "short_rest"));
-        assert!(!recovers_on("short_rest", "long_rest"));
-        assert!(recovers_on("long_rest", "long_rest"));
-        assert!(!recovers_on("never", "short_rest"));
-    }
-
-    #[test]
-    fn configured_rests_clear_only_the_matching_class_pool() {
-        let mut used = std::collections::BTreeMap::from([
-            ("class-short".to_string(), 2),
-            ("class-long".to_string(), 4),
-            ("class-manual".to_string(), 1),
-        ]);
-
-        apply_psionic_recovery(&mut used, "class-short", "short_rest", "short_rest");
-        apply_psionic_recovery(&mut used, "class-long", "long_rest", "short_rest");
-        apply_psionic_recovery(&mut used, "class-manual", "never", "long_rest");
-        assert_eq!(used.get("class-short"), None);
-        assert_eq!(used.get("class-long"), Some(&4));
-        assert_eq!(used.get("class-manual"), Some(&1));
-
-        apply_psionic_recovery(&mut used, "class-long", "long_rest", "long_rest");
-        assert_eq!(used.get("class-long"), None);
-    }
-
-    #[test]
-    fn activation_cap_is_enforced_independently_of_pool_maximum() {
-        assert!(validate_psionic_spend(2, 10, 3, 3).is_ok());
-        assert!(validate_psionic_spend(2, 10, 3, 4).is_err());
-        assert!(validate_psionic_spend(9, 10, 3, 2).is_err());
-        assert!(validate_psionic_spend(0, 10, 3, 0).is_err());
+    fn activation_cap_is_enforced_independently_of_remaining_pool() {
+        assert!(validate_activation_limit(3, 3).is_ok());
+        assert!(validate_activation_limit(3, 4).is_err());
+        assert!(validate_activation_limit(0, 1).is_err());
+        assert!(validate_activation_limit(3, 0).is_err());
     }
 }
