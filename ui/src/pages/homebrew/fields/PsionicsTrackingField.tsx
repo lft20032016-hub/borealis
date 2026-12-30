@@ -1,5 +1,3 @@
-import { useMemo } from "react";
-
 type Die = "d4" | "d6" | "d8" | "d10" | "d12";
 type Recovery = "never" | "short_rest" | "long_rest";
 type Step = { level: number; value: number | Die };
