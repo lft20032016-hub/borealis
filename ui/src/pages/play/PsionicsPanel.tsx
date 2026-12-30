@@ -15,7 +15,18 @@ const progressionValue = (rows: { level: number; value: number }[] | undefined, 
 
 const psionicResourceId = (classId: string) => `psionics:${classId}`;
 
-const classResourceOf = (s: CharacterSnapshot) => s.level.classes.flatMap((cls) => {
+type ClassPsionicPool = {
+  classId: string;
+  resourceId: string;
+  name: string;
+  max: number | null;
+  current: number | null;
+  limit: number;
+  die: string | null;
+  poolEnabled: boolean;
+};
+
+const classResourceOf = (s: CharacterSnapshot): ClassPsionicPool[] => s.level.classes.flatMap((cls): ClassPsionicPool[] => {
   if (!cls.classId || cls.level < 1) return [];
   const tracking = s.elements.find((e) => e.element.id === cls.classId)?.psionics?.resource_tracking;
   const resourceId = psionicResourceId(cls.classId);
@@ -116,7 +127,7 @@ export function PsionicsPanel({ s, selectedId, onSelect }: { s: CharacterSnapsho
                 {spendMax > 1 && <Button small disabled={busy} onClick={() => spendClassPool(pool.resourceId, spendMax)}>Spend {spendMax}</Button>}
               </span>}
               {pool.poolEnabled && <span className="v5-ctrls pr-rolls">
-                <Button small disabled={busy || current === null || current >= pool.max!} onClick={() => restoreClassPool(pool.resourceId, 1)}>Restore 1</Button>
+                <Button small disabled={busy || current === null || current >= (pool.max ?? 0)} onClick={() => restoreClassPool(pool.resourceId, 1)}>Restore 1</Button>
               </span>}
             </li>;
           })}
