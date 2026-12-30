@@ -192,7 +192,11 @@ fn clamp_tracker(hub: &ContentHub, build: &mut borealis_engine::CharacterState) 
         Some((id, max))
     }).collect();
     build.play.psionic_resources_used.retain(|id, used| {
-        active.iter().any(|(active_id, maximum)| active_id == id && *used <= *maximum)
+        let Some((_, maximum)) = active.iter().find(|(active_id, _)| active_id == id) else {
+            return false;
+        };
+        *used = (*used).min(*maximum);
+        *used > 0
     });
 }
 
