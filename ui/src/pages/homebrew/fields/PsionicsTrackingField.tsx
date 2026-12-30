@@ -1,12 +1,13 @@
 type Die = "d4" | "d6" | "d8" | "d10" | "d12";
 type Recovery = "never" | "short_rest" | "long_rest";
 type Step = { level: number; value: number | Die };
-type Tracking = {
+type ResourceTracking = {
   mode: "none" | "points_with_limit" | "scaling_dice";
   points?: { name: string; maximum: Step[]; spend_limit: Step[]; recovery: Recovery };
   scaling_dice?: { progression: Step[]; pool_enabled: boolean; pool_count: Step[]; recovery: Recovery };
 };
-const DEFAULT: Tracking = {
+type PsionicsData = Record<string, unknown> & { resource_tracking: ResourceTracking };
+const DEFAULT: ResourceTracking = {
   mode: "none",
   points: { name: "Psionic Points", maximum: [{ level: 1, value: 2 }], spend_limit: [{ level: 1, value: 1 }], recovery: "long_rest" },
   scaling_dice: { progression: [{ level: 1, value: "d4" }], pool_enabled: false, pool_count: [{ level: 1, value: 2 }], recovery: "long_rest" },
@@ -16,29 +17,29 @@ const steps = (v: unknown, die = false): Step[] => Array.isArray(v) ? v.filter((
 const recoveryLabel: Record<Recovery, string> = { never: "Manual only", short_rest: "Short Rest", long_rest: "Long Rest" };
 
 /** Class-owned Psionics resource model. Progression rows are class levels, not character levels. */
-export function PsionicsTrackingField({ id, value, onChange }: { id: string; value: unknown; onChange: (v: Tracking) => void }) {
+export function PsionicsTrackingField({ id, value, onChange }: { id: string; value: unknown; onChange: (v: PsionicsData) => void }) {
   const raw = object(value);
   const trackingRaw = object(raw.resource_tracking);
-  const mode = (["none", "points_with_limit", "scaling_dice"].includes(String(trackingRaw.mode)) ? trackingRaw.mode : "none") as Tracking["mode"];
+  const mode = (["none", "points_with_limit", "scaling_dice"].includes(String(trackingRaw.mode)) ? trackingRaw.mode : "none") as ResourceTracking["mode"];
   const pointsRaw = object(trackingRaw.points ?? DEFAULT.points);
   const diceRaw = object(trackingRaw.scaling_dice ?? DEFAULT.scaling_dice);
-  const points: NonNullable<Tracking["points"]> = {
+  const points: NonNullable<ResourceTracking["points"]> = {
     name: typeof pointsRaw.name === "string" ? pointsRaw.name : "Psionic Points",
     maximum: steps(pointsRaw.maximum).length ? steps(pointsRaw.maximum) : DEFAULT.points!.maximum,
     spend_limit: steps(pointsRaw.spend_limit).length ? steps(pointsRaw.spend_limit) : DEFAULT.points!.spend_limit,
     recovery: (["never", "short_rest", "long_rest"].includes(String(pointsRaw.recovery)) ? pointsRaw.recovery : "long_rest") as Recovery,
   };
-  const scaling: NonNullable<Tracking["scaling_dice"]> = {
+  const scaling: NonNullable<ResourceTracking["scaling_dice"]> = {
     progression: steps(diceRaw.progression, true).length ? steps(diceRaw.progression, true) : DEFAULT.scaling_dice!.progression,
     pool_enabled: diceRaw.pool_enabled === true,
     pool_count: steps(diceRaw.pool_count).length ? steps(diceRaw.pool_count) : DEFAULT.scaling_dice!.pool_count,
     recovery: (["never", "short_rest", "long_rest"].includes(String(diceRaw.recovery)) ? diceRaw.recovery : "long_rest") as Recovery,
   };
   // Keep sibling class Psionics metadata (for example order_progression) intact.
-  const emit = (next: Partial<Tracking>) => onChange({
+  const emit = (next: Partial<ResourceTracking>) => onChange({
     ...raw,
     resource_tracking: { ...trackingRaw, mode, points, scaling_dice: scaling, ...next },
-  });
+  } as PsionicsData);
   const updateStep = (list: Step[], index: number, patch: Partial<Step>) => list.map((row, i) => i === index ? { ...row, ...patch } : row);
   const renderRows = (label: string, rows: Step[], die: boolean, onRows: (v: Step[]) => void) => (
     <fieldset className="hb-psionic-control">
