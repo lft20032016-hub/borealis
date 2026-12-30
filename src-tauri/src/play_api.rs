@@ -60,6 +60,18 @@ fn psionic_resource_settings(
     Ok((name, maximum.min(999), limit.min(999), recovery))
 }
 
+/// Validate one class-owned resource spend against its activation and pool limits.
+fn validate_psionic_spend(used: u32, maximum: u32, limit: u32, uses: u32) -> ApiResult<()> {
+    if uses == 0 { return Err(ApiError::invalid("Spend at least one use.")); }
+    if uses > limit {
+        return Err(ApiError::invalid(format!("This activation can spend at most {limit}.")));
+    }
+    if used.saturating_add(uses) > maximum {
+        return Err(ApiError::invalid(format!("Only {} uses remain.", maximum.saturating_sub(used))));
+    }
+    Ok(())
+}
+
 /// Highest progression row at or below the current class level.
 fn progression_number(rows: Option<&Value>, class_level: u32) -> Option<u32> {
     rows?.as_array()?.iter()
@@ -113,16 +125,10 @@ impl AppState {
 
     /// Spend a class-owned Psionics pool, enforcing its per-activation cap.
     pub fn spend_psionic_resource(&self, id: &str, class_id: &str, uses: u32) -> ApiResult<CharacterSnapshot> {
-        if uses == 0 { return Err(ApiError::invalid("Spend at least one use.")); }
         self.mutate(id, |ctx, d| {
             let (_, maximum, limit, _) = psionic_resource_settings(ctx.hub, &d.character.build, class_id)?;
-            if uses > limit {
-                return Err(ApiError::invalid(format!("This activation can spend at most {limit}.")));
-            }
             let used = d.character.build.play.psionic_resources_used.get(class_id).copied().unwrap_or(0);
-            if used.saturating_add(uses) > maximum {
-                return Err(ApiError::invalid(format!("Only {} uses remain.", maximum.saturating_sub(used))));
-            }
+            validate_psionic_spend(used, maximum, limit, uses)?;
             d.character.build.play.psionic_resources_used.insert(class_id.to_string(), used + uses);
             Ok(())
         })
@@ -426,4 +432,32 @@ impl AppState {
 
 fn convert_err(e: ConvertError) -> ApiError {
     ApiError::requirement(format!("{e}."))
+}
+
+
+#[cfg(test)]
+mod psionic_resource_lifecycle_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn progression_uses_highest_row_at_or_below_class_level() {
+        let rows = json!([
+            {"level": 1, "value": 2},
+            {"level": 5, "value": 5},
+            {"level": 11, "value": 9}
+        ]);
+        assert_eq!(progression_number(Some(&rows), 1), Some(2));
+        assert_eq!(progression_number(Some(&rows), 8), Some(5));
+        assert_eq!(progression_number(Some(&rows), 20), Some(9));
+        assert_eq!(progression_number(Some(&rows), 0), None);
+    }
+
+    #[test]
+    fn activation_cap_is_enforced_independently_of_pool_maximum() {
+        assert!(validate_psionic_spend(2, 10, 3, 3).is_ok());
+        assert!(validate_psionic_spend(2, 10, 3, 4).is_err());
+        assert!(validate_psionic_spend(9, 10, 3, 2).is_err());
+        assert!(validate_psionic_spend(0, 10, 3, 0).is_err());
+    }
 }
