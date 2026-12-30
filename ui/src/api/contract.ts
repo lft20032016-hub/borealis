@@ -295,6 +295,8 @@ export interface ApiMethods {
   applyConvertTo2024(args: Cid): Promise<ConversionApplied>;
   spendResource(args: Cid & { resourceId: string; uses?: number }): Promise<CharacterSnapshot>;
   restoreResource(args: Cid & { resourceId: string; uses?: number }): Promise<CharacterSnapshot>;
+  spendPsionicResource(args: Cid & { classId: string; uses?: number }): Promise<CharacterSnapshot>;
+  restorePsionicResource(args: Cid & { classId: string; uses?: number }): Promise<CharacterSnapshot>;
   shortRest(args: Cid): Promise<CharacterSnapshot>;
   /** Refills resources, ends toggles, exhaustion -1 (2024). */
   longRest(args: Cid): Promise<CharacterSnapshot>;
@@ -824,6 +826,8 @@ export const COMMANDS = {
   applyConvertTo2024: "apply_convert_to_2024",
   spendResource: "spend_resource",
   restoreResource: "restore_resource",
+  spendPsionicResource: "spend_psionic_resource",
+  restorePsionicResource: "restore_psionic_resource",
   shortRest: "short_rest",
   longRest: "long_rest",
   setToggle: "set_toggle",

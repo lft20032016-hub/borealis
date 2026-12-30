@@ -666,6 +666,8 @@ pub fn run() {
             commands_play::set_exhaustion,
             commands_play::set_heroic_inspiration,
             commands_play::set_psionic_control_state,
+            commands_play::spend_psionic_resource,
+            commands_play::restore_psionic_resource,
             commands_play::choose_weapon_masteries,
             commands_play::set_wild_shape_forms,
             commands_play::choose_equipment_package,

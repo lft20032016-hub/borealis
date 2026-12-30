@@ -31,7 +31,7 @@ fn psionic_resource_settings(
         .ok_or_else(|| ApiError::not_found("That class is not active on this character."))?;
     let element = hub.element(class_id)
         .ok_or_else(|| ApiError::not_found("That class is not installed."))?;
-    let tracking = element.data.get("psionics").and_then(|p| p.get("resource_tracking"))
+    let tracking = element.data.get("psionics")
         .ok_or_else(|| ApiError::invalid("This class has no Psionics resource tracking configured."))?;
     let mode = tracking.get("mode").and_then(Value::as_str).unwrap_or("none");
     let (name, maximum, limit, recovery) = match mode {

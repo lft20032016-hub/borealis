@@ -637,6 +637,10 @@ export interface PsionicMetadata {
   keywords?: string[];
   order_progression?: PsionicOrderProgression[];
   play_controls?: PsionicPlayControl[];
+  /** Class-owned resource tracking settings (present on classes only). */
+  mode?: "none" | "points_with_limit" | "scaling_dice";
+  points?: { name: string; maximum: { level: number; value: number }[]; spend_limit: { level: number; value: number }[]; recovery: "never" | "short_rest" | "long_rest" };
+  scaling_dice?: { progression: { level: number; value: string }[]; pool_enabled: boolean; pool_count: { level: number; value: number }[]; recovery: "never" | "short_rest" | "long_rest" };
 }
 
 /** One active element in the character's registered feature tree. */
