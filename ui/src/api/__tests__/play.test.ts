@@ -11,6 +11,18 @@ describe("MockApi 2024 play state and conversion", () => {
     }
   });
 
+  it("tracks class-owned Psionics pool usage through the Play API", async () => {
+    const api = new MockApi();
+    const characterId = await hero(api);
+    const before = await api.getSnapshot({ characterId });
+    const classId = before.level.classes.find((c) => c.classId)?.classId;
+    expect(classId).toBeTruthy();
+    const spent = await api.spendPsionicResource({ characterId, classId: classId!, uses: 2 });
+    expect(spent.play.psionicResourcesUsed?.[classId!]).toBe(2);
+    const restored = await api.restorePsionicResource({ characterId, classId: classId!, uses: 1 });
+    expect(restored.play.psionicResourcesUsed?.[classId!]).toBe(1);
+  });
+
   it("toggling Rage flips the resistances and a long rest refills and lowers exhaustion", async () => {
     const api = new MockApi();
     const characterId = await hero(api);
