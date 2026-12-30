@@ -19,12 +19,19 @@ const classResourceOf = (s: CharacterSnapshot) => s.level.classes.flatMap((cls) 
   if (meta?.mode === "points_with_limit" && meta.points) {
     const max = progressionValue(meta.points.maximum, cls.level);
     const limit = progressionValue(meta.points.spend_limit, cls.level);
-    return max > 0 ? [{ classId: cls.classId, name: meta.points.name || "Psionic Points", max, limit, die: null as string | null }] : [];
+    return max > 0 ? [{ classId: cls.classId, name: meta.points.name || "Psionic Points", max, limit, die: null as string | null, poolEnabled: true }] : [];
   }
-  if (meta?.mode === "scaling_dice" && meta.scaling_dice?.pool_enabled) {
-    const max = progressionValue(meta.scaling_dice.pool_count, cls.level);
-    const die = [...meta.scaling_dice.progression].filter((row) => row.level <= cls.level).sort((a, b) => b.level - a.level)[0]?.value;
-    return max > 0 ? [{ classId: cls.classId, name: "Scaling Dice", max, limit: 1, die: die ?? null }] : [];
+  if (meta?.mode === "scaling_dice" && meta.scaling_dice) {
+    const scaling = meta.scaling_dice;
+    const die = [...scaling.progression]
+      .filter((row) => row.level <= cls.level)
+      .sort((a, b) => b.level - a.level)[0]?.value;
+    if (!die) return [];
+    const poolEnabled = scaling.pool_enabled;
+    const max = poolEnabled ? progressionValue(scaling.pool_count, cls.level) : null;
+    return poolEnabled && max === 0
+      ? []
+      : [{ classId: cls.classId, name: poolEnabled ? "Scaling Dice" : "Scaling Die", max, limit: poolEnabled ? 1 : 0, die, poolEnabled }];
   }
   return [];
 });
@@ -68,12 +75,17 @@ export function PsionicsPanel({ s, selectedId, onSelect }: { s: CharacterSnapsho
         <ul className="v5-list" aria-label="Class Psionics resources">
           {classPools.map((pool) => {
             const used = s.play.psionicResourcesUsed?.[pool.classId] ?? 0;
-            const current = Math.max(0, pool.max - used);
+            const current = pool.max === null ? null : Math.max(0, pool.max - used);
             const dieExpr = pool.die ? tryParseNotation(`1${pool.die}`) : null;
             return <li key={pool.classId} className="v5-line pr-line">
-              <span className="v5-row static grow"><span className="grow">{pool.name}<span className="v5-note" style={{ display: "block" }}>{pool.limit > 0 ? `Up to ${pool.limit} per activation` : "No spending available at this level"}</span></span><span className="meta">{current}/{pool.max}</span></span>
+              <span className="v5-row static grow">
+                <span className="grow">{pool.name}
+                  {pool.poolEnabled && <span className="v5-note" style={{ display: "block" }}>Up to {pool.limit} per activation</span>}
+                </span>
+                {current !== null && <span className="meta">{current}/{pool.max}</span>}
+              </span>
               {pool.die && <span className="v5-ctrls pr-rolls"><Button small disabled={!dieExpr} onClick={() => dieExpr && roller.dice({ label: "Scaling Die", expr: dieExpr })}>Roll {pool.die}</Button></span>}
-              <span className="v5-ctrls pr-rolls"><Button small disabled={busy || current < 1 || pool.limit < 1} onClick={() => spendClassPool(pool.classId, 1)}>Spend 1</Button></span>
+              {pool.poolEnabled && <span className="v5-ctrls pr-rolls"><Button small disabled={busy || current === null || current < 1} onClick={() => spendClassPool(pool.classId, 1)}>Spend 1</Button></span>}
             </li>;
           })}
         </ul>
