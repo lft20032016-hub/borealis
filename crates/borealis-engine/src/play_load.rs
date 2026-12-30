@@ -223,3 +223,39 @@ pub fn play_from_value(v: Value) -> PlayState {
     }
     p
 }
+
+
+#[cfg(test)]
+mod psionic_resource_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn psionic_resource_usage_round_trips_with_play_state() {
+        let play = play_from_value(json!({
+            "psionic_resources_used": {
+                "ID_HOMEbrew_CLASS_ALPHA": 3,
+                "ID_HOMEbrew_CLASS_BETA": 1
+            }
+        }));
+
+        assert_eq!(play.psionic_resources_used.get("ID_HOMEbrew_CLASS_ALPHA"), Some(&3));
+        assert_eq!(play.psionic_resources_used.get("ID_HOMEbrew_CLASS_BETA"), Some(&1));
+
+        let saved = serde_json::to_value(&play).expect("serialize play state");
+        assert_eq!(
+            saved["psionic_resources_used"]["ID_HOMEbrew_CLASS_ALPHA"],
+            json!(3)
+        );
+        assert_eq!(
+            saved["psionic_resources_used"]["ID_HOMEbrew_CLASS_BETA"],
+            json!(1)
+        );
+    }
+
+    #[test]
+    fn empty_psionic_resource_usage_is_omitted() {
+        let saved = serde_json::to_value(PlayState::default()).expect("serialize empty play state");
+        assert!(saved.get("psionic_resources_used").is_none());
+    }
+}
