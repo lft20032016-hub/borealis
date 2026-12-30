@@ -29,11 +29,6 @@ const groupRank = (e: RegisteredElementSnapshot): number => (e.psionics?.at_will
 export function PsionicsPanel({ s, selectedId, onSelect }: { s: CharacterSnapshot; selectedId: string | null; onSelect: (id: string) => void }) {
   const { busy } = useCharacter();
   const spend = useSpend();
-  const roller = useRoller();
-  // The Talent's manifestation die scales with its own class level, including multiclass characters.
-  const talentLevel = s.level.classes.find((c) => c.classId === "ID_TALENT_CLASS")?.level;
-  const manifestationDie = talentLevel === undefined ? null : talentLevel >= 13 ? "1d8" : talentLevel >= 5 ? "1d6" : "1d4";
-  const manifestationExpr = manifestationDie ? tryParseNotation(manifestationDie) : null;
   const abilities = psionicAbilities(s.elements).sort((a, b) => groupRank(a) - groupRank(b));
   const groups = [...new Set(abilities.map(groupName))];
   const pools = [...new Map(abilities.flatMap((e) => {
@@ -42,17 +37,6 @@ export function PsionicsPanel({ s, selectedId, onSelect }: { s: CharacterSnapsho
   })).values()];
   return (
     <Expander title="Psionic abilities" headerExtra={<span>{abilities.length}</span>}>
-      {manifestationDie && (
-        <div className="v5-line pr-line">
-          <span className="v5-row static grow">
-            <span className="grow"><strong>Manifestation die</strong><span className="v5-note" style={{ display: "block" }}>Talent level {talentLevel}</span></span>
-            <span className="meta">{manifestationDie.toUpperCase()}</span>
-          </span>
-          <span className="v5-ctrls pr-rolls">
-            <Button small disabled={busy || !manifestationExpr} onClick={() => manifestationExpr && roller.dice({ label: "Manifestation die", expr: manifestationExpr })}>Roll {manifestationDie}</Button>
-          </span>
-        </div>
-      )}
       {pools.length > 0 && (
         <ul className="v5-list" aria-label="Psionic resources">
           {pools.map((r) => (
