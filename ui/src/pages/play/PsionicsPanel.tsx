@@ -96,8 +96,8 @@ export function PsionicsPanel({ s, selectedId, onSelect }: { s: CharacterSnapsho
             const rollDie = () => {
               if (!dieExpr) return;
               if (pool.poolEnabled) {
-                void spendClassPool(pool.resourceId, 1).then(() => {
-                  roller.dice({ label: "Scaling Die", expr: dieExpr });
+                void spendClassPool(pool.resourceId, 1).then((result) => {
+                  if (result) roller.dice({ label: "Scaling Die", expr: dieExpr });
                 });
               } else {
                 roller.dice({ label: "Scaling Die", expr: dieExpr });
@@ -112,11 +112,11 @@ export function PsionicsPanel({ s, selectedId, onSelect }: { s: CharacterSnapsho
               </span>
               {pool.die && <span className="v5-ctrls pr-rolls"><Button small disabled={!dieExpr || (pool.poolEnabled && (busy || current === null || current < 1))} onClick={rollDie}>{pool.poolEnabled ? "Spend & Roll" : `Roll ${pool.die}`}</Button></span>}
               {pool.poolEnabled && !pool.die && <span className="v5-ctrls pr-rolls">
-                <Button small disabled={busy || current === null || current < 1} onClick={() => spendClassPool(pool.classId, 1)}>Spend 1</Button>
+                <Button small disabled={busy || current === null || current < 1} onClick={() => spendClassPool(pool.resourceId, 1)}>Spend 1</Button>
                 {spendMax > 1 && <Button small disabled={busy} onClick={() => spendClassPool(pool.resourceId, spendMax)}>Spend {spendMax}</Button>}
               </span>}
               {pool.poolEnabled && <span className="v5-ctrls pr-rolls">
-                <Button small disabled={busy || used < 1} onClick={() => restoreClassPool(pool.resourceId, 1)}>Restore 1</Button>
+                <Button small disabled={busy || current === null || current >= pool.max!} onClick={() => restoreClassPool(pool.resourceId, 1)}>Restore 1</Button>
               </span>}
             </li>;
           })}
