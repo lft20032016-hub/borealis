@@ -13,13 +13,16 @@ import { useRoller } from "./rolls/RollContext";
 const progressionValue = (rows: { level: number; value: number }[] | undefined, level: number): number =>
   [...(rows ?? [])].filter((row) => row.level <= level).sort((a, b) => b.level - a.level)[0]?.value ?? 0;
 
+const psionicResourceId = (classId: string) => `psionics:${classId}`;
+
 const classResourceOf = (s: CharacterSnapshot) => s.level.classes.flatMap((cls) => {
   if (!cls.classId || cls.level < 1) return [];
   const tracking = s.elements.find((e) => e.element.id === cls.classId)?.psionics?.resource_tracking;
-  if (tracking?.mode === "points_with_limit" && tracking.points) {
-    const max = progressionValue(tracking.points.maximum, cls.level);
+  const resourceId = psionicResourceId(cls.classId);
+  const resource = s.play.resources.find((entry) => entry.id === resourceId);
+  if (tracking?.mode === "points_with_limit" && tracking.points && resource) {
     const limit = progressionValue(tracking.points.spend_limit, cls.level);
-    return max > 0 ? [{ classId: cls.classId, name: tracking.points.name || "Psionic Points", max, limit, die: null as string | null, poolEnabled: true }] : [];
+    return [{ classId: cls.classId, resourceId, name: resource.name, max: resource.max, current: resource.current, limit, die: null as string | null, poolEnabled: true }];
   }
   if (tracking?.mode === "scaling_dice" && tracking.scaling_dice) {
     const scaling = tracking.scaling_dice;
@@ -28,10 +31,17 @@ const classResourceOf = (s: CharacterSnapshot) => s.level.classes.flatMap((cls) 
       .sort((a, b) => b.level - a.level)[0]?.value;
     if (!die) return [];
     const poolEnabled = scaling.pool_enabled;
-    const max = poolEnabled ? progressionValue(scaling.pool_count, cls.level) : null;
-    return poolEnabled && max === 0
-      ? []
-      : [{ classId: cls.classId, name: poolEnabled ? "Scaling Dice" : "Scaling Die", max, limit: poolEnabled ? 1 : 0, die, poolEnabled }];
+    if (poolEnabled && !resource) return [];
+    return [{
+      classId: cls.classId,
+      resourceId,
+      name: poolEnabled ? resource!.name : "Scaling Die",
+      max: resource?.max ?? null,
+      current: resource?.current ?? null,
+      limit: poolEnabled ? 1 : 0,
+      die,
+      poolEnabled,
+    }];
   }
   return [];
 });
@@ -49,12 +59,12 @@ function useSpend() {
 
 function useClassPsionicSpend() {
   const run = usePlayMutate();
-  return (classId: string, uses: number) => run((api, characterId) => api.spendPsionicResource({ characterId, classId, uses }));
+  return (resourceId: string, uses: number) => run((api, characterId) => api.spendResource({ characterId, resourceId, uses }));
 }
 
 function useClassPsionicRestore() {
   const run = usePlayMutate();
-  return (classId: string, uses: number) => run((api, characterId) => api.restorePsionicResource({ characterId, classId, uses }));
+  return (resourceId: string, uses: number) => run((api, characterId) => api.restoreResource({ characterId, resourceId, uses }));
 }
 
 const groupName = (e: RegisteredElementSnapshot): string =>
@@ -80,14 +90,13 @@ export function PsionicsPanel({ s, selectedId, onSelect }: { s: CharacterSnapsho
       {classPools.length > 0 && (
         <ul className="v5-list" aria-label="Class Psionics resources">
           {classPools.map((pool) => {
-            const used = s.play.psionicResourcesUsed?.[pool.classId] ?? 0;
-            const current = pool.max === null ? null : Math.max(0, pool.max - used);
+            const current = pool.current;
             const spendMax = current === null ? 0 : Math.min(current, pool.limit);
             const dieExpr = pool.die ? tryParseNotation(`1${pool.die}`) : null;
             const rollDie = () => {
               if (!dieExpr) return;
               if (pool.poolEnabled) {
-                void spendClassPool(pool.classId, 1).then(() => {
+                void spendClassPool(pool.resourceId, 1).then(() => {
                   roller.dice({ label: "Scaling Die", expr: dieExpr });
                 });
               } else {
@@ -104,10 +113,10 @@ export function PsionicsPanel({ s, selectedId, onSelect }: { s: CharacterSnapsho
               {pool.die && <span className="v5-ctrls pr-rolls"><Button small disabled={!dieExpr || (pool.poolEnabled && (busy || current === null || current < 1))} onClick={rollDie}>{pool.poolEnabled ? "Spend & Roll" : `Roll ${pool.die}`}</Button></span>}
               {pool.poolEnabled && !pool.die && <span className="v5-ctrls pr-rolls">
                 <Button small disabled={busy || current === null || current < 1} onClick={() => spendClassPool(pool.classId, 1)}>Spend 1</Button>
-                {spendMax > 1 && <Button small disabled={busy} onClick={() => spendClassPool(pool.classId, spendMax)}>Spend {spendMax}</Button>}
+                {spendMax > 1 && <Button small disabled={busy} onClick={() => spendClassPool(pool.resourceId, spendMax)}>Spend {spendMax}</Button>}
               </span>}
               {pool.poolEnabled && <span className="v5-ctrls pr-rolls">
-                <Button small disabled={busy || used < 1} onClick={() => restoreClassPool(pool.classId, 1)}>Restore 1</Button>
+                <Button small disabled={busy || used < 1} onClick={() => restoreClassPool(pool.resourceId, 1)}>Restore 1</Button>
               </span>}
             </li>;
           })}
