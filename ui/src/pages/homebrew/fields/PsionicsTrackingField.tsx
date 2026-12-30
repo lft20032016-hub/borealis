@@ -12,7 +12,7 @@ const DEFAULT: Tracking = {
   scaling_dice: { progression: [{ level: 1, value: "d4" }], pool_enabled: false, pool_count: [{ level: 1, value: 2 }], recovery: "long_rest" },
 };
 const object = (v: unknown): Record<string, unknown> => v && typeof v === "object" && !Array.isArray(v) ? v as Record<string, unknown> : {};
-const steps = (v: unknown, die = false): Step[] => Array.isArray(v) ? v.filter((x): x is Step => !!x && typeof x === "object" && Number.isInteger((x as Step).level) && (die ? ["d4","d6","d8","d10","d12"].includes(String((x as Step).value)) : Number.isFinite(Number((x as Step).value)))) : [];
+const steps = (v: unknown, die = false): Step[] => Array.isArray(v) ? v.filter((x): x is Step => !!x && typeof x === "object" && Number.isInteger((x as Step).level) && (die ? ["d4","d6","d8","d10","d12"].includes(String((x as Step).value)) : Number.isInteger(Number((x as Step).value)))) : [];
 const recoveryLabel: Record<Recovery, string> = { never: "Manual only", short_rest: "Short Rest", long_rest: "Long Rest" };
 
 /** Class-owned Psionics resource model. Progression rows are class levels, not character levels. */
@@ -41,12 +41,12 @@ export function PsionicsTrackingField({ id, value, onChange }: { id: string; val
       <legend>{label}</legend>
       {rows.map((row, index) => <div className="hb-psionic-control-values" key={index}>
         <label>Class level
-          <input type="number" min={1} max={20} value={row.level} onChange={(e) => onRows(updateStep(rows, index, { level: Math.max(1, Math.min(20, Number(e.target.value) || 1)) }))} />
+          <input type="number" min={1} max={20} step={1} value={row.level} onChange={(e) => onRows(updateStep(rows, index, { level: Math.max(1, Math.min(20, Math.trunc(Number(e.target.value) || 1))) }))} />
         </label>
         <label>{die ? "Die" : "Value"}
           {die ? <select value={String(row.value)} onChange={(e) => onRows(updateStep(rows, index, { value: e.target.value as Die }))}>
             {(["d4","d6","d8","d10","d12"] as Die[]).map((d) => <option key={d}>{d}</option>)}
-          </select> : <input type="number" min={0} max={999} value={Number(row.value)} onChange={(e) => onRows(updateStep(rows, index, { value: Math.max(0, Math.min(999, Number(e.target.value) || 0)) }))} />}
+          </select> : <input type="number" min={0} max={999} step={1} value={Number(row.value)} onChange={(e) => onRows(updateStep(rows, index, { value: Math.max(0, Math.min(999, Math.trunc(Number(e.target.value) || 0))) }))} />}
         </label>
         <button type="button" className="btn btn-sm" disabled={rows.length <= 1} onClick={() => onRows(rows.filter((_, i) => i !== index))}>Remove</button>
       </div>)}
