@@ -1890,18 +1890,6 @@
     "name": "CharacterSnapshot"
    }
   },
-  "restore_psionic_resource": {
-   "args": {
-    "characterId": false,
-    "classId": false,
-    "uses": true
-   },
-   "method": "restorePsionicResource",
-   "response": {
-    "k": "ref",
-    "name": "CharacterSnapshot"
-   }
-  },
   "restore_resource": {
    "args": {
     "characterId": false,
@@ -2538,18 +2526,6 @@
     "roll": false
    },
    "method": "spendHitDie",
-   "response": {
-    "k": "ref",
-    "name": "CharacterSnapshot"
-   }
-  },
-  "spend_psionic_resource": {
-   "args": {
-    "characterId": false,
-    "classId": false,
-    "uses": true
-   },
-   "method": "spendPsionicResource",
    "response": {
     "k": "ref",
     "name": "CharacterSnapshot"
@@ -12766,15 +12742,6 @@
        "t": {
         "k": "prim"
        }
-      }
-     }
-    },
-    "psionicResourcesUsed": {
-     "opt": true,
-     "t": {
-      "k": "record",
-      "t": {
-       "k": "prim"
       }
      }
     },

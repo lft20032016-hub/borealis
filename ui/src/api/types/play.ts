@@ -274,8 +274,6 @@ export interface PlayState {
   trackers: PlayTracker[];
   /** Character-specific values of creator-defined Psionics controls, keyed by ability and control id. */
   psionicControls: Record<string, Record<string, number | boolean>>;
-  /** Expended class-owned Psionics pool uses, keyed by class element id. */
-  psionicResourcesUsed?: Record<string, number>;
   /** Hit dice per class (GitHub #1), with the spent counts (B-194). */
   hitDice: PlayHitDice[];
   hitPoints: PlayHitPoints;
