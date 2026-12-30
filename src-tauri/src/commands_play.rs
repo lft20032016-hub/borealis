@@ -42,26 +42,6 @@ pub fn restore_resource(
 }
 
 #[tauri::command(async)]
-pub fn spend_psionic_resource(
-    state: S<'_>,
-    character_id: String,
-    class_id: String,
-    uses: Option<u32>,
-) -> ApiResult<CharacterSnapshot> {
-    state.spend_psionic_resource(&character_id, &class_id, uses.unwrap_or(1))
-}
-
-#[tauri::command(async)]
-pub fn restore_psionic_resource(
-    state: S<'_>,
-    character_id: String,
-    class_id: String,
-    uses: Option<u32>,
-) -> ApiResult<CharacterSnapshot> {
-    state.restore_psionic_resource(&character_id, &class_id, uses.unwrap_or(1))
-}
-
-#[tauri::command(async)]
 pub fn short_rest(state: S<'_>, character_id: String) -> ApiResult<CharacterSnapshot> {
     state.short_rest(&character_id)
 }

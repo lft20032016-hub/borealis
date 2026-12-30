@@ -164,82 +164,14 @@ impl AppState {
 /// derive is the hub's cached one that the snapshot reads next.
 fn clamp_tracker(hub: &ContentHub, build: &mut borealis_engine::CharacterState) {
     use borealis_engine::spell_tracker::{has_tracking, normalized};
-    if has_tracking(&build.play) {
-        let snap = hub.derive(build);
-        if let Some(next) = normalized(&hub.engine, build, &snap) {
-            *build = next;
-        }
+    if !has_tracking(&build.play) {
+        return;
     }
-
-    // Class level decreases and creator edits must not leave a pool with more uses spent
-    // than its newly configured maximum. Pools for classes no longer active are discarded.
-    let snapshot = hub.derive(build);
-    let active: Vec<(String, u32)> = snapshot
-        .classes
-        .iter()
-        .filter_map(|class| {
-            let id = class.class.as_ref()?.id.clone();
-            let element = hub.element(&id)?;
-            let tracking = element.data.get("psionics")?.get("resource_tracking")?;
-            let mode = tracking.get("mode").and_then(serde_json::Value::as_str)?;
-            let rows = match mode {
-                "points_with_limit" => tracking.get("points")?.get("maximum")?,
-                "scaling_dice"
-                    if tracking
-                        .get("scaling_dice")?
-                        .get("pool_enabled")?
-                        .as_bool()? =>
-                {
-                    tracking.get("scaling_dice")?.get("pool_count")?
-                }
-                _ => return None,
-            };
-            let maximum = rows
-                .as_array()?
-                .iter()
-                .filter_map(|row| {
-                    let level = u32::try_from(row.get("level")?.as_u64()?).ok()?;
-                    let value = u32::try_from(row.get("value")?.as_u64()?).ok()?;
-                    (level <= class.level).then_some((level, value))
-                })
-                .max_by_key(|(level, _)| *level)?
-                .1
-                .min(999);
-            Some((id, maximum))
-        })
-        .collect();
-
-    build.play.psionic_resources_used.retain(|id, used| {
-        let Some((_, maximum)) = active.iter().find(|(active_id, _)| active_id == id) else {
-            return false;
-        };
-        let Some(clamped) = clamp_psionic_used(*used, *maximum) else {
-            return false;
-        };
-        *used = clamped;
-        true
-    });
-}
-
-/// Clamp saved pool usage after a class-level or creator progression change.
-fn clamp_psionic_used(used: u32, maximum: u32) -> Option<u32> {
-    let used = used.min(maximum);
-    (used > 0).then_some(used)
-}
-
-#[cfg(test)]
-mod psionic_pool_clamp_tests {
-    use super::clamp_psionic_used;
-
-    #[test]
-    fn class_level_decrease_caps_usage_without_refilling_the_pool() {
-        assert_eq!(clamp_psionic_used(8, 5), Some(5));
-        assert_eq!(clamp_psionic_used(3, 5), Some(3));
-        assert_eq!(clamp_psionic_used(0, 5), None);
-        assert_eq!(clamp_psionic_used(2, 0), None);
+    let snap = hub.derive(build);
+    if let Some(next) = normalized(&hub.engine, build, &snap) {
+        *build = next;
     }
 }
-
 fn not_open() -> ApiError {
     ApiError::not_found("That character is not open.")
 }
