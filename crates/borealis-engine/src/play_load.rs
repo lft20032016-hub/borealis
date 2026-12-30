@@ -202,6 +202,7 @@ pub fn play_from_value(v: Value) -> PlayState {
     for (k, v) in map {
         match k.as_str() {
             "resources_used" => p.resources_used = typed(&k, v),
+            "psionic_resources_used" => p.psionic_resources_used = typed(&k, v),
             "toggles" => p.toggles = typed(&k, v),
             "exhaustion" => p.exhaustion = typed(&k, v),
             "conditions" => p.conditions = typed(&k, v),

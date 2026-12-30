@@ -302,6 +302,10 @@ pub struct PlayState {
     /// Expended uses per resource id (zero entries are not stored).
     #[serde(default)]
     pub resources_used: BTreeMap<String, u32>,
+    /// Expended class-owned Psionics pool uses, keyed by the owning class element id.
+    /// The configured maximum and recovery rule remain content-owned; this stores only usage.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub psionic_resources_used: BTreeMap<String, u32>,
     /// Switched-on state ids (Rage).
     #[serde(default)]
     pub toggles: BTreeSet<String>,
