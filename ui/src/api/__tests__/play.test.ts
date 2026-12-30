@@ -6,7 +6,7 @@ describe("MockApi 2024 play state and conversion", () => {
   const hero = async (api: MockApi) => (await api.listCharacters()).find((c) => c.name.startsWith("Brannoc"))!.id;
 
   it("registers every new command", () => {
-    for (const name of ["previewConvertTo2024", "applyConvertTo2024", "spendResource", "restoreResource", "shortRest", "longRest", "setToggle", "setExhaustion", "setHeroicInspiration", "chooseWeaponMasteries", "setWildShapeForms", "chooseEquipmentPackage"] as const) {
+    for (const name of ["previewConvertTo2024", "applyConvertTo2024", "spendResource", "restoreResource", "spendPsionicResource", "restorePsionicResource", "shortRest", "longRest", "setToggle", "setExhaustion", "setHeroicInspiration", "chooseWeaponMasteries", "setWildShapeForms", "chooseEquipmentPackage"] as const) {
       expect(COMMANDS[name]).toMatch(/^[a-z0-9_]+$/);
     }
   });
