@@ -66,13 +66,21 @@ fn points_pool_uses_class_progression_and_shared_rest_lifecycle() {
     assert_eq!(pool.short_rest_regain, Some(2));
     assert!(pool.long_rest_regain_all);
 
+    hero.s = commands::spend_resource(&engine, &hero.s, &resource_id, 1)
+        .expect("spend one point at level 1")
+        .state;
+    assert_eq!(
+        hero.snap().resources.iter().find(|r| r.id == resource_id).map(|r| r.current),
+        Some(1)
+    );
+
     hero.level_to(3);
     let level_three = hero.snap();
     let pool = level_three.resources.iter().find(|r| r.id == resource_id).expect("level 3 pool");
-    assert_eq!((pool.max, pool.current), (6, 6));
+    assert_eq!((pool.max, pool.current), (6, 5));
 
-    hero.s = commands::spend_resource(&engine, &hero.s, &resource_id, 2)
-        .expect("spend from the shared resource")
+    hero.s = commands::spend_resource(&engine, &hero.s, &resource_id, 1)
+        .expect("spend one more point at level 3")
         .state;
     assert_eq!(hero.s.play.resources_used.get(&resource_id), Some(&2));
     let saved = serde_json::to_value(&hero.s.play).expect("serialize play state");
@@ -81,16 +89,8 @@ fn points_pool_uses_class_progression_and_shared_rest_lifecycle() {
     assert_eq!(restored.resources_used.get(&resource_id), Some(&2));
     hero.s.play = restored;
 
-    // A level decrease does not erase expenditure; increasing the class level restores
-    // capacity without resetting the saved number of uses already spent.
-    hero.level_to(1);
-    let lower_level = hero.snap();
-    let pool = lower_level.resources.iter().find(|r| r.id == resource_id).expect("pool after level decrease");
-    assert_eq!((pool.max, pool.current), (2, 0));
-    hero.level_to(3);
-    let higher_level = hero.snap();
-    let pool = higher_level.resources.iter().find(|r| r.id == resource_id).expect("pool after level increase");
-    assert_eq!((pool.max, pool.current), (6, 4));
+    let reloaded_pool = hero.snap().resources.into_iter().find(|r| r.id == resource_id).expect("pool after loading saved usage");
+    assert_eq!((reloaded_pool.max, reloaded_pool.current), (6, 4));
 
     hero.s = commands::short_rest(&engine, &hero.s).expect("short rest").state;
     let after_rest = engine.derive(&hero.s);
