@@ -52,6 +52,11 @@ function useClassPsionicSpend() {
   return (classId: string, uses: number) => void run((api, characterId) => api.spendPsionicResource({ characterId, classId, uses }));
 }
 
+function useClassPsionicRestore() {
+  const run = usePlayMutate();
+  return (classId: string, uses: number) => void run((api, characterId) => api.restorePsionicResource({ characterId, classId, uses }));
+}
+
 const groupName = (e: RegisteredElementSnapshot): string =>
   e.psionics?.at_will ? "At will" : e.psionics?.order ? `Order ${e.psionics.order}` : "Abilities";
 const groupRank = (e: RegisteredElementSnapshot): number => (e.psionics?.at_will ? 0 : e.psionics?.order ?? 10);
@@ -61,6 +66,7 @@ export function PsionicsPanel({ s, selectedId, onSelect }: { s: CharacterSnapsho
   const { busy } = useCharacter();
   const spend = useSpend();
   const spendClassPool = useClassPsionicSpend();
+  const restoreClassPool = useClassPsionicRestore();
   const roller = useRoller();
   const classPools = classResourceOf(s);
   const abilities = psionicAbilities(s.elements).sort((a, b) => groupRank(a) - groupRank(b));
@@ -85,7 +91,10 @@ export function PsionicsPanel({ s, selectedId, onSelect }: { s: CharacterSnapsho
                 {current !== null && <span className="meta">{current}/{pool.max}</span>}
               </span>
               {pool.die && <span className="v5-ctrls pr-rolls"><Button small disabled={!dieExpr} onClick={() => dieExpr && roller.dice({ label: "Scaling Die", expr: dieExpr })}>Roll {pool.die}</Button></span>}
-              {pool.poolEnabled && <span className="v5-ctrls pr-rolls"><Button small disabled={busy || current === null || current < 1} onClick={() => spendClassPool(pool.classId, 1)}>Spend 1</Button></span>}
+              {pool.poolEnabled && <span className="v5-ctrls pr-rolls">
+                <Button small disabled={busy || current === null || current < 1} onClick={() => spendClassPool(pool.classId, 1)}>Spend 1</Button>
+                <Button small disabled={busy || used < 1} onClick={() => restoreClassPool(pool.classId, 1)}>Restore 1</Button>
+              </span>}
             </li>;
           })}
         </ul>
