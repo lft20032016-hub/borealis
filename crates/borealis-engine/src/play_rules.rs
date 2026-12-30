@@ -542,6 +542,121 @@ fn describe_regain(r: &RegainRule) -> String {
     }
 }
 
+/// Prefix for the synthetic Resource id of a class-owned Psionics pool.
+pub const PSIONIC_RESOURCE_ID_PREFIX: &str = "psionics:";
+
+/// Resolve a class-level progression row to its value.
+fn psionic_progression_value(rows: Option<&Value>, class_level: u32) -> Option<i32> {
+    rows?
+        .as_array()?
+        .iter()
+        .filter_map(|row| {
+            let level = u32::try_from(row.get("level")?.as_u64()?).ok()?;
+            let value = i32::try_from(row.get("value")?.as_i64()?).ok()?;
+            (level <= class_level).then_some((level, value))
+        })
+        .max_by_key(|(level, _)| *level)
+        .map(|(_, value)| value)
+}
+
+/// Class-owned resource pools use the same saved resource state, commands and rest
+/// lifecycle as every other limited-use resource.
+fn psionic_resource_snapshots(graph: &Graph<'_>) -> Vec<ResourceSnapshot> {
+    let mut out = Vec::new();
+    for id in graph.preorder() {
+        let node = &graph.nodes[id];
+        let element = node.e.el.as_ref();
+        if !matches!(element.ty.as_str(), "Class" | "Multiclass") {
+            continue;
+        }
+        let Some(tracking) = element
+            .data
+            .get("psionics")
+            .and_then(|psionics| psionics.get("resource_tracking"))
+        else {
+            continue;
+        };
+        let class_level = graph
+            .class_levels
+            .get(&element.name.trim().to_lowercase())
+            .copied()
+            .unwrap_or(0)
+            .max(0) as u32;
+        let mode = tracking.get("mode").and_then(Value::as_str).unwrap_or("none");
+        let (name, maximum, recovery) = match mode {
+            "points_with_limit" => {
+                let Some(points) = tracking.get("points") else { continue };
+                let Some(maximum) =
+                    psionic_progression_value(points.get("maximum"), class_level)
+                else {
+                    continue;
+                };
+                (
+                    points
+                        .get("name")
+                        .and_then(Value::as_str)
+                        .filter(|name| !name.trim().is_empty())
+                        .unwrap_or("Psionic Points")
+                        .to_string(),
+                    maximum,
+                    points
+                        .get("recovery")
+                        .and_then(Value::as_str)
+                        .unwrap_or("long_rest"),
+                )
+            }
+            "scaling_dice" => {
+                let Some(dice) = tracking.get("scaling_dice") else { continue };
+                if dice.get("pool_enabled").and_then(Value::as_bool) != Some(true) {
+                    continue;
+                }
+                let Some(maximum) =
+                    psionic_progression_value(dice.get("pool_count"), class_level)
+                else {
+                    continue;
+                };
+                (
+                    "Scaling Dice".to_string(),
+                    maximum,
+                    dice.get("recovery")
+                        .and_then(Value::as_str)
+                        .unwrap_or("long_rest"),
+                )
+            }
+            _ => continue,
+        };
+        let maximum = maximum.clamp(0, 999);
+        let resource_id = format!("{PSIONIC_RESOURCE_ID_PREFIX}{}", element.id);
+        let used = i32::try_from(graph.runtime.used_of(&resource_id)).unwrap_or(i32::MAX);
+        let short_rest = recovery == "short_rest";
+        let restores_on_rest = matches!(recovery, "short_rest" | "long_rest");
+        let recharge = if short_rest {
+            vec!["short_rest".to_string()]
+        } else if recovery == "long_rest" {
+            vec!["long_rest".to_string()]
+        } else {
+            Vec::new()
+        };
+        out.push(ResourceSnapshot {
+            id: resource_id,
+            name,
+            max: maximum,
+            current: (maximum - used).max(0),
+            source: element.name.clone(),
+            recharge,
+            short_rest_regain: short_rest.then_some(maximum),
+            long_rest_regain_all: restores_on_rest,
+            other_regain: if recovery == "never" {
+                vec!["Manual restoration".to_string()]
+            } else {
+                Vec::new()
+            },
+            rolled: None,
+        });
+    }
+    out
+}
+
 /// Limited-use pools of the live elements.
 #[must_use]
 pub fn resource_snapshots(
@@ -618,6 +733,7 @@ pub fn resource_snapshots(
     }
     let derived = crate::usage::usage_resources(graph, stats, &out);
     out.extend(derived);
+    out.extend(psionic_resource_snapshots(graph));
     out
 }
 
