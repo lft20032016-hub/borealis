@@ -33,7 +33,8 @@ export function PsionicsTrackingField({ id, value, onChange }: { id: string; val
     pool_count: steps(diceRaw.pool_count).length ? steps(diceRaw.pool_count) : DEFAULT.scaling_dice!.pool_count,
     recovery: (["never", "short_rest", "long_rest"].includes(String(diceRaw.recovery)) ? diceRaw.recovery : "long_rest") as Recovery,
   };
-  const emit = (next: Partial<Tracking>) => onChange({ mode, points, scaling_dice: scaling, ...next });
+  // Keep sibling class Psionics metadata (for example order_progression) intact.
+  const emit = (next: Partial<Tracking>) => onChange({ ...raw, mode, points, scaling_dice: scaling, ...next } as Tracking);
   const updateStep = (list: Step[], index: number, patch: Partial<Step>) => list.map((row, i) => i === index ? { ...row, ...patch } : row);
   const renderRows = (label: string, rows: Step[], die: boolean, onRows: (v: Step[]) => void) => (
     <fieldset className="hb-psionic-control">
