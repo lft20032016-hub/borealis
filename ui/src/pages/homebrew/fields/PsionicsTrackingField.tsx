@@ -20,7 +20,7 @@ const recoveryLabel: Record<Recovery, string> = { never: "Manual only", short_re
 export function PsionicsTrackingField({ id, value, onChange }: { id: string; value: unknown; onChange: (v: PsionicsData) => void }) {
   const raw = object(value);
   const trackingRaw = object(raw.resource_tracking);
-  const mode = (["none", "points_with_limit", "scaling_dice"].includes(String(trackingRaw.mode)) ? trackingRaw.mode : "none") as ResourceTracking["mode"];
+  const mode = (["none", "points_with_limit", "scaling_dice"].includes(String(trackingRaw.mode)) ? trackingRaw.mode : "none") as ResourceResourceTracking["mode"];
   const pointsRaw = object(trackingRaw.points ?? DEFAULT.points);
   const diceRaw = object(trackingRaw.scaling_dice ?? DEFAULT.scaling_dice);
   const points: NonNullable<ResourceTracking["points"]> = {
@@ -60,7 +60,7 @@ export function PsionicsTrackingField({ id, value, onChange }: { id: string; val
   );
   return <div id={id} className="hb-psionic-controls">
     <label>Tracking mode
-      <select value={mode} onChange={(e) => emit({ mode: e.target.value as Tracking["mode"] })}>
+      <select value={mode} onChange={(e) => emit({ mode: e.target.value as ResourceTracking["mode"] })}>
         <option value="none">No class-level tracker</option>
         <option value="points_with_limit">Points with a limit</option>
         <option value="scaling_dice">Scaling Dice</option>
