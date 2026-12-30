@@ -526,6 +526,8 @@ export class MockApi implements Api {
 
   async spendResource(a: { characterId: string; resourceId: string; uses?: number }) { return this.mutate(a.characterId, (c) => play.spend(c, a.resourceId, a.uses ?? 1)); }
   async restoreResource(a: { characterId: string; resourceId: string; uses?: number }) { return this.mutate(a.characterId, (c) => play.restore(c, a.resourceId, a.uses ?? 1)); }
+  async spendPsionicResource(a: { characterId: string; classId: string; uses?: number }) { return this.mutate(a.characterId, (c) => play.spendPsionicResource(c, a.classId, a.uses ?? 1)); }
+  async restorePsionicResource(a: { characterId: string; classId: string; uses?: number }) { return this.mutate(a.characterId, (c) => play.restorePsionicResource(c, a.classId, a.uses ?? 1)); }
   async shortRest(a: { characterId: string }) { return this.mutate(a.characterId, play.shortRest); }
   async longRest(a: { characterId: string }) { return this.mutate(a.characterId, play.longRest); }
   async setToggle(a: { characterId: string; toggleId: string; on: boolean }) { return this.mutate(a.characterId, (c) => play.setToggle(c, a.toggleId, a.on)); }

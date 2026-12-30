@@ -24,6 +24,7 @@ export interface MockPlay {
   conditions?: string[];
   /** Character-specific values of creator-defined Psionics controls. */
   psionicControls?: Record<string, Record<string, number | boolean>>;
+  psionicResourcesUsed?: Record<string, number>;
 }
 
 /** The SRD's conditions the mock's content holds, without Exhaustion (its own levels): name and a line of its text. */
@@ -153,6 +154,7 @@ export function buildPlay(c: MockCharacter, sc: SpellcastingState, conMod = 0, h
     hitDice: hitDiceOf(c, conMod),
     hitPoints: hitPointsOf(p.hp, hpMax),
     psionicControls: p.psionicControls ?? {},
+    psionicResourcesUsed: p.psionicResourcesUsed ?? {},
   };
 }
 
@@ -215,6 +217,18 @@ export function setToggle(c: MockCharacter, id: string, on: boolean): MockCharac
 }
 
 /** Store a manually changed Psionics tracker or checkbox in this character's mock play state. */
+/** Mock class-owned Psionics pool mutation. Real enforcement is performed by the Rust service. */
+export const spendPsionicResource = (c: MockCharacter, classId: string, uses: number): MockCharacter =>
+  withPlay(c, (p) => ({ ...p, psionicResourcesUsed: { ...(p.psionicResourcesUsed ?? {}), [classId]: (p.psionicResourcesUsed?.[classId] ?? 0) + uses } }));
+
+export const restorePsionicResource = (c: MockCharacter, classId: string, uses: number): MockCharacter =>
+  withPlay(c, (p) => {
+    const next = Math.max(0, (p.psionicResourcesUsed?.[classId] ?? 0) - uses);
+    const psionicResourcesUsed = { ...(p.psionicResourcesUsed ?? {}) };
+    if (next === 0) delete psionicResourcesUsed[classId]; else psionicResourcesUsed[classId] = next;
+    return { ...p, psionicResourcesUsed };
+  });
+
 export function setPsionicControlState(c: MockCharacter, abilityId: string, controlId: string, value: number | boolean): MockCharacter {
   return withPlay(c, (p) => ({
     ...p,

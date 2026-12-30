@@ -10,6 +10,25 @@ import { usePlayMutate } from "./playQueue";
 import { tryParseNotation } from "../../lib/dice";
 import { useRoller } from "./rolls/RollContext";
 
+const progressionValue = (rows: { level: number; value: number }[] | undefined, level: number): number =>
+  [...(rows ?? [])].filter((row) => row.level <= level).sort((a, b) => b.level - a.level)[0]?.value ?? 0;
+
+const classResourceOf = (s: CharacterSnapshot) => s.level.classes.flatMap((cls) => {
+  if (!cls.classId || cls.level < 1) return [];
+  const meta = s.elements.find((e) => e.element.id === cls.classId)?.psionics;
+  if (meta?.mode === "points_with_limit" && meta.points) {
+    const max = progressionValue(meta.points.maximum, cls.level);
+    const limit = progressionValue(meta.points.spend_limit, cls.level);
+    return max > 0 ? [{ classId: cls.classId, name: meta.points.name || "Psionic Points", max, limit, die: null as string | null }] : [];
+  }
+  if (meta?.mode === "scaling_dice" && meta.scaling_dice?.pool_enabled) {
+    const max = progressionValue(meta.scaling_dice.pool_count, cls.level);
+    const die = [...meta.scaling_dice.progression].filter((row) => row.level <= cls.level).sort((a, b) => b.level - a.level)[0]?.value;
+    return max > 0 ? [{ classId: cls.classId, name: "Scaling Dice", max, limit: 1, die: die ?? null }] : [];
+  }
+  return [];
+});
+
 /** An ability's base cost, joined to the character's pool it is paid from (undefined pool: not on this character). */
 function costOf(s: CharacterSnapshot, entry: RegisteredElementSnapshot) {
   const cost = s.play.resourceCosts.find((c) => c.option === entry.element.name);
@@ -21,6 +40,11 @@ function useSpend() {
   return (resourceId: string, uses: number) => void run((api, characterId) => api.spendResource({ characterId, resourceId, uses }));
 }
 
+function useClassPsionicSpend() {
+  const run = usePlayMutate();
+  return (classId: string, uses: number) => void run((api, characterId) => api.spendPsionicResource({ characterId, classId, uses }));
+}
+
 const groupName = (e: RegisteredElementSnapshot): string =>
   e.psionics?.at_will ? "At will" : e.psionics?.order ? `Order ${e.psionics.order}` : "Abilities";
 const groupRank = (e: RegisteredElementSnapshot): number => (e.psionics?.at_will ? 0 : e.psionics?.order ?? 10);
@@ -29,6 +53,9 @@ const groupRank = (e: RegisteredElementSnapshot): number => (e.psionics?.at_will
 export function PsionicsPanel({ s, selectedId, onSelect }: { s: CharacterSnapshot; selectedId: string | null; onSelect: (id: string) => void }) {
   const { busy } = useCharacter();
   const spend = useSpend();
+  const spendClassPool = useClassPsionicSpend();
+  const roller = useRoller();
+  const classPools = classResourceOf(s);
   const abilities = psionicAbilities(s.elements).sort((a, b) => groupRank(a) - groupRank(b));
   const groups = [...new Set(abilities.map(groupName))];
   const pools = [...new Map(abilities.flatMap((e) => {
@@ -37,6 +64,20 @@ export function PsionicsPanel({ s, selectedId, onSelect }: { s: CharacterSnapsho
   })).values()];
   return (
     <Expander title="Psionic abilities" headerExtra={<span>{abilities.length}</span>}>
+      {classPools.length > 0 && (
+        <ul className="v5-list" aria-label="Class Psionics resources">
+          {classPools.map((pool) => {
+            const used = s.play.psionicResourcesUsed?.[pool.classId] ?? 0;
+            const current = Math.max(0, pool.max - used);
+            const dieExpr = pool.die ? tryParseNotation(`1${pool.die}`) : null;
+            return <li key={pool.classId} className="v5-line pr-line">
+              <span className="v5-row static grow"><span className="grow">{pool.name}<span className="v5-note" style={{ display: "block" }}>{pool.limit > 0 ? `Up to ${pool.limit} per activation` : "No spending available at this level"}</span></span><span className="meta">{current}/{pool.max}</span></span>
+              {pool.die && <span className="v5-ctrls pr-rolls"><Button small disabled={!dieExpr} onClick={() => dieExpr && roller.dice({ label: "Scaling Die", expr: dieExpr })}>Roll {pool.die}</Button></span>}
+              <span className="v5-ctrls pr-rolls"><Button small disabled={busy || current < 1 || pool.limit < 1} onClick={() => spendClassPool(pool.classId, 1)}>Spend 1</Button></span>
+            </li>;
+          })}
+        </ul>
+      )}
       {pools.length > 0 && (
         <ul className="v5-list" aria-label="Psionic resources">
           {pools.map((r) => (
