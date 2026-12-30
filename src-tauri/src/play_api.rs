@@ -84,6 +84,11 @@ fn progression_number(rows: Option<&Value>, class_level: u32) -> Option<u32> {
         .map(|(_, value)| value)
 }
 
+/// Whether a configured resource is restored by this rest event.
+fn recovers_on(configured: &str, rest: &str) -> bool {
+    configured == rest
+}
+
 /// Recover configured class-owned Psionics pools on a rest.
 fn recover_psionic_resources(
     hub: &crate::state::ContentHub,
@@ -96,7 +101,7 @@ fn recover_psionic_resources(
         .collect();
     for class_id in class_ids {
         if let Ok((_, _, _, recovery)) = psionic_resource_settings(hub, build, &class_id) {
-            if recovery == rest {
+            if recovers_on(&recovery, rest) {
                 build.play.psionic_resources_used.remove(&class_id);
             }
         }
@@ -451,6 +456,14 @@ mod psionic_resource_lifecycle_tests {
         assert_eq!(progression_number(Some(&rows), 8), Some(5));
         assert_eq!(progression_number(Some(&rows), 20), Some(9));
         assert_eq!(progression_number(Some(&rows), 0), None);
+    }
+
+    #[test]
+    fn rest_recovery_matches_only_the_configured_rest() {
+        assert!(recovers_on("short_rest", "short_rest"));
+        assert!(!recovers_on("short_rest", "long_rest"));
+        assert!(recovers_on("long_rest", "long_rest"));
+        assert!(!recovers_on("never", "short_rest"));
     }
 
     #[test]
