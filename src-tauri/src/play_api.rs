@@ -17,6 +17,80 @@ pub(crate) fn is_mastery_slot(ty: &str, name: &str) -> bool {
     ty == "Weapon" && name.to_lowercase().contains("mastery")
 }
 
+
+/// Resolve class-owned Psionics resource settings at the class's current level.
+fn psionic_resource_settings(
+    hub: &crate::state::ContentHub,
+    build: &borealis_engine::state::CharacterState,
+    class_id: &str,
+) -> ApiResult<(String, u32, u32, String)> {
+    let snapshot = hub.derive(build);
+    let class_level = snapshot.classes.iter()
+        .find(|c| c.class.as_ref().is_some_and(|class| class.id == class_id))
+        .map(|c| c.level)
+        .ok_or_else(|| ApiError::not_found("That class is not active on this character."))?;
+    let element = hub.element(class_id)
+        .ok_or_else(|| ApiError::not_found("That class is not installed."))?;
+    let tracking = element.data.get("psionics").and_then(|p| p.get("resource_tracking"))
+        .ok_or_else(|| ApiError::invalid("This class has no Psionics resource tracking configured."))?;
+    let mode = tracking.get("mode").and_then(Value::as_str).unwrap_or("none");
+    let (name, maximum, limit, recovery) = match mode {
+        "points_with_limit" => {
+            let points = tracking.get("points").ok_or_else(|| ApiError::invalid("The Psionics points configuration is missing."))?;
+            let name = points.get("name").and_then(Value::as_str).filter(|s| !s.trim().is_empty()).unwrap_or("Psionic Points").to_string();
+            let maximum = progression_number(points.get("maximum"), class_level)
+                .ok_or_else(|| ApiError::invalid("No Psionics maximum is configured for this class level."))?;
+            let limit = progression_number(points.get("spend_limit"), class_level)
+                .ok_or_else(|| ApiError::invalid("No Psionics activation limit is configured for this class level."))?;
+            let recovery = points.get("recovery").and_then(Value::as_str).unwrap_or("long_rest").to_string();
+            (name, maximum, limit, recovery)
+        }
+        "scaling_dice" => {
+            let dice = tracking.get("scaling_dice").ok_or_else(|| ApiError::invalid("The Scaling Dice configuration is missing."))?;
+            if dice.get("pool_enabled").and_then(Value::as_bool) != Some(true) {
+                return Err(ApiError::invalid("This class uses a scaling die, not an expendable dice pool."));
+            }
+            let maximum = progression_number(dice.get("pool_count"), class_level)
+                .ok_or_else(|| ApiError::invalid("No Scaling Dice pool is configured for this class level."))?;
+            let recovery = dice.get("recovery").and_then(Value::as_str).unwrap_or("long_rest").to_string();
+            ("Scaling Dice".to_string(), maximum, 1, recovery)
+        }
+        _ => return Err(ApiError::invalid("This class does not use a spendable Psionics resource.")),
+    };
+    Ok((name, maximum.min(999), limit.min(999), recovery))
+}
+
+/// Highest progression row at or below the current class level.
+fn progression_number(rows: Option<&Value>, class_level: u32) -> Option<u32> {
+    rows?.as_array()?.iter()
+        .filter_map(|row| {
+            let level = u32::try_from(row.get("level")?.as_u64()?).ok()?;
+            let value = u32::try_from(row.get("value")?.as_u64()?).ok()?;
+            (level <= class_level).then_some((level, value))
+        })
+        .max_by_key(|(level, _)| *level)
+        .map(|(_, value)| value)
+}
+
+/// Recover configured class-owned Psionics pools on a rest.
+fn recover_psionic_resources(
+    hub: &crate::state::ContentHub,
+    build: &mut borealis_engine::state::CharacterState,
+    rest: &str,
+) {
+    let snapshot = hub.derive(build);
+    let class_ids: Vec<String> = snapshot.classes.iter()
+        .filter_map(|class| class.class.as_ref().map(|c| c.id.clone()))
+        .collect();
+    for class_id in class_ids {
+        if let Ok((_, _, _, recovery)) = psionic_resource_settings(hub, build, &class_id) {
+            if recovery == rest {
+                build.play.psionic_resources_used.remove(&class_id);
+            }
+        }
+    }
+}
+
 impl AppState {
     /// Expend `uses` of a limited-use resource.
     ///
@@ -32,6 +106,36 @@ impl AppState {
             let out =
                 commands::spend_resource(&ctx.hub.engine, &d.character.build, resource, uses)?;
             apply(d, out);
+            Ok(())
+        })
+    }
+
+
+    /// Spend a class-owned Psionics pool, enforcing its per-activation cap.
+    pub fn spend_psionic_resource(&self, id: &str, class_id: &str, uses: u32) -> ApiResult<CharacterSnapshot> {
+        if uses == 0 { return Err(ApiError::invalid("Spend at least one use.")); }
+        self.mutate(id, |ctx, d| {
+            let (_, maximum, limit, _) = psionic_resource_settings(ctx.hub, &d.character.build, class_id)?;
+            if uses > limit {
+                return Err(ApiError::invalid(format!("This activation can spend at most {limit}.")));
+            }
+            let used = d.character.build.play.psionic_resources_used.get(class_id).copied().unwrap_or(0);
+            if used.saturating_add(uses) > maximum {
+                return Err(ApiError::invalid(format!("Only {} uses remain.", maximum.saturating_sub(used))));
+            }
+            d.character.build.play.psionic_resources_used.insert(class_id.to_string(), used + uses);
+            Ok(())
+        })
+    }
+
+    /// Restore uses to a class-owned Psionics pool.
+    pub fn restore_psionic_resource(&self, id: &str, class_id: &str, uses: u32) -> ApiResult<CharacterSnapshot> {
+        self.mutate(id, |ctx, d| {
+            let _ = psionic_resource_settings(ctx.hub, &d.character.build, class_id)?;
+            let used = d.character.build.play.psionic_resources_used.get(class_id).copied().unwrap_or(0);
+            let left = used.saturating_sub(uses);
+            if left == 0 { d.character.build.play.psionic_resources_used.remove(class_id); }
+            else { d.character.build.play.psionic_resources_used.insert(class_id.to_string(), left); }
             Ok(())
         })
     }
@@ -62,6 +166,7 @@ impl AppState {
         self.mutate(id, |ctx, d| {
             let out = commands::short_rest(&ctx.hub.engine, &d.character.build)?;
             apply(d, out);
+            recover_psionic_resources(ctx.hub, &mut d.character.build, "short_rest");
             Ok(())
         })
     }
@@ -74,6 +179,8 @@ impl AppState {
         self.mutate(id, |ctx, d| {
             let out = commands::long_rest(&ctx.hub.engine, &d.character.build)?;
             apply(d, out);
+            recover_psionic_resources(ctx.hub, &mut d.character.build, "short_rest");
+            recover_psionic_resources(ctx.hub, &mut d.character.build, "long_rest");
             Ok(())
         })
     }
