@@ -17,7 +17,6 @@ pub(crate) fn is_mastery_slot(ty: &str, name: &str) -> bool {
     ty == "Weapon" && name.to_lowercase().contains("mastery")
 }
 
-
 /// Resolve class-owned Psionics resource settings at the class's current level.
 fn psionic_resource_settings(
     hub: &crate::state::ContentHub,
@@ -39,10 +38,9 @@ fn psionic_resource_settings(
     let element = hub
         .element(class_id)
         .ok_or_else(|| ApiError::not_found("That class is not installed."))?;
-    let tracking = element
-        .data
-        .get("psionics")
-        .ok_or_else(|| ApiError::invalid("This class has no Psionics resource tracking configured."))?;
+    let tracking = element.data.get("psionics").ok_or_else(|| {
+        ApiError::invalid("This class has no Psionics resource tracking configured.")
+    })?;
     let mode = tracking
         .get("mode")
         .and_then(Value::as_str)
@@ -60,9 +58,13 @@ fn psionic_resource_settings(
                 .unwrap_or("Psionic Points")
                 .to_string();
             let maximum = progression_number(points.get("maximum"), class_level)
-                .ok_or_else(|| ApiError::invalid("No Psionics maximum is configured for this class level."))?;
+                .ok_or_else(|| {
+                    ApiError::invalid("No Psionics maximum is configured for this class level.")
+                })?;
             let limit = progression_number(points.get("spend_limit"), class_level)
-                .ok_or_else(|| ApiError::invalid("No Psionics activation limit is configured for this class level."))?;
+                .ok_or_else(|| {
+                    ApiError::invalid("No Psionics activation limit is configured for this class level.")
+                })?;
             let recovery = points
                 .get("recovery")
                 .and_then(Value::as_str)
@@ -80,7 +82,9 @@ fn psionic_resource_settings(
                 ));
             }
             let maximum = progression_number(dice.get("pool_count"), class_level)
-                .ok_or_else(|| ApiError::invalid("No Scaling Dice pool is configured for this class level."))?;
+                .ok_or_else(|| {
+                    ApiError::invalid("No Scaling Dice pool is configured for this class level.")
+                })?;
             let recovery = dice
                 .get("recovery")
                 .and_then(Value::as_str)
@@ -183,7 +187,6 @@ impl AppState {
             Ok(())
         })
     }
-
 
     /// Spend a class-owned Psionics pool, enforcing its per-activation cap.
     pub fn spend_psionic_resource(
@@ -538,7 +541,6 @@ impl AppState {
 fn convert_err(e: ConvertError) -> ApiError {
     ApiError::requirement(format!("{e}."))
 }
-
 
 #[cfg(test)]
 mod psionic_resource_lifecycle_tests {

@@ -224,7 +224,6 @@ pub fn play_from_value(v: Value) -> PlayState {
     p
 }
 
-
 #[cfg(test)]
 mod psionic_resource_tests {
     use super::*;
