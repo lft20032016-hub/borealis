@@ -79,11 +79,87 @@ fn points_pool_uses_class_progression_and_shared_rest_lifecycle() {
     assert_eq!(saved["resources_used"][&resource_id], json!(2));
     let restored = borealis_engine::play_load::play_from_value(saved);
     assert_eq!(restored.resources_used.get(&resource_id), Some(&2));
+    hero.s.play = restored;
+
+    // A level decrease does not erase expenditure; increasing the class level restores
+    // capacity without resetting the saved number of uses already spent.
+    hero.level_to(1);
+    let lower_level = hero.snap();
+    let pool = lower_level.resources.iter().find(|r| r.id == resource_id).expect("pool after level decrease");
+    assert_eq!((pool.max, pool.current), (2, 0));
+    hero.level_to(3);
+    let higher_level = hero.snap();
+    let pool = higher_level.resources.iter().find(|r| r.id == resource_id).expect("pool after level increase");
+    assert_eq!((pool.max, pool.current), (6, 4));
 
     hero.s = commands::short_rest(&engine, &hero.s).expect("short rest").state;
     let after_rest = engine.derive(&hero.s);
     let pool = after_rest.resources.iter().find(|r| r.id == resource_id).expect("pool after rest");
     assert_eq!(pool.current, 6);
+}
+
+#[test]
+fn configured_long_rest_and_manual_recovery_are_respected() {
+    let (builder, class_id) = engine_with_tracking(json!({
+        "mode": "points_with_limit",
+        "points": {
+            "name": "Focus",
+            "maximum": [{ "level": 1, "value": 3 }],
+            "spend_limit": [{ "level": 1, "value": 2 }],
+            "recovery": "long_rest"
+        }
+    }));
+    let store = builder.build();
+    let engine = Engine::new(&store);
+    let mut hero = Hero::new(&engine, true);
+    hero.race_class(RACE_HUMAN, &class_id);
+    let resource_id = format!("psionics:{class_id}");
+    hero.s = commands::spend_resource(&engine, &hero.s, &resource_id, 1)
+        .expect("spend one point")
+        .state;
+    hero.s = commands::short_rest(&engine, &hero.s).expect("short rest").state;
+    assert_eq!(
+        hero.snap().resources.iter().find(|r| r.id == resource_id).map(|r| r.current),
+        Some(2),
+        "Long Rest recovery must not trigger on a Short Rest"
+    );
+    hero.s = commands::long_rest(&engine, &hero.s).expect("long rest").state;
+    assert_eq!(
+        hero.snap().resources.iter().find(|r| r.id == resource_id).map(|r| r.current),
+        Some(3)
+    );
+
+    let (builder, class_id) = engine_with_tracking(json!({
+        "mode": "points_with_limit",
+        "points": {
+            "name": "Focus",
+            "maximum": [{ "level": 1, "value": 3 }],
+            "spend_limit": [{ "level": 1, "value": 2 }],
+            "recovery": "never"
+        }
+    }));
+    let store = builder.build();
+    let engine = Engine::new(&store);
+    let mut hero = Hero::new(&engine, true);
+    hero.race_class(RACE_HUMAN, &class_id);
+    let resource_id = format!("psionics:{class_id}");
+    hero.s = commands::spend_resource(&engine, &hero.s, &resource_id, 1)
+        .expect("spend one point")
+        .state;
+    hero.s = commands::short_rest(&engine, &hero.s).expect("short rest").state;
+    hero.s = commands::long_rest(&engine, &hero.s).expect("long rest").state;
+    assert_eq!(
+        hero.snap().resources.iter().find(|r| r.id == resource_id).map(|r| r.current),
+        Some(2),
+        "Manual recovery must not trigger automatically"
+    );
+    hero.s = commands::restore_resource(&engine, &hero.s, &resource_id, 1)
+        .expect("manual restoration")
+        .state;
+    assert_eq!(
+        hero.snap().resources.iter().find(|r| r.id == resource_id).map(|r| r.current),
+        Some(3)
+    );
 }
 
 #[test]
