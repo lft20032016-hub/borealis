@@ -9,7 +9,7 @@ describe("PsionicsTrackingField", () => {
     render(
       <PsionicsTrackingField
         id="psionics-tracking"
-        value={{ mode: "none", order_progression: orderProgression }}
+        value={{ resource_tracking: { mode: "none" }, order_progression: orderProgression }}
         onChange={onChange}
       />,
     );
@@ -20,7 +20,7 @@ describe("PsionicsTrackingField", () => {
 
     expect(onChange).toHaveBeenCalledWith(
       expect.objectContaining({
-        mode: "points_with_limit",
+        resource_tracking: expect.objectContaining({ mode: "points_with_limit" }),
         order_progression: orderProgression,
       }),
     );
