@@ -158,7 +158,7 @@ fn own_fields() -> Vec<FieldDef> {
             Control::PsionicsTracking,
             Codec::DataJson("psionics"),
         )
-        .default("{\"mode\":\"none\"}")
+        .default("{\"resource_tracking\":{\"mode\":\"none\"}}")
         .help("Configure one generic resource model for this class. This does not add or define any psionic abilities."),
         field(
             "multiclass",

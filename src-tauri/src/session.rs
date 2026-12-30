@@ -180,7 +180,7 @@ fn clamp_tracker(hub: &ContentHub, build: &mut borealis_engine::CharacterState) 
         .filter_map(|class| {
             let id = class.class.as_ref()?.id.clone();
             let element = hub.element(&id)?;
-            let tracking = element.data.get("psionics")?;
+            let tracking = element.data.get("psionics")?.get("resource_tracking")?;
             let mode = tracking.get("mode").and_then(serde_json::Value::as_str)?;
             let rows = match mode {
                 "points_with_limit" => tracking.get("points")?.get("maximum")?,

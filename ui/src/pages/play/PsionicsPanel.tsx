@@ -15,14 +15,14 @@ const progressionValue = (rows: { level: number; value: number }[] | undefined, 
 
 const classResourceOf = (s: CharacterSnapshot) => s.level.classes.flatMap((cls) => {
   if (!cls.classId || cls.level < 1) return [];
-  const meta = s.elements.find((e) => e.element.id === cls.classId)?.psionics;
-  if (meta?.mode === "points_with_limit" && meta.points) {
-    const max = progressionValue(meta.points.maximum, cls.level);
-    const limit = progressionValue(meta.points.spend_limit, cls.level);
-    return max > 0 ? [{ classId: cls.classId, name: meta.points.name || "Psionic Points", max, limit, die: null as string | null, poolEnabled: true }] : [];
+  const tracking = s.elements.find((e) => e.element.id === cls.classId)?.psionics?.resource_tracking;
+  if (tracking?.mode === "points_with_limit" && tracking.points) {
+    const max = progressionValue(tracking.points.maximum, cls.level);
+    const limit = progressionValue(tracking.points.spend_limit, cls.level);
+    return max > 0 ? [{ classId: cls.classId, name: tracking.points.name || "Psionic Points", max, limit, die: null as string | null, poolEnabled: true }] : [];
   }
-  if (meta?.mode === "scaling_dice" && meta.scaling_dice) {
-    const scaling = meta.scaling_dice;
+  if (tracking?.mode === "scaling_dice" && tracking.scaling_dice) {
+    const scaling = tracking.scaling_dice;
     const die = [...scaling.progression]
       .filter((row) => row.level <= cls.level)
       .sort((a, b) => b.level - a.level)[0]?.value;

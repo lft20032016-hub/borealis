@@ -13431,12 +13431,6 @@
       }
      }
     },
-    "mode": {
-     "opt": true,
-     "t": {
-      "k": "prim"
-     }
-    },
     "order": {
      "opt": true,
      "t": {
@@ -13463,133 +13457,147 @@
       }
      }
     },
-    "points": {
+    "resource_tracking": {
      "opt": true,
      "t": {
       "k": "object",
       "props": {
-       "maximum": {
+       "mode": {
         "opt": false,
         "t": {
-         "k": "array",
-         "t": {
-          "k": "object",
-          "props": {
-           "level": {
-            "opt": false,
+         "k": "prim"
+        }
+       },
+       "points": {
+        "opt": true,
+        "t": {
+         "k": "object",
+         "props": {
+          "maximum": {
+           "opt": false,
+           "t": {
+            "k": "array",
             "t": {
-             "k": "prim"
+             "k": "object",
+             "props": {
+              "level": {
+               "opt": false,
+               "t": {
+                "k": "prim"
+               }
+              },
+              "value": {
+               "opt": false,
+               "t": {
+                "k": "prim"
+               }
+              }
+             }
             }
-           },
-           "value": {
-            "opt": false,
+           }
+          },
+          "name": {
+           "opt": false,
+           "t": {
+            "k": "prim"
+           }
+          },
+          "recovery": {
+           "opt": false,
+           "t": {
+            "k": "prim"
+           }
+          },
+          "spend_limit": {
+           "opt": false,
+           "t": {
+            "k": "array",
             "t": {
-             "k": "prim"
+             "k": "object",
+             "props": {
+              "level": {
+               "opt": false,
+               "t": {
+                "k": "prim"
+               }
+              },
+              "value": {
+               "opt": false,
+               "t": {
+                "k": "prim"
+               }
+              }
+             }
             }
            }
           }
          }
         }
        },
-       "name": {
-        "opt": false,
+       "scaling_dice": {
+        "opt": true,
         "t": {
-         "k": "prim"
-        }
-       },
-       "recovery": {
-        "opt": false,
-        "t": {
-         "k": "prim"
-        }
-       },
-       "spend_limit": {
-        "opt": false,
-        "t": {
-         "k": "array",
-         "t": {
-          "k": "object",
-          "props": {
-           "level": {
-            "opt": false,
+         "k": "object",
+         "props": {
+          "pool_count": {
+           "opt": false,
+           "t": {
+            "k": "array",
             "t": {
-             "k": "prim"
+             "k": "object",
+             "props": {
+              "level": {
+               "opt": false,
+               "t": {
+                "k": "prim"
+               }
+              },
+              "value": {
+               "opt": false,
+               "t": {
+                "k": "prim"
+               }
+              }
+             }
             }
-           },
-           "value": {
-            "opt": false,
+           }
+          },
+          "pool_enabled": {
+           "opt": false,
+           "t": {
+            "k": "prim"
+           }
+          },
+          "progression": {
+           "opt": false,
+           "t": {
+            "k": "array",
             "t": {
-             "k": "prim"
+             "k": "object",
+             "props": {
+              "level": {
+               "opt": false,
+               "t": {
+                "k": "prim"
+               }
+              },
+              "value": {
+               "opt": false,
+               "t": {
+                "k": "prim"
+               }
+              }
+             }
             }
+           }
+          },
+          "recovery": {
+           "opt": false,
+           "t": {
+            "k": "prim"
            }
           }
          }
-        }
-       }
-      }
-     }
-    },
-    "scaling_dice": {
-     "opt": true,
-     "t": {
-      "k": "object",
-      "props": {
-       "pool_count": {
-        "opt": false,
-        "t": {
-         "k": "array",
-         "t": {
-          "k": "object",
-          "props": {
-           "level": {
-            "opt": false,
-            "t": {
-             "k": "prim"
-            }
-           },
-           "value": {
-            "opt": false,
-            "t": {
-             "k": "prim"
-            }
-           }
-          }
-         }
-        }
-       },
-       "pool_enabled": {
-        "opt": false,
-        "t": {
-         "k": "prim"
-        }
-       },
-       "progression": {
-        "opt": false,
-        "t": {
-         "k": "array",
-         "t": {
-          "k": "object",
-          "props": {
-           "level": {
-            "opt": false,
-            "t": {
-             "k": "prim"
-            }
-           },
-           "value": {
-            "opt": false,
-            "t": {
-             "k": "prim"
-            }
-           }
-          }
-         }
-        }
-       },
-       "recovery": {
-        "opt": false,
-        "t": {
-         "k": "prim"
         }
        }
       }

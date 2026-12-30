@@ -38,9 +38,13 @@ fn psionic_resource_settings(
     let element = hub
         .element(class_id)
         .ok_or_else(|| ApiError::not_found("That class is not installed."))?;
-    let tracking = element.data.get("psionics").ok_or_else(|| {
-        ApiError::invalid("This class has no Psionics resource tracking configured.")
-    })?;
+    let tracking = element
+        .data
+        .get("psionics")
+        .and_then(|psionics| psionics.get("resource_tracking"))
+        .ok_or_else(|| {
+            ApiError::invalid("This class has no Psionics resource tracking configured.")
+        })?;
     let mode = tracking
         .get("mode")
         .and_then(Value::as_str)

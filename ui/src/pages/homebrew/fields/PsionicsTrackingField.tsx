@@ -18,9 +18,10 @@ const recoveryLabel: Record<Recovery, string> = { never: "Manual only", short_re
 /** Class-owned Psionics resource model. Progression rows are class levels, not character levels. */
 export function PsionicsTrackingField({ id, value, onChange }: { id: string; value: unknown; onChange: (v: Tracking) => void }) {
   const raw = object(value);
-  const mode = (["none", "points_with_limit", "scaling_dice"].includes(String(raw.mode)) ? raw.mode : "none") as Tracking["mode"];
-  const pointsRaw = object(raw.points ?? DEFAULT.points);
-  const diceRaw = object(raw.scaling_dice ?? DEFAULT.scaling_dice);
+  const trackingRaw = object(raw.resource_tracking);
+  const mode = (["none", "points_with_limit", "scaling_dice"].includes(String(trackingRaw.mode)) ? trackingRaw.mode : "none") as Tracking["mode"];
+  const pointsRaw = object(trackingRaw.points ?? DEFAULT.points);
+  const diceRaw = object(trackingRaw.scaling_dice ?? DEFAULT.scaling_dice);
   const points: NonNullable<Tracking["points"]> = {
     name: typeof pointsRaw.name === "string" ? pointsRaw.name : "Psionic Points",
     maximum: steps(pointsRaw.maximum).length ? steps(pointsRaw.maximum) : DEFAULT.points!.maximum,
@@ -34,7 +35,10 @@ export function PsionicsTrackingField({ id, value, onChange }: { id: string; val
     recovery: (["never", "short_rest", "long_rest"].includes(String(diceRaw.recovery)) ? diceRaw.recovery : "long_rest") as Recovery,
   };
   // Keep sibling class Psionics metadata (for example order_progression) intact.
-  const emit = (next: Partial<Tracking>) => onChange({ ...raw, mode, points, scaling_dice: scaling, ...next } as Tracking);
+  const emit = (next: Partial<Tracking>) => onChange({
+    ...raw,
+    resource_tracking: { ...trackingRaw, mode, points, scaling_dice: scaling, ...next },
+  });
   const updateStep = (list: Step[], index: number, patch: Partial<Step>) => list.map((row, i) => i === index ? { ...row, ...patch } : row);
   const renderRows = (label: string, rows: Step[], die: boolean, onRows: (v: Step[]) => void) => (
     <fieldset className="hb-psionic-control">
