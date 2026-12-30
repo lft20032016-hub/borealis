@@ -49,12 +49,12 @@ function useSpend() {
 
 function useClassPsionicSpend() {
   const run = usePlayMutate();
-  return (classId: string, uses: number) => void run((api, characterId) => api.spendPsionicResource({ characterId, classId, uses }));
+  return (classId: string, uses: number) => run((api, characterId) => api.spendPsionicResource({ characterId, classId, uses }));
 }
 
 function useClassPsionicRestore() {
   const run = usePlayMutate();
-  return (classId: string, uses: number) => void run((api, characterId) => api.restorePsionicResource({ characterId, classId, uses }));
+  return (classId: string, uses: number) => run((api, characterId) => api.restorePsionicResource({ characterId, classId, uses }));
 }
 
 const groupName = (e: RegisteredElementSnapshot): string =>
@@ -82,7 +82,18 @@ export function PsionicsPanel({ s, selectedId, onSelect }: { s: CharacterSnapsho
           {classPools.map((pool) => {
             const used = s.play.psionicResourcesUsed?.[pool.classId] ?? 0;
             const current = pool.max === null ? null : Math.max(0, pool.max - used);
+            const spendMax = current === null ? 0 : Math.min(current, pool.limit);
             const dieExpr = pool.die ? tryParseNotation(`1${pool.die}`) : null;
+            const rollDie = () => {
+              if (!dieExpr) return;
+              if (pool.poolEnabled) {
+                void spendClassPool(pool.classId, 1).then(() => {
+                  roller.dice({ label: "Scaling Die", expr: dieExpr });
+                });
+              } else {
+                roller.dice({ label: "Scaling Die", expr: dieExpr });
+              }
+            };
             return <li key={pool.classId} className="v5-line pr-line">
               <span className="v5-row static grow">
                 <span className="grow">{pool.name}
@@ -90,9 +101,12 @@ export function PsionicsPanel({ s, selectedId, onSelect }: { s: CharacterSnapsho
                 </span>
                 {current !== null && <span className="meta">{current}/{pool.max}</span>}
               </span>
-              {pool.die && <span className="v5-ctrls pr-rolls"><Button small disabled={!dieExpr} onClick={() => dieExpr && roller.dice({ label: "Scaling Die", expr: dieExpr })}>Roll {pool.die}</Button></span>}
-              {pool.poolEnabled && <span className="v5-ctrls pr-rolls">
+              {pool.die && <span className="v5-ctrls pr-rolls"><Button small disabled={!dieExpr || (pool.poolEnabled && (busy || current === null || current < 1))} onClick={rollDie}>{pool.poolEnabled ? "Spend & Roll" : `Roll ${pool.die}`}</Button></span>}
+              {pool.poolEnabled && !pool.die && <span className="v5-ctrls pr-rolls">
                 <Button small disabled={busy || current === null || current < 1} onClick={() => spendClassPool(pool.classId, 1)}>Spend 1</Button>
+                {spendMax > 1 && <Button small disabled={busy} onClick={() => spendClassPool(pool.classId, spendMax)}>Spend {spendMax}</Button>}
+              </span>}
+              {pool.poolEnabled && <span className="v5-ctrls pr-rolls">
                 <Button small disabled={busy || used < 1} onClick={() => restoreClassPool(pool.classId, 1)}>Restore 1</Button>
               </span>}
             </li>;
