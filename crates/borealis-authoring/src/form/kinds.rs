@@ -136,6 +136,8 @@ pub enum Control {
     Lair,
     /// Creator-defined controls attached to a Psionic Ability.
     PsionicControls,
+    /// Class-level generic Psionics resource tracking configuration.
+    PsionicsTracking,
 }
 
 impl Control {
@@ -187,6 +189,7 @@ impl Control {
             Self::Legendary => "legendary",
             Self::Lair => "lair",
             Self::PsionicControls => "psionicControls",
+            Self::PsionicsTracking => "psionicsTracking",
         }
     }
 }

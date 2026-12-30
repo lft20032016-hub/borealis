@@ -21,6 +21,7 @@ pub const CLASS_FEATURE_KIND: &str = "classFeature";
 const PROFICIENCIES: &str = "proficiencies";
 const LEVELS: &str = "levels";
 const SPELLCASTING: &str = "spellcasting";
+const PSIONICS: &str = "psionics";
 const MULTICLASS: &str = "multiclass";
 const EQUIPMENT: &str = "equipment";
 
@@ -28,6 +29,7 @@ const CLASS_TABS: &[(&str, &str)] = &[
     (GENERAL, "GENERAL"),
     (PROFICIENCIES, "PROFICIENCIES"),
     (LEVELS, "LEVELS"),
+    (PSIONICS, "PSIONICS"),
     (SPELLCASTING, "SPELLCASTING"),
     (MULTICLASS, "MULTICLASS"),
     (EQUIPMENT, "EQUIPMENT"),
@@ -149,6 +151,15 @@ fn own_fields() -> Vec<FieldDef> {
         field("table", "Class table", LEVELS, Control::ClassTable, class(ClassField::Table))
             .default("[]")
             .help("Counters per level (uses, dice); a rule's maximum can read a column."),
+        field(
+            "psionicsTracking",
+            "Psionics resource tracking",
+            PSIONICS,
+            Control::PsionicsTracking,
+            Codec::DataJson("psionics"),
+        )
+        .default("{\\\"mode\\\":\\\"none\\\"}")
+        .help("Configure one generic resource model for this class. This does not add or define any psionic abilities."),
         field(
             "multiclass",
             "Can be taken as a second class",
