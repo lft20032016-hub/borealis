@@ -147,6 +147,18 @@ fn recovers_on(configured: &str, rest: &str) -> bool {
     configured == rest
 }
 
+/// Clear one class-owned pool when its configured recovery matches the completed rest.
+fn apply_psionic_recovery(
+    used: &mut std::collections::BTreeMap<String, u32>,
+    class_id: &str,
+    configured: &str,
+    rest: &str,
+) {
+    if recovers_on(configured, rest) {
+        used.remove(class_id);
+    }
+}
+
 /// Recover configured class-owned Psionics pools on a rest.
 fn recover_psionic_resources(
     hub: &crate::state::ContentHub,
@@ -164,9 +176,12 @@ fn recover_psionic_resources(
         if let Ok((_, _, _, recovery)) =
             psionic_resource_settings(hub, build, &class_id)
         {
-            if recovers_on(&recovery, rest) {
-                build.play.psionic_resources_used.remove(&class_id);
-            }
+            apply_psionic_recovery(
+                &mut build.play.psionic_resources_used,
+                &class_id,
+                &recovery,
+                rest,
+            );
         }
     }
 }
@@ -633,6 +648,25 @@ mod psionic_resource_lifecycle_tests {
         assert!(!recovers_on("short_rest", "long_rest"));
         assert!(recovers_on("long_rest", "long_rest"));
         assert!(!recovers_on("never", "short_rest"));
+    }
+
+    #[test]
+    fn configured_rests_clear_only_the_matching_class_pool() {
+        let mut used = std::collections::BTreeMap::from([
+            ("class-short".to_string(), 2),
+            ("class-long".to_string(), 4),
+            ("class-manual".to_string(), 1),
+        ]);
+
+        apply_psionic_recovery(&mut used, "class-short", "short_rest", "short_rest");
+        apply_psionic_recovery(&mut used, "class-long", "long_rest", "short_rest");
+        apply_psionic_recovery(&mut used, "class-manual", "never", "long_rest");
+        assert_eq!(used.get("class-short"), None);
+        assert_eq!(used.get("class-long"), Some(&4));
+        assert_eq!(used.get("class-manual"), Some(&1));
+
+        apply_psionic_recovery(&mut used, "class-long", "long_rest", "long_rest");
+        assert_eq!(used.get("class-long"), None);
     }
 
     #[test]
