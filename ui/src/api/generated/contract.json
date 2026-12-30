@@ -2352,6 +2352,19 @@
     "name": "DataDirs"
    }
   },
+  "set_psionic_control_state": {
+   "args": {
+    "abilityId": false,
+    "characterId": false,
+    "controlId": false,
+    "value": false
+   },
+   "method": "setPsionicControlState",
+   "response": {
+    "k": "ref",
+    "name": "CharacterSnapshot"
+   }
+  },
   "set_rolled_max": {
    "args": {
     "characterId": false,
