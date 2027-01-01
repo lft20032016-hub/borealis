@@ -44,6 +44,8 @@ function candidates(c: MockCharacter, kind: AddedKind, spellcasting?: string): C
       return ELEMENTS.filter((e) => e.type === "language").map((e) => ({ option: row(e.id, true), taken: has(e.id) }));
     case "proficiency":
       return ELEMENTS.filter((e) => e.type === "skill").map((e) => ({ option: row(e.id, true, { group: "Skill" }), taken: has(e.id) }));
+    case "custom_ability":
+      return []; // The built-in mock packs contain no custom catalogs.
     case "psionic":
       return ELEMENTS.filter((e) => e.type === "psionic-ability").map((e) => ({ option: row(e.id, true), taken: has(e.id) }));
     case "spell": {

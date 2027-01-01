@@ -82,7 +82,7 @@ fn rich_element() -> Element {
                 text: "t".into(),
                 extra: extra.clone(),
             }],
-            budget: None,
+            ability_tab: Some("techniques".into()),
             setters: vec![setter.clone()],
             extra: extra.clone(),
         }),
@@ -264,4 +264,21 @@ fn index_and_manifest_documents_validate() {
     assert!(validate_document(DocumentKind::Pack, &v)
         .unwrap()
         .is_empty());
+}
+
+#[test]
+fn custom_ability_roll_table_is_validated_by_content_schema() {
+    let mut pack = serde_json::json!({
+        "format": "borealis-content/1", "ruleset": "dnd2024", "elements": [{
+            "id": "ID_TEST_ROLL_TABLE", "type": "Custom Ability", "name": "Random effect", "source": "Test",
+            "data": {"ability": {"tab": "techniques", "play_controls": [{
+                "id": "effect", "kind": "roll_table", "label": "Random effect", "expression": "1d6",
+                "rows": [{"min": 1, "max": 3, "result": "Quiet"}, {"min": 4, "max": 6, "result": "Bright"}]
+            }]}}
+        }]
+    });
+    let errors = validate_content(&pack).unwrap();
+    assert!(errors.is_empty(), "{errors:?}");
+    pack["elements"][0]["data"]["ability"]["play_controls"][0].as_object_mut().unwrap().remove("rows");
+    assert!(!validate_content(&pack).unwrap().is_empty());
 }

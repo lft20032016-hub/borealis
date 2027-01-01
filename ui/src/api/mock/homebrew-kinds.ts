@@ -602,6 +602,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "abilityTabs",
+        "label": "Custom ability tabs",
+        "tab": "general",
+        "control": "abilityTabs",
+        "required": false,
+        "bindings": [
+          "data.ability_tabs"
+        ],
+        "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
       }
     ]
   },
@@ -1276,6 +1288,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
           ]
         },
         "default": []
+      },
+      {
+        "key": "abilityTabs",
+        "label": "Custom ability tabs",
+        "tab": "general",
+        "control": "abilityTabs",
+        "required": false,
+        "bindings": [
+          "data.ability_tabs"
+        ],
+        "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
       }
     ]
   },
@@ -1488,6 +1512,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "abilityTabs",
+        "label": "Custom ability tabs",
+        "tab": "general",
+        "control": "abilityTabs",
+        "required": false,
+        "bindings": [
+          "data.ability_tabs"
+        ],
+        "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
       }
     ]
   },
@@ -1809,6 +1845,22 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         "default": []
       },
       {
+        "key": "psionicsTracking",
+        "label": "Legacy resource tracking",
+        "tab": "general",
+        "control": "psionicsTracking",
+        "required": false,
+        "bindings": [
+          "data.psionics"
+        ],
+        "help": "Compatibility editor for older Psionics content. Use Custom ability tabs for new definitions.",
+        "default": {
+          "resource_tracking": {
+            "mode": "none"
+          }
+        }
+      },
+      {
         "key": "multiclass",
         "label": "Can be taken as a second class",
         "tab": "multiclass",
@@ -2012,6 +2064,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "abilityTabs",
+        "label": "Custom ability tabs",
+        "tab": "general",
+        "control": "abilityTabs",
+        "required": false,
+        "bindings": [
+          "data.ability_tabs"
+        ],
+        "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
       }
     ]
   },
@@ -2662,6 +2726,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "abilityTabs",
+        "label": "Custom ability tabs",
+        "tab": "general",
+        "control": "abilityTabs",
+        "required": false,
+        "bindings": [
+          "data.ability_tabs"
+        ],
+        "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
       }
     ]
   },
@@ -2953,6 +3029,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "abilityTabs",
+        "label": "Custom ability tabs",
+        "tab": "general",
+        "control": "abilityTabs",
+        "required": false,
+        "bindings": [
+          "data.ability_tabs"
+        ],
+        "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
       }
     ]
   },
@@ -3578,6 +3666,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "abilityTabs",
+        "label": "Custom ability tabs",
+        "tab": "general",
+        "control": "abilityTabs",
+        "required": false,
+        "bindings": [
+          "data.ability_tabs"
+        ],
+        "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
       }
     ]
   },
@@ -3974,6 +4074,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "abilityTabs",
+        "label": "Custom ability tabs",
+        "tab": "general",
+        "control": "abilityTabs",
+        "required": false,
+        "bindings": [
+          "data.ability_tabs"
+        ],
+        "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
       }
     ]
   },
@@ -4450,6 +4562,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "abilityTabs",
+        "label": "Custom ability tabs",
+        "tab": "general",
+        "control": "abilityTabs",
+        "required": false,
+        "bindings": [
+          "data.ability_tabs"
+        ],
+        "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
       }
     ]
   },
@@ -5107,6 +5231,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "abilityTabs",
+        "label": "Custom ability tabs",
+        "tab": "general",
+        "control": "abilityTabs",
+        "required": false,
+        "bindings": [
+          "data.ability_tabs"
+        ],
+        "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
       }
     ]
   },
@@ -5591,6 +5727,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "abilityTabs",
+        "label": "Custom ability tabs",
+        "tab": "general",
+        "control": "abilityTabs",
+        "required": false,
+        "bindings": [
+          "data.ability_tabs"
+        ],
+        "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
       }
     ]
   },
@@ -6075,6 +6223,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "abilityTabs",
+        "label": "Custom ability tabs",
+        "tab": "general",
+        "control": "abilityTabs",
+        "required": false,
+        "bindings": [
+          "data.ability_tabs"
+        ],
+        "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
       }
     ]
   },
@@ -6399,6 +6559,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "abilityTabs",
+        "label": "Custom ability tabs",
+        "tab": "general",
+        "control": "abilityTabs",
+        "required": false,
+        "bindings": [
+          "data.ability_tabs"
+        ],
+        "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
       }
     ]
   },
@@ -6678,6 +6850,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "abilityTabs",
+        "label": "Custom ability tabs",
+        "tab": "general",
+        "control": "abilityTabs",
+        "required": false,
+        "bindings": [
+          "data.ability_tabs"
+        ],
+        "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
       }
     ]
   },
@@ -7191,6 +7375,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "abilityTabs",
+        "label": "Custom ability tabs",
+        "tab": "general",
+        "control": "abilityTabs",
+        "required": false,
+        "bindings": [
+          "data.ability_tabs"
+        ],
+        "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
       }
     ]
   },
@@ -7404,6 +7600,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "abilityTabs",
+        "label": "Custom ability tabs",
+        "tab": "general",
+        "control": "abilityTabs",
+        "required": false,
+        "bindings": [
+          "data.ability_tabs"
+        ],
+        "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
       }
     ]
   },
@@ -7633,6 +7841,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "abilityTabs",
+        "label": "Custom ability tabs",
+        "tab": "general",
+        "control": "abilityTabs",
+        "required": false,
+        "bindings": [
+          "data.ability_tabs"
+        ],
+        "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
       }
     ]
   },
@@ -7909,6 +8129,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "abilityTabs",
+        "label": "Custom ability tabs",
+        "tab": "general",
+        "control": "abilityTabs",
+        "required": false,
+        "bindings": [
+          "data.ability_tabs"
+        ],
+        "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
       }
     ]
   },
@@ -9141,6 +9373,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "abilityTabs",
+        "label": "Custom ability tabs",
+        "tab": "general",
+        "control": "abilityTabs",
+        "required": false,
+        "bindings": [
+          "data.ability_tabs"
+        ],
+        "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
       }
     ]
   },
@@ -9400,6 +9644,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "abilityTabs",
+        "label": "Custom ability tabs",
+        "tab": "general",
+        "control": "abilityTabs",
+        "required": false,
+        "bindings": [
+          "data.ability_tabs"
+        ],
+        "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
       }
     ]
   },
@@ -9627,6 +9883,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "abilityTabs",
+        "label": "Custom ability tabs",
+        "tab": "general",
+        "control": "abilityTabs",
+        "required": false,
+        "bindings": [
+          "data.ability_tabs"
+        ],
+        "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
       }
     ]
   },
@@ -9851,6 +10119,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "abilityTabs",
+        "label": "Custom ability tabs",
+        "tab": "general",
+        "control": "abilityTabs",
+        "required": false,
+        "bindings": [
+          "data.ability_tabs"
+        ],
+        "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
       }
     ]
   },
@@ -10061,6 +10341,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "abilityTabs",
+        "label": "Custom ability tabs",
+        "tab": "general",
+        "control": "abilityTabs",
+        "required": false,
+        "bindings": [
+          "data.ability_tabs"
+        ],
+        "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
       }
     ]
   },
@@ -10312,6 +10604,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "abilityTabs",
+        "label": "Custom ability tabs",
+        "tab": "general",
+        "control": "abilityTabs",
+        "required": false,
+        "bindings": [
+          "data.ability_tabs"
+        ],
+        "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
       }
     ]
   },
@@ -10594,6 +10898,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "abilityTabs",
+        "label": "Custom ability tabs",
+        "tab": "general",
+        "control": "abilityTabs",
+        "required": false,
+        "bindings": [
+          "data.ability_tabs"
+        ],
+        "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
       }
     ]
   },
@@ -10804,6 +11120,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "abilityTabs",
+        "label": "Custom ability tabs",
+        "tab": "general",
+        "control": "abilityTabs",
+        "required": false,
+        "bindings": [
+          "data.ability_tabs"
+        ],
+        "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
       }
     ]
   },
@@ -11014,6 +11342,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "abilityTabs",
+        "label": "Custom ability tabs",
+        "tab": "general",
+        "control": "abilityTabs",
+        "required": false,
+        "bindings": [
+          "data.ability_tabs"
+        ],
+        "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
       }
     ]
   },
@@ -11234,6 +11574,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "abilityTabs",
+        "label": "Custom ability tabs",
+        "tab": "general",
+        "control": "abilityTabs",
+        "required": false,
+        "bindings": [
+          "data.ability_tabs"
+        ],
+        "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
       }
     ]
   },
@@ -11456,6 +11808,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "abilityTabs",
+        "label": "Custom ability tabs",
+        "tab": "general",
+        "control": "abilityTabs",
+        "required": false,
+        "bindings": [
+          "data.ability_tabs"
+        ],
+        "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
       }
     ]
   },
@@ -11666,6 +12030,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "abilityTabs",
+        "label": "Custom ability tabs",
+        "tab": "general",
+        "control": "abilityTabs",
+        "required": false,
+        "bindings": [
+          "data.ability_tabs"
+        ],
+        "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
       }
     ]
   },
@@ -11876,6 +12252,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "abilityTabs",
+        "label": "Custom ability tabs",
+        "tab": "general",
+        "control": "abilityTabs",
+        "required": false,
+        "bindings": [
+          "data.ability_tabs"
+        ],
+        "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
       }
     ]
   },
@@ -12086,6 +12474,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "abilityTabs",
+        "label": "Custom ability tabs",
+        "tab": "general",
+        "control": "abilityTabs",
+        "required": false,
+        "bindings": [
+          "data.ability_tabs"
+        ],
+        "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
       }
     ]
   },
@@ -12321,6 +12721,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "abilityTabs",
+        "label": "Custom ability tabs",
+        "tab": "general",
+        "control": "abilityTabs",
+        "required": false,
+        "bindings": [
+          "data.ability_tabs"
+        ],
+        "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
       }
     ]
   },
@@ -12531,6 +12943,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "abilityTabs",
+        "label": "Custom ability tabs",
+        "tab": "general",
+        "control": "abilityTabs",
+        "required": false,
+        "bindings": [
+          "data.ability_tabs"
+        ],
+        "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
       }
     ]
   },
@@ -12741,6 +13165,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "abilityTabs",
+        "label": "Custom ability tabs",
+        "tab": "general",
+        "control": "abilityTabs",
+        "required": false,
+        "bindings": [
+          "data.ability_tabs"
+        ],
+        "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
       }
     ]
   },
@@ -12985,6 +13421,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "abilityTabs",
+        "label": "Custom ability tabs",
+        "tab": "general",
+        "control": "abilityTabs",
+        "required": false,
+        "bindings": [
+          "data.ability_tabs"
+        ],
+        "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
       }
     ]
   },
@@ -13574,6 +14022,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "abilityTabs",
+        "label": "Custom ability tabs",
+        "tab": "general",
+        "control": "abilityTabs",
+        "required": false,
+        "bindings": [
+          "data.ability_tabs"
+        ],
+        "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
       }
     ]
   },
@@ -14185,6 +14645,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "abilityTabs",
+        "label": "Custom ability tabs",
+        "tab": "general",
+        "control": "abilityTabs",
+        "required": false,
+        "bindings": [
+          "data.ability_tabs"
+        ],
+        "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
       }
     ]
   },
@@ -14756,6 +15228,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "abilityTabs",
+        "label": "Custom ability tabs",
+        "tab": "general",
+        "control": "abilityTabs",
+        "required": false,
+        "bindings": [
+          "data.ability_tabs"
+        ],
+        "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
       }
     ]
   },
@@ -15401,6 +15885,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "abilityTabs",
+        "label": "Custom ability tabs",
+        "tab": "general",
+        "control": "abilityTabs",
+        "required": false,
+        "bindings": [
+          "data.ability_tabs"
+        ],
+        "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
       }
     ]
   },
@@ -15798,6 +16294,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "abilityTabs",
+        "label": "Custom ability tabs",
+        "tab": "general",
+        "control": "abilityTabs",
+        "required": false,
+        "bindings": [
+          "data.ability_tabs"
+        ],
+        "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
       }
     ]
   },
@@ -16049,6 +16557,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "abilityTabs",
+        "label": "Custom ability tabs",
+        "tab": "general",
+        "control": "abilityTabs",
+        "required": false,
+        "bindings": [
+          "data.ability_tabs"
+        ],
+        "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
       }
     ]
   },
@@ -16179,7 +16699,11 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
           },
           {
             "value": "psionic-ability",
-            "label": "Psionic Ability"
+            "label": "Psionic Ability (legacy)"
+          },
+          {
+            "value": "Custom Ability",
+            "label": "Custom Ability"
           }
         ],
         "allowCustom": true,
@@ -16210,6 +16734,17 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         }
       },
       {
+        "key": "abilityDefinition",
+        "label": "Custom ability",
+        "tab": "general",
+        "control": "abilityDefinition",
+        "required": false,
+        "bindings": [
+          "data.ability"
+        ],
+        "help": "Assign the ability to a tab and define its activation, augmentation and Play controls."
+      },
+      {
         "key": "playControls",
         "label": "Play controls",
         "tab": "general",
@@ -16218,8 +16753,8 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         "bindings": [
           "data.psionics.play_controls"
         ],
-        "default": [],
-        "help": "Controls shown for this ability in Play > Psionics. Use dice buttons, manual trackers, or checkboxes."
+        "help": "Controls shown for this ability in Play > Psionics. Use dice buttons, manual trackers, or checkboxes.",
+        "default": []
       },
       {
         "key": "tags",
@@ -16347,6 +16882,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "abilityTabs",
+        "label": "Custom ability tabs",
+        "tab": "general",
+        "control": "abilityTabs",
+        "required": false,
+        "bindings": [
+          "data.ability_tabs"
+        ],
+        "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
       }
     ]
   }

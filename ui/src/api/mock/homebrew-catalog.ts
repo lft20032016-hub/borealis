@@ -132,6 +132,17 @@ export const MOCK_BLOCK_CATALOG: HomebrewBlockSpec[] = [
         "help": "The name of a shared selection_budget rule. Select rules with the same name spend from one pool."
       },
       {
+        "key": "ability_tab",
+        "label": "Ability tab ID",
+        "tab": "rules",
+        "control": "text",
+        "required": false,
+        "bindings": [
+          "ability_tab"
+        ],
+        "help": "For Custom Ability selections: the ID of an unlocked ability tab."
+      },
+      {
         "key": "optional",
         "label": "May stay empty",
         "tab": "rules",
@@ -4082,6 +4093,19 @@ export const MOCK_BLOCK_CATALOG: HomebrewBlockSpec[] = [
             ]
           }
         ]
+      },
+      {
+        "key": "max_per_activation",
+        "label": "Maximum per activation",
+        "tab": "rules",
+        "control": "number",
+        "required": false,
+        "min": 0.0,
+        "max": 999.0,
+        "bindings": [
+          "max_per_activation"
+        ],
+        "help": "Optional. Leave unset for no limit; zero prevents spending."
       },
       {
         "key": "recharge",

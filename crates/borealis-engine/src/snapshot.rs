@@ -159,6 +159,9 @@ pub struct SlotSnapshot {
     pub name: String,
     /// Selected element type (`List` for text lists).
     pub ty: String,
+    /// Content-defined ability catalog for this slot.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ability_tab: Option<String>,
     /// Rule level.
     pub level: u32,
     /// Number of slots in the rule.
@@ -284,6 +287,8 @@ pub struct RegisteredElement {
     /// This active element grants access to the character's Psionics surfaces.
     #[serde(default)]
     pub gives_psionics: bool,
+    #[serde(default)]
+    pub manager_level: u32,
     /// Instance index.
     pub index: usize,
     /// Parent instance index.
@@ -702,6 +707,9 @@ pub struct ResourceSnapshot {
     pub max: i32,
     /// Remaining uses.
     pub current: i32,
+    /// Optional maximum cost of one activation; zero prohibits spending.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_per_activation: Option<u32>,
     /// Name of the feature that declares it.
     pub source: String,
     /// Recharge triggers (`short_rest`, `long_rest`, `initiative`, ...).

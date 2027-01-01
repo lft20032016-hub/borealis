@@ -43,13 +43,14 @@ const SPELL_FOCUS_GROUPS: &str = "ID_INTERNAL_PROFICIENCY_SPELLFOCUS_GROUP_";
 /// Every proxy name and category starts with this.
 const ADDITIONAL: &str = "Additional ";
 /// The kinds in the order of their generated categories (`specs/proxy-items.md` 1.3).
-const KIND_ORDER: [Kind; 6] = [
+const KIND_ORDER: [Kind; 7] = [
     Kind::Feat,
     Kind::Language,
     Kind::Proficiency,
     Kind::Asi,
     Kind::Spell,
     Kind::Psionic,
+    Kind::CustomAbility,
 ];
 
 /// The kinds of proxy Aurora generates.
@@ -62,6 +63,7 @@ enum Kind {
     Spell,
     /// Borealis's own (Aurora has no Psionic Ability type).
     Psionic,
+    CustomAbility,
 }
 
 impl Kind {
@@ -74,7 +76,7 @@ impl Kind {
             Self::Asi => "_ASI_",
             Self::Spell => "_SPELL_",
             // authored ids follow no formula: see `split_part`
-            Self::Psionic => "ID_",
+            Self::Psionic | Self::CustomAbility => "ID_",
         }
     }
 
@@ -87,6 +89,7 @@ impl Kind {
             Self::Asi => "PROXY_ASI_",
             Self::Spell => "_SPELL_PROXY_SPELL_",
             Self::Psionic => "PSIONIC_PROXY_",
+            Self::CustomAbility => "ABILITY_PROXY_",
         }
     }
 
@@ -99,6 +102,7 @@ impl Kind {
             Self::Asi => "Ability Score Improvement",
             Self::Spell => "Spell",
             Self::Psionic => "Psionic Ability",
+            Self::CustomAbility => "Custom Ability",
         }
     }
 
@@ -113,6 +117,7 @@ impl Kind {
             "Proficiency" => Some(Self::Proficiency),
             "Spell" => Some(Self::Spell),
             "Psionic Ability" => Some(Self::Psionic),
+            "Custom Ability" => Some(Self::CustomAbility),
             _ => None,
         }
     }
@@ -167,6 +172,7 @@ pub fn category_for_type(ty: &str, cast: &str) -> Option<String> {
         "Proficiency" => Kind::Proficiency,
         "Spell" => Kind::Spell,
         "Psionic Ability" => Kind::Psionic,
+        "Custom Ability" => Kind::CustomAbility,
         _ => return None,
     };
     Some(category_name(
@@ -228,7 +234,7 @@ fn is_core(el: &Element) -> bool {
 /// What follows the last `kind.split()` in the id (`None` when the id lacks it).
 fn split_part(el: &Element, kind: Kind) -> Option<&str> {
     // a psionic ability's id need not name its type, so the whole id (less `ID_`) is kept
-    if kind == Kind::Psionic {
+    if matches!(kind, Kind::Psionic | Kind::CustomAbility) {
         return Some(el.id.strip_prefix("ID_").unwrap_or(&el.id));
     }
     if !el.id.contains(kind.split()) {
@@ -248,6 +254,7 @@ fn parse(id: &str) -> Option<(Kind, &str, &str, &str)> {
         Kind::Proficiency,
         Kind::Asi,
         Kind::Psionic,
+        Kind::CustomAbility,
     ] {
         if let Some(kept) = tail.strip_prefix(kind.infix()) {
             return Some((kind, abbr, "", kept));
@@ -464,7 +471,10 @@ impl<'u> Proxies<'u> {
         let listed = &self.table.listed;
         let plain = KIND_ORDER
             .iter()
-            .filter(|k| **k != Kind::Psionic || listed.iter().any(|l| l.kind == Kind::Psionic))
+            .filter(|k| {
+                !matches!(**k, Kind::Psionic | Kind::CustomAbility)
+                    || listed.iter().any(|l| l.kind == **k)
+            })
             .map(|k| category_name(*k, ""));
         let cast = self.table.casts[1..]
             .iter()

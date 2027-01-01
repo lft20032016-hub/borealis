@@ -3,8 +3,7 @@
 use crate::dto::{
     AbilityRecord, AbilityState, CharacterSnapshot, CharacterStats, ClassLevelInfo, ElementRef,
     FeatureEntry, LevelState, PointBuyState, ProficiencyGroup, RegisteredElementDto, RollRecord,
-    SaveEntry, SelectionProgress,
-    SelectionSlot, SkillEntry, StandardArrayState, SuggestedScores,
+    SaveEntry, SelectionProgress, SelectionSlot, SkillEntry, StandardArrayState, SuggestedScores,
 };
 use crate::extras::{self, ui_extras};
 use crate::ids::{
@@ -74,19 +73,43 @@ pub fn build_snapshot(input: &MapInput<'_>) -> CharacterSnapshot {
         abilities: abilities(input, &engine_snap),
         stats: stats(&engine_snap),
         slots,
-        elements: engine_snap.elements.iter().map(|entry| RegisteredElementDto {
-            element: ElementRef {
-                id: entry.element.id.clone(),
-                name: entry.element.name.clone(),
-                ty: ui_type(&entry.element.ty).to_string(),
-                source: entry.element.source.clone(),
-            },
-            gives_psionics: entry.gives_psionics,
-            psionics: input.hub.element(&entry.element.id).and_then(|element| element.data.get("psionics")).cloned(),
-            index: entry.index,
-            parent: entry.parent,
-            acquired: entry.acquired.clone(),
-        }).collect(),
+        elements: engine_snap
+            .elements
+            .iter()
+            .map(|entry| RegisteredElementDto {
+                element: ElementRef {
+                    id: entry.element.id.clone(),
+                    name: entry.element.name.clone(),
+                    ty: ui_type(&entry.element.ty).to_string(),
+                    source: entry.element.source.clone(),
+                },
+                gives_psionics: entry.gives_psionics,
+                manager_level: entry.manager_level,
+                psionics: input
+                    .hub
+                    .element(&entry.element.id)
+                    .and_then(|element| element.data.get("psionics"))
+                    .cloned(),
+                ability_tabs: input
+                    .hub
+                    .element(&entry.element.id)
+                    .map(borealis_content::ability_tabs::tabs)
+                    .unwrap_or_default(),
+                ability: input
+                    .hub
+                    .element(&entry.element.id)
+                    .and_then(borealis_content::ability_tabs::metadata)
+                    .cloned(),
+                ability_tab: input
+                    .hub
+                    .element(&entry.element.id)
+                    .and_then(borealis_content::ability_tabs::ability_tab)
+                    .map(str::to_string),
+                index: entry.index,
+                parent: entry.parent,
+                acquired: entry.acquired.clone(),
+            })
+            .collect(),
         progress,
         spellcasting: extras::spellcasting(input, &engine_snap),
         inventory: extras::inventory(input, &engine_snap),
@@ -586,6 +609,7 @@ fn slots(snap: &Engine) -> (Vec<SelectionSlot>, SelectionProgress) {
         out.push(SelectionSlot {
             id: encode_slot(&s.key),
             tab: tab.to_string(),
+            ability_tab: s.ability_tab.clone(),
             group_id,
             group_label,
             class_slot_id,
@@ -681,6 +705,7 @@ mod tests {
             owner: element("ID_T_OWNER"),
             name: "Pick".into(),
             ty: "Language".into(),
+            ability_tab: None,
             level: 1,
             number: 1,
             optional,

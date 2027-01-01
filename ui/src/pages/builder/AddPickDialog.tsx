@@ -8,7 +8,7 @@ import { setStatus } from "../../state/status";
 import { haptic } from "../../lib/haptics";
 
 /** The Add action's singular noun per kind ("Add Feat", "No feat matches."). */
-export const KIND_NOUN: Record<AddedKind, string> = { feat: "Feat", spell: "Spell", language: "Language", proficiency: "Proficiency", psionic: "Psionic" };
+export const KIND_NOUN: Record<AddedKind, string> = { feat: "Feat", spell: "Spell", language: "Language", proficiency: "Proficiency", psionic: "Psionic", custom_ability: "Ability" };
 
 const levelText = (level: number): string => (level === 0 ? "Cantrip" : `Level ${level}`);
 
@@ -28,6 +28,7 @@ export interface AddPickDialogProps {
   kind: AddedKind;
   /** A spell's spellcasting class (its name). */
   spellcasting?: string;
+  abilityTab?: string;
   onClose: () => void;
   /** Called with the added element id after the pick is added. */
   onAdded?: (elementId: string) => void;
@@ -38,7 +39,7 @@ export interface AddPickDialogProps {
  * under "Ignore feat prerequisites", every installed one (the others marked "prerequisites not met"). Choosing a row adds
  * it and closes the dialog. A bottom sheet on phones (Dialog).
  */
-export function AddPickDialog({ kind, spellcasting, onClose, onAdded }: AddPickDialogProps) {
+export function AddPickDialog({ kind, spellcasting, abilityTab, onClose, onAdded }: AddPickDialogProps) {
   const api = useApi();
   const { snapshot, mutate, busy } = useCharacter();
   const characterId = snapshot?.id ?? "";
@@ -49,7 +50,7 @@ export function AddPickDialog({ kind, spellcasting, onClose, onAdded }: AddPickD
   );
   const noun = KIND_NOUN[kind];
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const rows = useMemo(() => (options.data ?? []).filter((o) => matches(o, words)), [options.data, words.join(" ")]); // eslint-disable-line react-hooks/exhaustive-deps
+  const rows = useMemo(() => (options.data ?? []).filter((o) => (!abilityTab || o.abilityTab === abilityTab) && matches(o, words)), [options.data, abilityTab, words.join(" ")]); // eslint-disable-line react-hooks/exhaustive-deps
   const title = spellcasting ? `Add ${spellcasting} Spell` : `Add ${noun}`;
   const add = async (o: AddPickOption) => {
     haptic("choose");

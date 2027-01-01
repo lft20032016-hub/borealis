@@ -27,6 +27,8 @@ pub struct AddedPick {
     /// Registered on the character; false while its prerequisites fail with "Ignore feat
     /// prerequisites" off (it is kept, not applied).
     pub applied: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ability_tab: Option<String>,
     /// HR3: applies only because "Ignore feat prerequisites" is on.
     pub prerequisites_unmet: bool,
 }
@@ -47,6 +49,8 @@ pub struct AddPickOption {
     /// The character meets its prerequisites; false rows are offered only under the "Ignore
     /// feat prerequisites" house rule.
     pub qualifies: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ability_tab: Option<String>,
 }
 
 impl From<AddOption> for AddPickOption {
@@ -59,6 +63,7 @@ impl From<AddOption> for AddPickOption {
             level: o.level,
             group: o.group,
             qualifies: o.qualifies,
+            ability_tab: o.ability_tab,
         }
     }
 }
@@ -72,6 +77,7 @@ fn added_pick(p: &AddedPickSnapshot) -> AddedPick {
         source_name: p.element.source.clone(),
         spellcasting: p.spellcasting.clone(),
         applied: p.applied,
+        ability_tab: p.ability_tab.clone(),
         prerequisites_unmet: p.prerequisites_unmet,
     }
 }
@@ -111,6 +117,7 @@ fn word(kind: AddedKind) -> &'static str {
         AddedKind::Language => "language",
         AddedKind::Proficiency => "proficiency",
         AddedKind::Psionic => "psionic ability",
+        AddedKind::CustomAbility => "custom ability",
     }
 }
 

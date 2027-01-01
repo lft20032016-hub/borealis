@@ -80,7 +80,7 @@ function ResourceRow({ r, state, selected, onSelect }: { r: PlayResource; state?
       <span className="v5-count" role="status" aria-label={`${r.name}: ${r.current} of ${r.max} uses left`}>{r.current}/{r.max}</span>
       <span className="v5-ctrls">
         <ResourceDieButton r={r} />
-        <Button small disabled={r.current <= 0} aria-label={`Spend ${r.name}`} onClick={spend}>Spend</Button>
+        <Button small disabled={r.current <= 0 || r.maxPerActivation === 0} aria-label={`Spend ${r.name}`} onClick={spend}>Spend</Button>
         <Button small disabled={r.current >= r.max} aria-label={`Restore ${r.name}`} onClick={restore}>Restore</Button>
         {state && <StateSwitch t={state} />}
       </span>

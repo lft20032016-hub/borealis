@@ -84,7 +84,8 @@ pub const OPEN_TYPES: &[(&str, &str)] = &[
     ("Familiar Feature", "Familiar Feature"),
     ("Familiar Trait", "Familiar Trait"),
     ("Property", "Property"),
-    ("psionic-ability", "Psionic Ability"),
+    ("psionic-ability", "Psionic Ability (legacy)"),
+    ("Custom Ability", "Custom Ability"),
 ];
 
 /// Types the creator manages itself (spec 3.1): one `Source` per pack, written from the pack settings, and the

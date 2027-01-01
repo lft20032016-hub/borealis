@@ -204,6 +204,8 @@ pub(super) const CUSTOM: &[BlockSpec] = &[
                 .help("Other blocks refer to the pool by this name; written from the label when left alone."),
             f("name", "Label", C::Text),
             f("max", "Maximum", RESOURCE_MAX).req(),
+            f("max_per_activation", "Maximum per activation", C::Number { min: 0, max: 999 })
+                .help("Optional. Leave unset for no limit; zero prevents spending."),
             f("recharge", "Regained on", RECHARGE_LIST),
             f(
                 "regain",

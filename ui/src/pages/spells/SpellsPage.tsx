@@ -12,6 +12,7 @@ import { Band, TwoPane } from "./TwoPane";
 import { classesScope, EMPTY_FILTER, filterClass, type FilterScope, SpellFilterBar, type SpellFilterState } from "./SpellFilter";
 import { catalogueClassOf, SlotsTable, sourceOf } from "./SlotsTable";
 import { SlotOptionsGrid } from "./SlotOptionsGrid";
+import { activeAbilityTabs, slotAbilityTab, tabKey } from "./psionicText";
 import { PsionicsManage } from "./PsionicsManage";
 import { PickerStateProvider } from "../builder/pickerState";
 import { AddedPicks } from "../builder/AddedPicks";
@@ -150,7 +151,7 @@ function Overview({ picked, onPick, filter, onFilter, current, onCurrent }: Over
 
 function MagicBody() {
   const { snapshot } = useCharacter();
-  const sectionOf = (slotId: string | null) => (snapshot?.slots.some((s) => s.id === slotId && s.tab === "psionics") ? "psionics" : OVERVIEW);
+  const sectionOf = (slotId: string | null) => { const slot = snapshot?.slots.find((s) => s.id === slotId); const id = slot && slotAbilityTab(slot); return id ? tabKey(id) : OVERVIEW; };
   const [picked, setPicked] = useState<string | null>(null);
   const [filter, setFilter] = useState<SpellFilterState>(EMPTY_FILTER);
   const [params] = useSearchParams();
@@ -165,19 +166,19 @@ function MagicBody() {
   }, [wanted]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!snapshot) return null;
   const sc = magicSpellcasting(snapshot.spellcasting);
-  const hasPsionics = snapshot.elements?.some((element) => element.givesPsionics) ?? false;
+  const abilityTabs = activeAbilityTabs(snapshot);
   const tabs = [
     { id: OVERVIEW, label: "Spellcasting" },
     ...sc.classes.map((c) => ({ id: c.classSlotId, label: phone ? c.className : c.className.toUpperCase() })),
-    ...(hasPsionics ? [{ id: "psionics", label: "Psionics" }] : []),
+    ...abilityTabs.map((tab) => ({ id: tabKey(tab.id), label: tab.label })),
   ];
   const cur = sc.classes.find((c) => c.classSlotId === active);
-  const psionicsActive = hasPsionics && active === "psionics";
-  const activeId = psionicsActive ? "psionics" : cur ? cur.classSlotId : OVERVIEW;
+  const abilityTab = abilityTabs.find((tab) => tabKey(tab.id) === active);
+  const activeId = abilityTab ? tabKey(abilityTab.id) : cur ? cur.classSlotId : OVERVIEW;
   // B1: a feat's spell picks (Magic Initiate) are made here even without a spellcasting class.
   const hasSpellSlots = snapshot.slots.some((s) => s.tab === "spells");
-  const body = psionicsActive
-    ? <PsionicsManage classes={sc.classes} picked={picked} onPick={setPicked} current={current} onCurrent={setCurrent} />
+  const body = abilityTab
+    ? <PsionicsManage tabId={abilityTab.id} label={abilityTab.label} classes={sc.classes} picked={picked} onPick={setPicked} current={current} onCurrent={setCurrent} />
     : sc.classes.length === 0 && !hasSpellSlots
       ? <p className="sp-empty">Your character doesn't have any spellcasting available here...</p>
       : cur ? <ClassMagic key={cur.classSlotId} cls={cur} picked={picked} onPick={setPicked} /> : <Overview picked={picked} onPick={setPicked} filter={filter} onFilter={setFilter} current={current} onCurrent={setCurrent} />;

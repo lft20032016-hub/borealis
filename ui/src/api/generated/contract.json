@@ -3468,9 +3468,206 @@
     }
    }
   },
+  "AbilityTabDefinition": {
+   "k": "object",
+   "props": {
+    "id": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "label": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "order_progression": {
+     "opt": true,
+     "t": {
+      "k": "array",
+      "t": {
+       "k": "ref",
+       "name": "PsionicOrderProgression"
+      }
+     }
+    },
+    "resource_id": {
+     "opt": true,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "resource_tracking": {
+     "opt": true,
+     "t": {
+      "k": "object",
+      "props": {
+       "mode": {
+        "opt": false,
+        "t": {
+         "k": "prim"
+        }
+       },
+       "points": {
+        "opt": true,
+        "t": {
+         "k": "object",
+         "props": {
+          "maximum": {
+           "opt": false,
+           "t": {
+            "k": "array",
+            "t": {
+             "k": "object",
+             "props": {
+              "level": {
+               "opt": false,
+               "t": {
+                "k": "prim"
+               }
+              },
+              "value": {
+               "opt": false,
+               "t": {
+                "k": "prim"
+               }
+              }
+             }
+            }
+           }
+          },
+          "name": {
+           "opt": false,
+           "t": {
+            "k": "prim"
+           }
+          },
+          "recovery": {
+           "opt": false,
+           "t": {
+            "k": "prim"
+           }
+          },
+          "spend_limit": {
+           "opt": false,
+           "t": {
+            "k": "array",
+            "t": {
+             "k": "object",
+             "props": {
+              "level": {
+               "opt": false,
+               "t": {
+                "k": "prim"
+               }
+              },
+              "value": {
+               "opt": false,
+               "t": {
+                "k": "prim"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       },
+       "scaling_dice": {
+        "opt": true,
+        "t": {
+         "k": "object",
+         "props": {
+          "cost_per_roll": {
+           "opt": true,
+           "t": {
+            "k": "prim"
+           }
+          },
+          "name": {
+           "opt": true,
+           "t": {
+            "k": "prim"
+           }
+          },
+          "pool_count": {
+           "opt": false,
+           "t": {
+            "k": "array",
+            "t": {
+             "k": "object",
+             "props": {
+              "level": {
+               "opt": false,
+               "t": {
+                "k": "prim"
+               }
+              },
+              "value": {
+               "opt": false,
+               "t": {
+                "k": "prim"
+               }
+              }
+             }
+            }
+           }
+          },
+          "pool_enabled": {
+           "opt": false,
+           "t": {
+            "k": "prim"
+           }
+          },
+          "progression": {
+           "opt": false,
+           "t": {
+            "k": "array",
+            "t": {
+             "k": "object",
+             "props": {
+              "level": {
+               "opt": false,
+               "t": {
+                "k": "prim"
+               }
+              },
+              "value": {
+               "opt": false,
+               "t": {
+                "k": "prim"
+               }
+              }
+             }
+            }
+           }
+          },
+          "recovery": {
+           "opt": false,
+           "t": {
+            "k": "prim"
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "AddPickOption": {
    "k": "object",
    "props": {
+    "abilityTab": {
+     "opt": true,
+     "t": {
+      "k": "prim"
+     }
+    },
     "group": {
      "opt": false,
      "t": {
@@ -3518,6 +3715,12 @@
   "AddedPick": {
    "k": "object",
    "props": {
+    "abilityTab": {
+     "opt": true,
+     "t": {
+      "k": "prim"
+     }
+    },
     "applied": {
      "opt": false,
      "t": {
@@ -12453,6 +12656,12 @@
       "k": "prim"
      }
     },
+    "maxPerActivation": {
+     "opt": true,
+     "t": {
+      "k": "prim"
+     }
+    },
     "name": {
      "opt": false,
      "t": {
@@ -13436,8 +13645,184 @@
      "t": {
       "k": "array",
       "t": {
-       "k": "ref",
-       "name": "PsionicPlayControl"
+       "k": "union",
+       "variants": [
+        {
+         "k": "object",
+         "props": {
+          "description": {
+           "opt": true,
+           "t": {
+            "k": "prim"
+           }
+          },
+          "expression": {
+           "opt": false,
+           "t": {
+            "k": "prim"
+           }
+          },
+          "id": {
+           "opt": false,
+           "t": {
+            "k": "prim"
+           }
+          },
+          "kind": {
+           "opt": false,
+           "t": {
+            "k": "prim"
+           }
+          },
+          "label": {
+           "opt": false,
+           "t": {
+            "k": "prim"
+           }
+          }
+         }
+        },
+        {
+         "k": "object",
+         "props": {
+          "description": {
+           "opt": true,
+           "t": {
+            "k": "prim"
+           }
+          },
+          "expression": {
+           "opt": false,
+           "t": {
+            "k": "prim"
+           }
+          },
+          "id": {
+           "opt": false,
+           "t": {
+            "k": "prim"
+           }
+          },
+          "kind": {
+           "opt": false,
+           "t": {
+            "k": "prim"
+           }
+          },
+          "label": {
+           "opt": false,
+           "t": {
+            "k": "prim"
+           }
+          },
+          "rows": {
+           "opt": false,
+           "t": {
+            "k": "array",
+            "t": {
+             "k": "object",
+             "props": {
+              "max": {
+               "opt": false,
+               "t": {
+                "k": "prim"
+               }
+              },
+              "min": {
+               "opt": false,
+               "t": {
+                "k": "prim"
+               }
+              },
+              "result": {
+               "opt": false,
+               "t": {
+                "k": "prim"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        },
+        {
+         "k": "object",
+         "props": {
+          "description": {
+           "opt": true,
+           "t": {
+            "k": "prim"
+           }
+          },
+          "id": {
+           "opt": false,
+           "t": {
+            "k": "prim"
+           }
+          },
+          "initial": {
+           "opt": true,
+           "t": {
+            "k": "prim"
+           }
+          },
+          "kind": {
+           "opt": false,
+           "t": {
+            "k": "prim"
+           }
+          },
+          "label": {
+           "opt": false,
+           "t": {
+            "k": "prim"
+           }
+          },
+          "maximum": {
+           "opt": true,
+           "t": {
+            "k": "prim"
+           }
+          }
+         }
+        },
+        {
+         "k": "object",
+         "props": {
+          "default_checked": {
+           "opt": true,
+           "t": {
+            "k": "prim"
+           }
+          },
+          "description": {
+           "opt": true,
+           "t": {
+            "k": "prim"
+           }
+          },
+          "id": {
+           "opt": false,
+           "t": {
+            "k": "prim"
+           }
+          },
+          "kind": {
+           "opt": false,
+           "t": {
+            "k": "prim"
+           }
+          },
+          "label": {
+           "opt": false,
+           "t": {
+            "k": "prim"
+           }
+          }
+         }
+        }
+       ]
       }
      }
     },
@@ -13523,6 +13908,18 @@
         "t": {
          "k": "object",
          "props": {
+          "cost_per_roll": {
+           "opt": true,
+           "t": {
+            "k": "prim"
+           }
+          },
+          "name": {
+           "opt": true,
+           "t": {
+            "k": "prim"
+           }
+          },
           "pool_count": {
            "opt": false,
            "t": {
@@ -13610,6 +14007,12 @@
       }
      }
     },
+    "tab": {
+     "opt": true,
+     "t": {
+      "k": "prim"
+     }
+    },
     "tier": {
      "opt": true,
      "t": {
@@ -13645,122 +14048,6 @@
      }
     }
    }
-  },
-  "PsionicPlayControl": {
-   "k": "union",
-   "variants": [
-    {
-     "k": "object",
-     "props": {
-      "description": {
-       "opt": true,
-       "t": {
-        "k": "prim"
-       }
-      },
-      "expression": {
-       "opt": false,
-       "t": {
-        "k": "prim"
-       }
-      },
-      "id": {
-       "opt": false,
-       "t": {
-        "k": "prim"
-       }
-      },
-      "kind": {
-       "opt": false,
-       "t": {
-        "k": "prim"
-       }
-      },
-      "label": {
-       "opt": false,
-       "t": {
-        "k": "prim"
-       }
-      }
-     }
-    },
-    {
-     "k": "object",
-     "props": {
-      "description": {
-       "opt": true,
-       "t": {
-        "k": "prim"
-       }
-      },
-      "id": {
-       "opt": false,
-       "t": {
-        "k": "prim"
-       }
-      },
-      "initial": {
-       "opt": true,
-       "t": {
-        "k": "prim"
-       }
-      },
-      "kind": {
-       "opt": false,
-       "t": {
-        "k": "prim"
-       }
-      },
-      "label": {
-       "opt": false,
-       "t": {
-        "k": "prim"
-       }
-      },
-      "maximum": {
-       "opt": true,
-       "t": {
-        "k": "prim"
-       }
-      }
-     }
-    },
-    {
-     "k": "object",
-     "props": {
-      "default_checked": {
-       "opt": true,
-       "t": {
-        "k": "prim"
-       }
-      },
-      "description": {
-       "opt": true,
-       "t": {
-        "k": "prim"
-       }
-      },
-      "id": {
-       "opt": false,
-       "t": {
-        "k": "prim"
-       }
-      },
-      "kind": {
-       "opt": false,
-       "t": {
-        "k": "prim"
-       }
-      },
-      "label": {
-       "opt": false,
-       "t": {
-        "k": "prim"
-       }
-      }
-     }
-    }
-   ]
   },
   "RecheckEntry": {
    "k": "object",
@@ -13868,6 +14155,29 @@
   "RegisteredElementSnapshot": {
    "k": "object",
    "props": {
+    "ability": {
+     "opt": true,
+     "t": {
+      "k": "ref",
+      "name": "PsionicMetadata"
+     }
+    },
+    "abilityTab": {
+     "opt": true,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "abilityTabs": {
+     "opt": true,
+     "t": {
+      "k": "array",
+      "t": {
+       "k": "ref",
+       "name": "AbilityTabDefinition"
+      }
+     }
+    },
     "acquired": {
      "opt": false,
      "t": {
@@ -13889,6 +14199,12 @@
     },
     "index": {
      "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "managerLevel": {
+     "opt": true,
      "t": {
       "k": "prim"
      }
@@ -14457,6 +14773,12 @@
          "k": "prim"
         }
        },
+       "psionics": {
+        "opt": false,
+        "t": {
+         "k": "prim"
+        }
+       },
        "race": {
         "opt": false,
         "t": {
@@ -14495,6 +14817,12 @@
   "SelectionSlot": {
    "k": "object",
    "props": {
+    "abilityTab": {
+     "opt": true,
+     "t": {
+      "k": "prim"
+     }
+    },
     "allowReplace": {
      "opt": false,
      "t": {

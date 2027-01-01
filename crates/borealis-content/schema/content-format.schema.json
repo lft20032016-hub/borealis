@@ -297,6 +297,7 @@
           "Monster Trait",
           "Property",
           "Psionic Ability",
+          "Custom Ability",
           "Race Variant",
           "Size",
           "Skill",
@@ -679,6 +680,11 @@
         "requirements": {
           "type": "string"
         },
+        "ability_tab": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Catalog ID for a Custom Ability selection."
+        },
         "supports": {
           "type": "string",
           "description": "Supports expression, see content-format.md 8.1 (may contain $(spellcasting:list) / $(spellcasting:slots))."
@@ -1021,6 +1027,81 @@
       },
       "additionalProperties": false
     },
+    "AbilityTab": {
+      "type": "object",
+      "required": ["id", "label"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "label": {"type": "string", "minLength": 1},
+        "resource_id": {"type": "string", "minLength": 1},
+        "order_progression": {"type": "array", "items": {
+          "type": "object",
+          "required": ["class_level", "maximum_order"],
+          "properties": {
+            "class_level": {"type": "integer", "minimum": 1},
+            "maximum_order": {"type": "integer", "minimum": 0}
+          }
+        }},
+        "resource_tracking": {
+          "type": "object",
+          "required": ["mode"],
+          "properties": {
+            "mode": {"enum": ["none", "points_with_limit", "scaling_dice"]},
+            "points": {
+              "type": "object",
+              "properties": {
+                "name": {"type": "string"},
+                "maximum": {"$ref": "#/$defs/ResourceProgression"},
+                "spend_limit": {"$ref": "#/$defs/ResourceProgression"},
+                "recovery": {"enum": ["never", "short_rest", "long_rest"]}
+              }
+            },
+            "scaling_dice": {
+              "type": "object",
+              "properties": {
+                "name": {"type": "string"},
+                "progression": {"type": "array", "items": {
+                  "type": "object", "required": ["level", "value"],
+                  "properties": {
+                    "level": {"type": "integer", "minimum": 1},
+                    "value": {"type": "string", "minLength": 1}
+                  }
+                }},
+                "cost_per_roll": {"type": "integer", "minimum": 1},
+                "pool_enabled": {"type": "boolean"},
+                "pool_count": {"$ref": "#/$defs/ResourceProgression"},
+                "recovery": {"enum": ["never", "short_rest", "long_rest"]}
+              }
+            }
+          }
+        }
+      }
+    },
+    "ResourceProgression": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["level", "value"],
+        "properties": {
+          "level": {"type": "integer", "minimum": 1},
+          "value": {"type": "integer", "minimum": 0}
+        }
+      }
+    },
+    "CustomAbilityData": {
+      "type": "object",
+      "required": ["tab"],
+      "properties": {
+        "tab": {"type": "string", "minLength": 1},
+        "category": {"type": "string"},
+        "order": {"type": "integer", "minimum": 1},
+        "at_will": {"type": "boolean"},
+        "activation": {"$ref": "#/$defs/PsionicsData/properties/activation"},
+        "spell_reference": {"$ref": "#/$defs/PsionicsData/properties/spell_reference"},
+        "augmentations": {"$ref": "#/$defs/PsionicsData/properties/augmentations"},
+        "play_controls": {"$ref": "#/$defs/PsionicsData/properties/play_controls"}
+      }
+    },
     "PsionicsData": {
       "type": "object",
       "description": "Shared psionic catalog metadata or class-owned progression. The character sheet interprets these fields without assuming a specific psionic class system.",
@@ -1195,14 +1276,26 @@
             "required": ["id", "kind", "label"],
             "properties": {
               "id": {"type": "string", "minLength": 1},
-              "kind": {"enum": ["dice", "tracker", "checkbox"]},
+              "kind": {"enum": ["dice", "roll_table", "tracker", "checkbox"]},
               "label": {"type": "string", "minLength": 1, "maxLength": 60},
               "description": {"type": "string"},
               "expression": {"type": "string", "minLength": 1, "maxLength": 80, "description": "Dice notation, parsed by Borealis' roll engine."},
               "initial": {"type": "integer", "minimum": -9999, "maximum": 9999},
               "maximum": {"type": "integer", "minimum": 1, "maximum": 9999},
-              "default_checked": {"type": "boolean"}
+              "default_checked": {"type": "boolean"},
+              "rows": {
+                "type": "array", "minItems": 1,
+                "description": "Inclusive roll table ranges covering every possible dice total without overlaps.",
+                "items": {
+                  "type": "object", "required": ["min", "max", "result"],
+                  "properties": {
+                    "min": {"type": "integer"}, "max": {"type": "integer"},
+                    "result": {"type": "string", "minLength": 1}
+                  }, "additionalProperties": false
+                }
+              }
             },
+            "allOf": [{"if": {"properties": {"kind": {"const": "roll_table"}}}, "then": {"required": ["expression", "rows"]}}],
             "additionalProperties": false
           }
         }
@@ -1337,11 +1430,16 @@
         },
         "data": {
           "type": "object",
-          "description": "Structured type-specific data. The psionics member has a shared schema; other members remain extensible.",
+          "description": "Structured type-specific data, including creator-defined ability tabs and abilities.",
           "properties": {
             "psionics": {
               "$ref": "#/$defs/PsionicsData"
-            }
+            },
+            "ability_tabs": {
+              "type": "array",
+              "items": {"$ref": "#/$defs/AbilityTab"}
+            },
+            "ability": {"$ref": "#/$defs/CustomAbilityData"}
           }
         }
       },

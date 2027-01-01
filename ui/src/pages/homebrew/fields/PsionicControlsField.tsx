@@ -1,3 +1,4 @@
+import { validateRollTable } from "../../../lib/rollTable";
 import type { PsionicPlayControl } from "../../../api/types/character";
 
 interface Props {
@@ -9,7 +10,7 @@ interface Props {
 const controlsOf = (value: unknown): PsionicPlayControl[] =>
   Array.isArray(value) ? value.filter((v): v is PsionicPlayControl =>
     !!v && typeof v === "object" && typeof v.id === "string" &&
-    typeof v.label === "string" && ["dice", "tracker", "checkbox"].includes(v.kind),
+    typeof v.label === "string" && ["dice", "roll_table", "tracker", "checkbox"].includes(v.kind),
   ) : [];
 
 function nextId(rows: PsionicPlayControl[]): string {
@@ -30,6 +31,8 @@ export function PsionicControlsField({ id, value, onChange }: Props) {
     const common = { id: old.id, label: old.label, ...(old.description ? { description: old.description } : {}) };
     const next: PsionicPlayControl = kind === "dice"
       ? { ...common, kind, expression: "1d6" }
+      : kind === "roll_table"
+        ? { ...common, kind, expression: "1d6", rows: [{ min: 1, max: 6, result: "Outcome" }] }
       : kind === "tracker"
         ? { ...common, kind, initial: 0 }
         : { ...common, kind, default_checked: false };
@@ -43,6 +46,7 @@ export function PsionicControlsField({ id, value, onChange }: Props) {
           <label>Control type
             <select value={row.kind} onChange={(e) => changeKind(index, e.target.value as PsionicPlayControl["kind"])}>
               <option value="dice">Dice button</option>
+              <option value="roll_table">Roll table</option>
               <option value="tracker">Manual tracker</option>
               <option value="checkbox">Checkbox</option>
             </select>
@@ -57,6 +61,37 @@ export function PsionicControlsField({ id, value, onChange }: Props) {
             <label>Dice expression
               <input type="text" value={row.expression} placeholder="e.g. 3d8" onChange={(e) => update(index, { expression: e.target.value })} />
             </label>
+          )}
+          {row.kind === "roll_table" && (
+            <div className="stack">
+              <label>Dice expression
+                <input type="text" value={row.expression} onChange={e => update(index, { expression: e.target.value })} />
+              </label>
+              {(row.rows ?? []).map((range, ri) => (
+                <div key={ri} className="stack">
+                  <div className="hb-psionic-control-values">
+                    <label>From <input type="number" value={range.min} onChange={e => update(index, {
+                      rows: row.rows.map((r,i) => i === ri ? { ...r, min: Number(e.target.value) } : r),
+                    })} /></label>
+                    <label>To <input type="number" value={range.max} onChange={e => update(index, {
+                      rows: row.rows.map((r,i) => i === ri ? { ...r, max: Number(e.target.value) } : r),
+                    })} /></label>
+                  </div>
+                  <label>Result <textarea value={range.result} onChange={e => update(index, {
+                    rows: row.rows.map((r,i) => i === ri ? { ...r, result: e.target.value } : r),
+                  })} /></label>
+                  <button type="button" className="btn btn-sm" onClick={() => update(index, {
+                    rows: row.rows.filter((_,i) => i !== ri),
+                  })}>Remove result</button>
+                </div>
+              ))}
+              <button type="button" className="btn btn-sm" onClick={() => {
+                const rows = row.rows ?? [];
+                const next = Math.max(0, ...rows.map(r => r.max)) + 1;
+                update(index, { rows: [...rows, { min: next, max: next, result: "" }] });
+              }}>Add result</button>
+              {validateRollTable(row.expression, row.rows).error && <p role="status" className="muted">{validateRollTable(row.expression, row.rows).error}</p>}
+            </div>
           )}
           {row.kind === "tracker" && (
             <div className="hb-psionic-control-values">

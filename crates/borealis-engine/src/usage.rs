@@ -214,6 +214,7 @@ fn node_pool(graph: &Graph<'_>, stats: &StatSet, id: NodeId) -> Option<ResourceS
     Some(ResourceSnapshot {
         name: pool.unit_name.unwrap_or_else(|| el.name.clone()),
         max: pool.count,
+        max_per_activation: None,
         current: (pool.count - used).max(0),
         source: el.name.clone(),
         short_rest_regain: (pool.recharge == Recharge::ShortRest).then_some(pool.count),

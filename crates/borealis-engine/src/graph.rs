@@ -1375,14 +1375,53 @@ impl<'u> Graph<'u> {
         if !type_ok || !(cand.edition.is_accepted() || inherited || kept || relax.edition) {
             return false;
         }
+        // A custom ability can only fill a slot for its own catalog.
+        if s.ty == "Custom Ability" {
+            let Some(tab_id) = s.ability_tab.as_deref() else {
+                return false;
+            };
+            if borealis_content::ability_tabs::ability_tab(&cand.el) != Some(tab_id) {
+                return false;
+            }
+            let order = borealis_content::ability_tabs::metadata(&cand.el)
+                .and_then(|p| p.get("order"))
+                .and_then(Value::as_u64);
+            if let Some(order) = order {
+                let tabs = self
+                    .nodes
+                    .iter()
+                    .filter(|node| node.alive && node.mgr == n.mgr)
+                    .flat_map(|node| borealis_content::ability_tabs::tabs(&node.e.el));
+                if tabs.filter(|tab| tab.id == tab_id).any(|tab| {
+                    !psionic_order_within_progression(
+                        tab.order_progression.as_ref(),
+                        self.mgr_level(n.mgr),
+                        order,
+                    )
+                }) {
+                    return false;
+                }
+            }
+        }
         // Psionic Orders are class-specific. A class with no progression table imposes no cap;
         // when it has one, the latest row at or below that class's own level applies.
         if cand.el.ty == "Psionic Ability" {
-            if let Some(order) = cand.el.data.get("psionics").and_then(|p| p.get("order")).and_then(Value::as_u64) {
+            if let Some(order) = cand
+                .el
+                .data
+                .get("psionics")
+                .and_then(|p| p.get("order"))
+                .and_then(Value::as_u64)
+            {
                 let manager = n.mgr;
-                let class_data = self.nodes.iter()
-                    .find(|node| node.alive && node.mgr == manager
-                        && matches!(node.e.el.ty.as_str(), "Class" | "Multiclass"))
+                let class_data = self
+                    .nodes
+                    .iter()
+                    .find(|node| {
+                        node.alive
+                            && node.mgr == manager
+                            && matches!(node.e.el.ty.as_str(), "Class" | "Multiclass")
+                    })
                     .map(|node| &node.e.el.data);
                 let progression = class_data
                     .and_then(|data| data.get("psionics"))

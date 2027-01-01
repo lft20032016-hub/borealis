@@ -8,6 +8,13 @@ use common::{class, Hero, RACE_HUMAN};
 use serde_json::json;
 
 fn engine_with_tracking(tracking: serde_json::Value) -> (ContentStoreBuilder, String) {
+    engine_with_resource_content(Some(tracking), Vec::new())
+}
+
+fn engine_with_resource_content(
+    tracking: Option<serde_json::Value>,
+    rules: Vec<serde_json::Value>,
+) -> (ContentStoreBuilder, String) {
     let class_id = class("Fighter");
     let core = common::core_pack_dir();
     let srd = common::srd51_pack_dir();
@@ -18,14 +25,19 @@ fn engine_with_tracking(tracking: serde_json::Value) -> (ContentStoreBuilder, St
         .expect("SRD pack")
         .build();
     let mut fighter = base.element(&class_id).expect("Fighter class").clone();
-    fighter.gives_psionics = true;
-    fighter.data.insert(
-        "psionics".to_string(),
-        json!({
-            "order_progression": [{"class_level": 1, "maximum_order": 1}],
-            "resource_tracking": tracking
-        }),
-    );
+    if let Some(tracking) = tracking {
+        fighter.gives_psionics = true;
+        fighter.data.insert(
+            "psionics".to_string(),
+            json!({
+                "order_progression": [{"class_level": 1, "maximum_order": 1}],
+                "resource_tracking": tracking
+            }),
+        );
+    }
+    fighter.rules.extend(rules.into_iter().map(|rule| {
+        serde_json::from_value::<borealis_content::Rule>(rule).expect("resource rule")
+    }));
     let mut override_file = ContentFile::new(Vec::new());
     override_file.overrides.push(fighter);
     let builder = ContentStoreBuilder::new()
@@ -64,6 +76,9 @@ fn points_pool_uses_class_progression_and_shared_rest_lifecycle() {
     let pool = level_one.resources.iter().find(|r| r.id == resource_id).expect("level 1 pool");
     assert_eq!((pool.name.as_str(), pool.max, pool.current), ("Focus", 2, 2));
     assert_eq!(pool.short_rest_regain, Some(2));
+    assert_eq!(pool.max_per_activation, Some(1));
+    assert!(commands::spend_resource(&engine, &hero.s, &resource_id, 2).is_err());
+    assert!(commands::spend_resource(&engine, &hero.s, &resource_id, 0).is_err());
     assert!(pool.long_rest_regain_all);
 
     hero.s = commands::spend_resource(&engine, &hero.s, &resource_id, 1)
@@ -78,6 +93,8 @@ fn points_pool_uses_class_progression_and_shared_rest_lifecycle() {
     let level_three = hero.snap();
     let pool = level_three.resources.iter().find(|r| r.id == resource_id).expect("level 3 pool");
     assert_eq!((pool.max, pool.current), (6, 5));
+    assert_eq!(pool.max_per_activation, Some(3));
+    assert!(commands::spend_resource(&engine, &hero.s, &resource_id, 4).is_err());
 
     hero.s = commands::spend_resource(&engine, &hero.s, &resource_id, 1)
         .expect("spend one more point at level 3")
@@ -186,6 +203,8 @@ fn scaling_dice_pool_is_optional_and_uses_the_same_resource_state() {
     let resource_id = format!("psionics:{class_id}");
     let pool = hero.snap().resources.into_iter().find(|r| r.id == resource_id).expect("Scaling Dice pool");
     assert_eq!((pool.name.as_str(), pool.max, pool.current), ("Scaling Dice", 4, 4));
+    assert_eq!(pool.max_per_activation, Some(1));
+    assert!(commands::spend_resource(&engine, &hero.s, &resource_id, 2).is_err());
 
     hero.s = commands::spend_resource(&engine, &hero.s, &resource_id, 1)
         .expect("spend one die")
@@ -214,4 +233,37 @@ fn scaling_die_without_a_pool_does_not_create_a_resource() {
     hero.race_class(RACE_HUMAN, &class_id);
     let resource_id = format!("psionics:{class_id}");
     assert!(!hero.snap().resources.iter().any(|r| r.id == resource_id));
+}
+
+#[test]
+fn an_ordinary_content_resource_uses_the_same_activation_limit() {
+    let (builder, class_id) = engine_with_resource_content(None, vec![
+        json!({
+            "kind": "resource", "id": "momentum", "name": "Momentum",
+            "max": {"type": "fixed", "value": 6},
+            "max_per_activation": 2,
+            "recharge": ["long_rest"]
+        }),
+        json!({
+            "kind": "resource", "id": "reserve", "name": "Reserve",
+            "max": {"type": "fixed", "value": 6},
+            "recharge": ["long_rest"]
+        }),
+    ]);
+    let store = builder.build();
+    let engine = Engine::new(&store);
+    let mut hero = Hero::new(&engine, true);
+    hero.race_class(RACE_HUMAN, &class_id);
+    let snap = hero.snap();
+    let pool = snap.resources.iter().find(|r| r.id == "momentum").expect("generic pool");
+    assert_eq!(pool.max_per_activation, Some(2));
+    assert!(commands::spend_resource(&engine, &hero.s, "momentum", 3).is_err());
+    assert!(commands::spend_resource(&engine, &hero.s, "momentum", 0).is_err());
+    hero.s = commands::spend_resource(&engine, &hero.s, "momentum", 2)
+        .expect("spend within limit").state;
+    assert_eq!(hero.s.play.resources_used.get("momentum"), Some(&2));
+    hero.s = commands::spend_resource(&engine, &hero.s, "reserve", 6)
+        .expect("uncapped resources still work").state;
+    hero.s = commands::long_rest(&engine, &hero.s).expect("rest").state;
+    assert_eq!(hero.snap().resources.iter().find(|r| r.id == "momentum").map(|r| r.current), Some(6));
 }
