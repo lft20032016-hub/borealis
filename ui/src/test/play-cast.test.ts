@@ -79,3 +79,37 @@ describe("free casts", () => {
     expect(castChoices(ritual, withFreeCast(0, true, [[1, 2, 0]]), true).map(choiceLabel)).toEqual(["Level 1 slot (2 left)"]);
   });
 });
+
+describe("custom spell tracker casting", () => {
+  it("offers every configured casting level and tracker with its own cost", () => {
+    const p = {
+      ...play([[1, 2, 0]]),
+      trackers: [
+        { id: "tracker-1", name: "Psi Points", max: 20, used: 3, reset: "long_rest", countsUp: false, spellCosts: { "1": 1, "3": 3, "5": 5 } },
+        { id: "tracker-2", name: "Mana", max: 30, used: 2, reset: "long_rest", countsUp: false, spellCosts: { "1": 2, "5": 12 } },
+      ],
+    } as unknown as PlayState;
+    const choices = castChoices(spell(1), p);
+    expect(choices.filter((c) => c.kind === "customTracker").map(choiceLabel)).toEqual([
+      "Cast with Psi Points (1 points, level 1)",
+      "Cast with Psi Points (3 points, level 3)",
+      "Cast with Psi Points (5 points, level 5)",
+      "Cast with Mana (2 points, level 1)",
+      "Cast with Mana (12 points, level 5)",
+    ]);
+    expect(defaultChoice(spell(1), choices)).toBeNull();
+    expect(choices.find((c) => c.kind === "customTracker" && c.trackerId === "tracker-2" && c.castLevel === 5))
+      .toMatchObject({ kind: "customTracker", cost: 12, castLevel: 5 });
+  });
+
+  it("does not offer counting-up trackers or costs the character cannot afford", () => {
+    const p = {
+      ...play([]),
+      trackers: [
+        { id: "tracker-1", name: "Doom", max: 20, used: 0, reset: "never", countsUp: true, spellCosts: { "1": 1 } },
+        { id: "tracker-2", name: "Mana", max: 4, used: 3, reset: "never", countsUp: false, spellCosts: { "1": 2 } },
+      ],
+    } as unknown as PlayState;
+    expect(castChoices(spell(1), p)).toEqual([]);
+  });
+});
