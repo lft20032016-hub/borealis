@@ -376,7 +376,10 @@ fn custom_trackers_store_spell_level_costs_and_reject_invalid_costs() {
 
     let mut invalid = input("Bad", 10, TrackerReset::Never);
     invalid.spell_costs = BTreeMap::from([(10, 1)]);
-    assert!(matches!(commands::add_tracker(&s, &invalid), Err(CommandError::Tracker(_))));
+    assert!(matches!(
+        commands::add_tracker(&s, &invalid),
+        Err(CommandError::Tracker(_))
+    ));
     invalid.spell_costs = BTreeMap::from([(5, 0)]);
     assert!(matches!(commands::add_tracker(&s, &invalid), Err(CommandError::Tracker(_))));
 }
