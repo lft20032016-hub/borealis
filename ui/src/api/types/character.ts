@@ -625,6 +625,7 @@ export interface PsionicOrderProgression {
 /** A control a creator attaches to one Psionic Ability for the Play tab. */
 export type PsionicPlayControl =
   | { id: string; kind: "dice"; label: string; description?: string; expression: string }
+  | { id: string; kind: "roll_table"; label: string; description?: string; expression: string; rows: { min: number; max: number; result: string }[] }
   | { id: string; kind: "tracker"; label: string; description?: string; initial?: number; maximum?: number }
   | { id: string; kind: "checkbox"; label: string; description?: string; default_checked?: boolean };
 

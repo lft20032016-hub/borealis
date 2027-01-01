@@ -511,7 +511,7 @@ fn regain_rules(graph: &Graph<'_>) -> Vec<RegainRule> {
                 continue;
             }
             out.push(RegainRule {
-                resource: field_str(c, "resource").unwrap_or("").to_string(),
+                resource: runtime_resource_key(graph, host, field_str(c, "resource").unwrap_or("")),
                 on: strings(c.fields.get("on")),
                 by: field_str(c, "by").map(str::to_string),
                 up_to: c.fields.get("up_to").and_then(Value::as_i64),
@@ -694,6 +694,36 @@ fn configured_resource_snapshots(graph: &Graph<'_>) -> Vec<ResourceSnapshot> {
     out
 }
 
+/// Runtime key for a spellcasting item's own charge pool. The authored ID stays unchanged.
+pub(crate) fn item_resource_key(uid: &str, rid: &str) -> String {
+    format!("item-resource:{uid}:{rid}")
+}
+
+pub(crate) fn item_resource_parts(key: &str) -> Option<(&str, &str)> {
+    key.strip_prefix("item-resource:")?.split_once(':')
+}
+
+/// A resource is instance-owned when an item in the same inventory line declares it as a
+/// spellcasting payment. Other (including legacy imported) resources retain their existing IDs.
+fn owns_casting_resource(graph: &Graph<'_>, uid: &str, rid: &str) -> bool {
+    let nodes = graph.preorder();
+    let own = |id: NodeId| graph.item_uid_of(id) == Some(uid);
+    nodes.iter().copied().any(|id| {
+        own(id) && graph.nodes[id].e.el.data.get("spell_casting_resources")
+            .and_then(Value::as_array).is_some_and(|entries| entries.iter().any(|e|
+                e.get("resource_id").and_then(Value::as_str) == Some(rid)))
+    }) && nodes.iter().copied().any(|id| {
+        own(id) && graph.nodes[id].e.el.rules.iter().any(|rule| matches!(rule,
+            Rule::Custom(c) if c.kind == "resource" && field_str(c, "id") == Some(rid)))
+    })
+}
+
+fn runtime_resource_key(graph: &Graph<'_>, host: RuleHost<'_>, rid: &str) -> String {
+    host.item_uid(graph)
+        .filter(|uid| owns_casting_resource(graph, uid, rid))
+        .map_or_else(|| rid.to_string(), |uid| item_resource_key(uid, rid))
+}
+
 /// Limited-use pools of the live elements.
 #[must_use]
 pub fn resource_snapshots(
@@ -738,17 +768,20 @@ pub fn resource_snapshots(
                 .into_iter()
                 .flatten()
                 .collect();
-            for g in regains.iter().filter(|g| g.resource == rid) {
+            let key = runtime_resource_key(graph, host, rid);
+            for g in regains.iter().filter(|g| g.resource == key) {
                 if g.on.iter().any(|o| o == "short_rest") {
                     short = Some(max);
                 }
                 other.push(describe_regain(g));
             }
+            let name = field_str(c, "name").unwrap_or(rid);
             let snap = ResourceSnapshot {
-                id: rid.to_string(),
-                name: field_str(c, "name").unwrap_or(rid).to_string(),
+                id: key.clone(),
+                name: item_resource_parts(&key).map_or_else(|| name.to_string(),
+                    |(uid, _)| format!("{name} ({uid})")),
                 max,
-                current: (max - i32::try_from(graph.runtime.used_of(rid)).unwrap_or(0)).max(0),
+                current: (max - i32::try_from(graph.runtime.used_of(&key)).unwrap_or(i32::MAX)).max(0),
                 source: el.name.clone(),
                 max_per_activation: c
                     .fields
@@ -771,8 +804,8 @@ pub fn resource_snapshots(
                 .get("replaces")
                 .is_some_and(|v| !v.is_null() && v != &Value::Bool(false))
             {
-                out.retain(|x| x.id != rid);
-            } else if out.iter().any(|x| x.id == rid) {
+                out.retain(|x| x.id != key);
+            } else if out.iter().any(|x| x.id == key) {
                 continue;
             }
             out.push(snap);
@@ -783,6 +816,19 @@ pub fn resource_snapshots(
     for pool in configured_resource_snapshots(graph) {
         if !out.iter().any(|r| r.id == pool.id) {
             out.push(pool);
+        }
+    }
+    // Saved characters from before instance keys used a single counter. Assign its expenditure
+    // to the first active copy only (never duplicate the spent amount over every copy).
+    let global_ids: std::collections::BTreeSet<_> = out.iter().filter(|r| item_resource_parts(&r.id).is_none())
+        .map(|r| r.id.clone()).collect();
+    let mut migrated = std::collections::BTreeSet::new();
+    for pool in &mut out {
+        if let Some((_, rid)) = item_resource_parts(&pool.id) {
+            if !global_ids.contains(rid) && migrated.insert(rid.to_string()) {
+                let legacy = i32::try_from(graph.runtime.used_of(rid)).unwrap_or(i32::MAX);
+                pool.current = pool.current.saturating_sub(legacy).max(0);
+            }
         }
     }
     out
@@ -804,7 +850,7 @@ fn granted_spell_cost(graph: &Graph<'_>, id: NodeId) -> Option<ResourceCostSnaps
     let v: Value = serde_json::from_str(raw).ok()?;
     Some(ResourceCostSnapshot {
         option: n.e.el.name.clone(),
-        resource: v.get("resource")?.as_str()?.to_string(),
+        resource: runtime_resource_key(graph, RuleHost::Node(id), v.get("resource")?.as_str()?),
         cost: v
             .get("cost")
             .and_then(Value::as_i64)
@@ -828,7 +874,7 @@ pub fn resource_costs(graph: &Graph<'_>) -> Vec<ResourceCostSnapshot> {
             }
             out.push(ResourceCostSnapshot {
                 option: el.name.clone(),
-                resource: field_str(c, "resource").unwrap_or("").to_string(),
+                resource: runtime_resource_key(graph, RuleHost::Node(id), field_str(c, "resource").unwrap_or("")),
                 cost: c
                     .fields
                     .get("cost")
@@ -862,9 +908,15 @@ pub fn spell_resource_casts(
             let Some(resource) = entry.get("resource_id").and_then(Value::as_str) else {
                 continue;
             };
-            if !resources.iter().any(|r| r.id == resource) {
+            let scoped = runtime_resource_key(graph, RuleHost::Node(id), resource);
+            // A declaration on an item may still intentionally pay from a class-owned pool.
+            let resource = if resources.iter().any(|r| r.id == scoped) {
+                scoped.as_str()
+            } else if resources.iter().any(|r| r.id == resource) {
+                resource
+            } else {
                 continue;
-            }
+            };
             let Some(costs) = entry.get("costs").and_then(Value::as_object) else {
                 continue;
             };
