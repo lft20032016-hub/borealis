@@ -120,10 +120,11 @@ export function addTracker(t: MockTracking | undefined, name: string, max: numbe
 export function updateTracker(t: MockTracking | undefined, id: string, name: string, max: number, reset: PlayTrackerReset, countsUp = false, spellCosts: Record<string, number> = {}): MockTracking {
   const tr = t ?? emptyTracking();
   const old = find(tr, id);
-  const n = checked(name, max, spellCosts);
+  const n = checked(name, max, spellCosts, countsUp);
   return { ...tr, trackers: tr.trackers.map((x) => {
     if (x.id !== id) return x;
-    const { spellCosts: _oldCosts, ...base } = old;
+    const base = { ...old };
+    delete base.spellCosts;
     return { ...base, name: n, max, reset, countsUp, used: Math.min(old.used, max), ...(Object.keys(spellCosts).length ? { spellCosts } : {}) };
   }) };
 }
