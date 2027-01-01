@@ -1830,6 +1830,17 @@
     "name": "SheetPreview"
    }
   },
+  "reorder_items": {
+   "args": {
+    "characterId": false,
+    "inventoryIds": false
+   },
+   "method": "reorderItems",
+   "response": {
+    "k": "ref",
+    "name": "CharacterSnapshot"
+   }
+  },
   "replace_spell": {
    "args": {
     "characterId": false,
@@ -10471,6 +10482,12 @@
     },
     "prerequisites": {
      "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "rarity": {
+     "opt": true,
      "t": {
       "k": "prim"
      }
