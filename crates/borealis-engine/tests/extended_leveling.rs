@@ -123,3 +123,31 @@ fn cross_edition_multiclass_is_an_independent_opt_in() {
     state = commands::select(&e, &state, &key, Choice::Element("ID_WOTC_PHB_MULTICLASS_WIZARD".into())).unwrap().state;
     assert_eq!(e.derive(&state).classes[1].level, 1);
 }
+
+#[test]
+fn removing_a_parallel_class_keeps_other_gestalt_choices_and_primary_level() {
+    let e = engine(Variant::Bundled).unwrap();
+    let mut h = Hero::new(e, true);
+    h.base([16; 6]).race_class(RACE_HUMAN, &class("Fighter"));
+    h.level_to(3);
+    h.s = commands::set_option(e, &h.s, ids::OPT_GESTALT_LEVELING, true).unwrap().state;
+    h.s = commands::level_up_gestalt(e, &h.s, None).unwrap().state;
+    let key = commands::slot_key(&h.snap(), "ID_BOREALIS_GESTALT_LEVEL_1", "Gestalt (Level 1)", 1).unwrap();
+    h.pick_key(&key, "ID_WOTC_PHB_MULTICLASS_WIZARD");
+    h.s = commands::level_up_gestalt(e, &h.s, Some(1)).unwrap().state;
+    h.s = commands::level_up_gestalt(e, &h.s, None).unwrap().state;
+    let key = commands::slot_key(&h.snap(), "ID_BOREALIS_GESTALT_LEVEL_2", "Gestalt (Level 2)", 1).unwrap();
+    h.pick_key(&key, "ID_WOTC_PHB_MULTICLASS_CLERIC");
+    let before = h.snap();
+    let xp = h.s.experience;
+    h.s = commands::set_gestalt_levels(e, &h.s, 1, 0).unwrap().state;
+    let after = h.snap();
+    assert_eq!(after.level, before.level);
+    assert_eq!(h.s.experience, xp);
+    assert!(after.hit_points < before.hit_points);
+    assert_eq!(after.classes.len(), 2);
+    assert_eq!(after.classes[1].slot, ClassSlot::Gestalt { starting_level: 2 });
+    assert!(after.classes[1].class.is_some());
+    h.s = commands::set_gestalt_levels(e, &h.s, 2, 0).unwrap().state;
+    assert!(commands::set_option(e, &h.s, ids::OPT_GESTALT_LEVELING, false).is_ok());
+}

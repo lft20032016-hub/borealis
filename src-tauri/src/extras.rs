@@ -437,6 +437,8 @@ pub fn inventory(input: &MapInput<'_>, snap: &Engine) -> InventoryState {
                 .filter(|b| b.el.id != i.item.id)
                 .map(|b| store.element(&b.el.id).unwrap_or_else(|| b.el.as_ref()))
                 .or(el);
+            let evolved = base.filter(|b| b.ty == "Weapon").map(|b| i.weapon_stage.applied_to(b));
+            let base = evolved.as_ref().or(base);
             let is_weapon = base.is_some_and(|b| b.ty == "Weapon");
             let both_hands = line.is_some_and(|l| l.versatile)
                 || base

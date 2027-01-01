@@ -386,10 +386,12 @@ impl<'u> Graph<'u> {
             }
         }
         if state.has_option(ids::OPT_GESTALT_LEVELING) {
-            for (i, slot) in state.gestalt_levels.iter().enumerate() {
-                let n = i as u32 + 1;
-                if matches!(slot, ClassSlot::Gestalt { starting_level } if *starting_level == n) {
-                    if let Some(e) = uni.get(&format!("{}{n}", ids::GESTALT_LEVEL_PREFIX)) { g.add_root(e, None); }
+            let mut seen = std::collections::BTreeSet::new();
+            for slot in &state.gestalt_levels {
+                if let ClassSlot::Gestalt { starting_level: n } = slot {
+                    if seen.insert(*n) {
+                        if let Some(e) = uni.get(&format!("{}{n}", ids::GESTALT_LEVEL_PREFIX)) { g.add_root(e, None); }
+                    }
                 }
             }
         }

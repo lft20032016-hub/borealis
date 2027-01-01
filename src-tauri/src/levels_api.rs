@@ -45,19 +45,14 @@ impl AppState {
         class_slot_id: &str,
         levels: u32,
     ) -> ApiResult<CharacterSnapshot> {
-        let ClassSlot::Multi { starting_level } = decode_class_slot(class_slot_id)? else {
-            return Err(ApiError::invalid(
-                "Set the levels of a multiclass: the main class keeps the rest.",
-            ));
-        };
+        let slot = decode_class_slot(class_slot_id)?;
         self.mutate(id, |ctx, d| {
             let engine = &ctx.hub.engine;
-            let out = commands::set_multiclass_levels(
-                engine,
-                &d.character.build,
-                starting_level,
-                levels,
-            )?;
+            let out = match slot {
+                ClassSlot::Multi { starting_level } => commands::set_multiclass_levels(engine, &d.character.build, starting_level, levels)?,
+                ClassSlot::Gestalt { starting_level } => commands::set_gestalt_levels(engine, &d.character.build, starting_level, levels)?,
+                ClassSlot::Main => return Err(ApiError::invalid("Set the levels of a multiclass or gestalt class.")),
+            };
             apply_filled(ctx, d, out);
             Ok(())
         })

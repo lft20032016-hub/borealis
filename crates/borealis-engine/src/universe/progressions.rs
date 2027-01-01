@@ -68,7 +68,9 @@ impl Universe {
                         .insert("repeatable".into(), serde_json::Value::Bool(true));
                     let start = if track.cumulative { 0 } else { index };
                     let mut weapon = progressions::WeaponStage::default();
+                    let mut armor_bonus = None;
                     for earlier in &track.stages[start..=index] {
+                        if earlier.armor_bonus.is_some() { armor_bonus = earlier.armor_bonus; }
                         if let Some(overrides) = &earlier.weapon {
                             weapon.overlay(overrides);
                         }
@@ -79,6 +81,13 @@ impl Universe {
                             })
                         }));
                         el.rules.extend(earlier.rules.iter().cloned());
+                    }
+                    if let Some(bonus) = armor_bonus {
+                        if matches!(owner.el.ty.as_str(), "Armor" | "Magic Item" | "Weapon" | "Item") {
+                            el.rules.push(Rule::Stat(borealis_content::rules::StatRule {
+                                name: "ac:misc".into(), value: bonus.to_string(), ..Default::default()
+                            }));
+                        }
                     }
                     if weapon != progressions::WeaponStage::default() {
                         el.data.insert("progression_weapon".into(), serde_json::to_value(&weapon).expect("serializable weapon stage"));

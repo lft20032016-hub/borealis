@@ -84,6 +84,7 @@ pub fn ui_type(content_type: &str) -> &'static str {
         "Spell" => "spell",
         "Psionic Ability" | "psionic-ability" => "psionic-ability",
         "Custom Ability" => "custom-ability",
+        "Progression Stage" => "progression-stage",
         "Item" | "Equipment Package" => "item",
         "Weapon" => "weapon",
         "Armor" => "armor",

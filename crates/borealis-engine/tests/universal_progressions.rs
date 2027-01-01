@@ -36,7 +36,7 @@ fn engine() -> Engine {
             {"id":SWORD,"name":"Evolving sword","type":"Weapon","source":"Internal",
                 "supports":["ID_INTERNAL_WEAPON_CATEGORY_MARTIAL_MELEE"],
                 "setters":[{"name":"category","value":"Weapons"},{"name":"slot","value":"onehand"},{"name":"damage","value":"1d6","attributes":{"type":"slashing"}}],
-                "data":{"progressions":[{"id":"weapon","name":"Weapon growth","stages":[{"id":"base","name":"Base"},{"id":"evolved","name":"Evolved","weapon":{"damage":"2d8","damage_type":"fire","finesse":true}}]}]}},
+                "data":{"progressions":[{"id":"weapon","name":"Weapon growth","stages":[{"id":"base","name":"Base"},{"id":"evolved","name":"Evolved","weapon":{"damage":"2d8","damage_type":"fire","finesse":true,"enhancement":2,"two_handed":true},"armor_bonus":2}]}]}},
             {"id":RING,"name":"Evolving ring","type":"Magic Item","source":"Internal",
                 "setters":[{"name":"category","value":"Rings"},{"name":"slot","value":"ring"},{"name":"type","value":"Ring"}],
                 "data":{"progressions":[track("manual", false)]}}
@@ -174,7 +174,12 @@ fn weapon_evolution_changes_only_the_selected_inventory_instance() {
     s = commands::add_item(&e, &s, SWORD, 1).unwrap().state;
     let uid = s.inventory.items.last().unwrap().uid.clone();
     s = commands::equip(&e, &s, &uid, Some(EquipSlot::PrimaryHand)).unwrap().state;
+    s = commands::add_item(&e, &s, "ID_WOTC_PHB_WEAPON_DAGGER", 1).unwrap().state;
+    let off = s.inventory.items.last().unwrap().uid.clone();
+    s = commands::equip(&e, &s, &off, Some(EquipSlot::SecondaryHand)).unwrap().state;
     let snap = e.derive(&s);
+    let old_attack = snap.attacks.iter().find(|a| a.uid == uid).unwrap().attack;
+    let old_ac = snap.armor_class;
     assert!(snap.attacks.iter().find(|a| a.uid == uid).unwrap().damage.contains("1d6"));
     let slot = snap.slots.iter().find(|s| s.name == "Weapon growth").unwrap();
     let choice = Choice::Element(slot.options.iter().find(|o| o.name == "Evolved").unwrap().id.clone());
@@ -182,4 +187,9 @@ fn weapon_evolution_changes_only_the_selected_inventory_instance() {
     let snap = e.derive(&s);
     let damage = &snap.attacks.iter().find(|a| a.uid == uid).unwrap().damage;
     assert!(damage.contains("2d8") && damage.contains("fire"), "{damage}");
+    assert_eq!(snap.attacks.iter().find(|a| a.uid == uid).unwrap().attack, old_attack + 2);
+    assert_eq!(snap.armor_class, old_ac + 2);
+    assert_eq!(s.inventory.items.iter().find(|i| i.uid == off).unwrap().equipped, None);
+    let staged = snap.inventory.items.iter().find(|i| i.uid == uid).unwrap();
+    assert_eq!(staged.weapon_stage.two_handed, Some(true));
 }
