@@ -515,6 +515,21 @@ export interface AttackAbilityLine {
   damage: string;
 }
 
+export type CompanionRecovery = "manual" | "short_rest" | "long_rest";
+export interface CompanionResource {
+  id: string;
+  name: string;
+  maximum: number;
+  used: number;
+  recovery: CompanionRecovery;
+}
+export interface CompanionPlay {
+  damageTaken: number;
+  temporaryHp: number;
+  conditions: string[];
+  resources: CompanionResource[];
+}
+
 export interface CompanionState {
   /** `granted` for the companion a feature grants (a Companion select), `companion-<n>` for one added by hand. */
   id: string;
@@ -558,7 +573,9 @@ export interface CompanionState {
   /** Traits granted by active class, subclass, feat, or other content features. */
   grantedTraits?: CompanionFeature[];
   actions: CompanionFeature[];
+  bonusActions?: CompanionFeature[];
   reactions: CompanionFeature[];
+  play?: CompanionPlay;
   notes: string;
   /** Traits the user wrote (also at the end of `traits`). */
   customTraits: CompanionFeature[];
@@ -570,6 +587,7 @@ export interface CompanionState {
 
 /** `updateCompanion` patch. Limits: names 60 characters, at most 30 traits (text 2000), notes 4000, bonuses -99..99. */
 export interface CompanionPatch {
+  play?: CompanionPlay;
   name?: string;
   portrait?: string | null;
   notes?: string;

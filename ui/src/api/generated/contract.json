@@ -5952,6 +5952,77 @@
     }
    }
   },
+  "CompanionPlay": {
+   "k": "object",
+   "props": {
+    "conditions": {
+     "opt": false,
+     "t": {
+      "k": "array",
+      "t": {
+       "k": "prim"
+      }
+     }
+    },
+    "damageTaken": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "resources": {
+     "opt": false,
+     "t": {
+      "k": "array",
+      "t": {
+       "k": "ref",
+       "name": "CompanionResource"
+      }
+     }
+    },
+    "temporaryHp": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    }
+   }
+  },
+  "CompanionResource": {
+   "k": "object",
+   "props": {
+    "id": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "maximum": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "name": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "recovery": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    },
+    "used": {
+     "opt": false,
+     "t": {
+      "k": "prim"
+     }
+    }
+   }
+  },
   "CompanionSkill": {
    "k": "object",
    "props": {
@@ -6048,6 +6119,16 @@
      "opt": false,
      "t": {
       "k": "prim"
+     }
+    },
+    "bonusActions": {
+     "opt": true,
+     "t": {
+      "k": "array",
+      "t": {
+       "k": "ref",
+       "name": "CompanionFeature"
+      }
      }
     },
     "build": {
@@ -6175,6 +6256,13 @@
      "opt": false,
      "t": {
       "k": "prim"
+     }
+    },
+    "play": {
+     "opt": true,
+     "t": {
+      "k": "ref",
+      "name": "CompanionPlay"
      }
     },
     "portrait": {
