@@ -97,12 +97,19 @@ export function LevelPanel({ embedded = false }: { embedded?: boolean }) {
   if (!snapshot) return null;
   const lv = snapshot.level;
   const removeLevel = async () => {
-    const last = lv.classes[lv.classes.length - 1];
+    const last = lv.classes.filter(c => !c.slotId.startsWith("gestalt-")).at(-1);
     if (settings.confirmRemoveLevel) {
       const r = await confirm({ title: "Remove last level", body: `Remove the most recent level (${last?.name ?? "the empty multiclass slot"})? Its selections will be dropped.`, confirmLabel: "Remove level", danger: true });
       if (r !== "confirm") return;
     }
     await mutate((api, id) => api.levelDown({ characterId: id }));
+  };
+  const reduceGestalt = async (slotId: string, name: string | null, levels: number) => {
+    if (settings.confirmRemoveLevel) {
+      const r = await confirm({ title: levels === 0 ? "Remove gestalt class" : "Remove gestalt level", body: `Remove parallel levels from ${name ?? "the empty class"}? Primary character level and XP stay unchanged.`, confirmLabel: "Remove", danger: true });
+      if (r !== "confirm") return;
+    }
+    await mutate((api, id) => api.setClassLevels({ characterId: id, classSlotId: slotId, levels }));
   };
   const toClassTab = () => { setLevelUpOpen(false); nav("/builder/class"); };
   const gestalt = snapshot.options.custom["ID_BOREALIS_OPTION_GESTALT_LEVELING"];
@@ -141,6 +148,10 @@ export function LevelPanel({ embedded = false }: { embedded?: boolean }) {
                 title="Give this class's levels back to your main class" onClick={() => void moves.removeMulticlass(c)}>Remove</button>
             </div>
           )}
+          {c.slotId.startsWith("gestalt-") && <div className="lvl-class-actions">
+            <button type="button" className="lvl-link drop" onClick={() => void reduceGestalt(c.slotId, c.name, c.level - 1)}>Remove gestalt level</button>
+            {c.level > 1 && <button type="button" className="lvl-link drop" onClick={() => void reduceGestalt(c.slotId, c.name, 0)}>Remove gestalt class</button>}
+          </div>}
           {c.name && !snapshot.options.averageHp && (
             <div className="hp-rolls" aria-label={`Hit point rolls (d${c.hitDie})`}>
               {c.hpRolls.map((r, i) => (
