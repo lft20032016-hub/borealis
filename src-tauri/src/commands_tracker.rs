@@ -81,12 +81,14 @@ pub fn update_tracker(
     max: u32,
     reset: TrackerReset,
     counts_up: Option<bool>,
+    spell_costs: Option<BTreeMap<u32, u32>>,
 ) -> ApiResult<CharacterSnapshot> {
     let fields = TrackerFields {
         name: &name,
         max,
         reset,
         counts_up: counts_up.unwrap_or(false),
+        spell_costs: spell_costs.unwrap_or_default(),
     };
     state.update_tracker(&character_id, &tracker_id, &fields)
 }
