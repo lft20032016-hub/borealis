@@ -128,3 +128,24 @@ describe("content-defined resource casting", () => {
     expect(castChoices(spell(2), p)).toEqual([]);
   });
 });
+
+describe("instance-owned spellcasting charges", () => {
+  it("offers separate casting choices and drops only the exhausted item", () => {
+    const first = "item-resource:item-1:charges";
+    const second = "item-resource:item-2:charges";
+    const s = {...spell(2), resourcePayments: [
+      {resourceId:first,castLevel:3,cost:2},
+      {resourceId:second,castLevel:3,cost:2},
+    ]};
+    const p = {...play([]),resources:[
+      {id:first,name:"Charges (item-1)",current:4,max:4},
+      {id:second,name:"Charges (item-2)",current:4,max:4},
+    ]} as unknown as PlayState;
+    expect(castChoices(s,p,true).map(choiceLabel)).toEqual([
+      "Cast with Charges (item-1) (cost 2, level 3)",
+      "Cast with Charges (item-2) (cost 2, level 3)",
+    ]);
+    p.resources[0]!.current = 1;
+    expect(castChoices(s,p,true).map(choiceLabel)).toEqual(["Cast with Charges (item-2) (cost 2, level 3)"]);
+  });
+});

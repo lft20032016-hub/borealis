@@ -32,6 +32,20 @@ fn rested(rt: &Runtime, state: &CharacterState, rest: Rest) -> CmdResult {
     Ok(CommandOutcome::new(next))
 }
 
+/// Convert old shared charge counters to the first active item instance before mutating
+/// resources. The snapshot already shows the same migration, so spending and rests agree.
+pub(super) fn resource_runtime(state: &CharacterState, snap: &CharacterSnapshot) -> Runtime {
+    let mut rt = Runtime::from_state(state);
+    for pool in &snap.resources {
+        let Some((_, rid)) = crate::play_rules::item_resource_parts(&pool.id) else { continue };
+        if snap.resources.iter().any(|r| r.id == rid) { continue; }
+        if let Some(legacy) = rt.used.remove(rid) {
+            rt.used.insert(pool.id.clone(), rt.used_of(&pool.id).saturating_add(legacy));
+        }
+    }
+    rt
+}
+
 /// Validate a spend against the active pool, regardless of its content source.
 fn validate_spend(r: &ResourceSnapshot, n: u32) -> Result<(), CommandError> {
     if n == 0 {
@@ -61,7 +75,7 @@ pub fn spend_resource(engine: &Engine, state: &CharacterState, id: &str, n: u32)
     let snap = engine.derive_with(state, false);
     let r = resource(&snap, id)?;
     validate_spend(r, n)?;
-    let mut rt = Runtime::from_state(state);
+    let mut rt = resource_runtime(state, &snap);
     let used = rt.used_of(id) + n;
     rt.used.insert(id.to_string(), used);
     done(&rt, state)
@@ -97,7 +111,7 @@ pub fn spend_spell_resource(
     }
     let r = resource(&snap, id)?;
     validate_spend(r, cost)?;
-    let mut rt = Runtime::from_state(state);
+    let mut rt = resource_runtime(state, &snap);
     rt.used.insert(id.to_string(), rt.used_of(id) + cost);
     done(&rt, state)
 }
@@ -109,7 +123,7 @@ pub fn spend_spell_resource(
 pub fn restore_resource(engine: &Engine, state: &CharacterState, id: &str, n: u32) -> CmdResult {
     let snap = engine.derive_with(state, false);
     resource(&snap, id)?;
-    let mut rt = Runtime::from_state(state);
+    let mut rt = resource_runtime(state, &snap);
     let left = rt.used_of(id).saturating_sub(n);
     rt.used.insert(id.to_string(), left);
     done(&rt, state)
@@ -129,7 +143,7 @@ pub fn set_toggle(engine: &Engine, state: &CharacterState, id: &str, on: bool) -
     if !snap.toggles.iter().any(|t| t.id == id) {
         return Err(CommandError::UnknownElement(id.to_string()));
     }
-    let mut rt = Runtime::from_state(state);
+    let mut rt = resource_runtime(state, &snap);
     if !on {
         rt.toggles.remove(id);
         return done(&rt, state);
@@ -173,7 +187,7 @@ pub fn set_condition(engine: &Engine, state: &CharacterState, id: &str, on: bool
 /// None today; the result type matches the other commands.
 pub fn short_rest(engine: &Engine, state: &CharacterState) -> CmdResult {
     let snap = engine.derive_with(state, false);
-    let mut rt = Runtime::from_state(state);
+    let mut rt = resource_runtime(state, &snap);
     for r in &snap.resources {
         if let Some(back) = r.short_rest_regain {
             let left = rt
@@ -196,7 +210,7 @@ pub fn short_rest(engine: &Engine, state: &CharacterState) -> CmdResult {
 /// None today; the result type matches the other commands.
 pub fn long_rest(engine: &Engine, state: &CharacterState) -> CmdResult {
     let snap = engine.derive_with(state, false);
-    let mut rt = Runtime::from_state(state);
+    let mut rt = resource_runtime(state, &snap);
     for r in snap.resources.iter().filter(|r| r.long_rest_regain_all) {
         rt.used.remove(&r.id);
     }
@@ -232,7 +246,7 @@ pub fn set_exhaustion(engine: &Engine, state: &CharacterState, level: u32) -> Cm
             snap.exhaustion.max_levels
         )));
     }
-    let mut rt = Runtime::from_state(state);
+    let mut rt = resource_runtime(state, &snap);
     rt.exhaustion = level;
     done(&rt, state)
 }
