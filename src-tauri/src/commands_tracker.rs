@@ -6,6 +6,7 @@ use crate::error::ApiResult;
 use crate::state::AppState;
 use crate::tracker_api::TrackerFields;
 use borealis_engine::state::TrackerReset;
+use std::collections::BTreeMap;
 use tauri::State;
 
 type S<'a> = State<'a, AppState>;
@@ -59,12 +60,14 @@ pub fn add_tracker(
     max: u32,
     reset: TrackerReset,
     counts_up: Option<bool>,
+    spell_costs: Option<BTreeMap<u32, u32>>,
 ) -> ApiResult<CharacterSnapshot> {
     let fields = TrackerFields {
         name: &name,
         max,
         reset,
         counts_up: counts_up.unwrap_or(false),
+        spell_costs: spell_costs.unwrap_or_default(),
     };
     state.add_tracker(&character_id, &fields)
 }
