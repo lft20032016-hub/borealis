@@ -80,13 +80,14 @@ export function setConcentration(t: MockTracking | undefined, sc: SpellcastingSt
 }
 
 
-function checked(name: string, max: number, spellCosts: Record<string, number> = {}): string {
+function checked(name: string, max: number, spellCosts: Record<string, number> = {}, countsUp = false): string {
   const n = cleanTrackerName(name);
   if (!n) throw apiError("invalid_argument", "Give the tracker a name");
   if ([...n].length > MAX_TRACKER_NAME) throw apiError("invalid_argument", `A tracker name has at most ${MAX_TRACKER_NAME} characters`);
   // eslint-disable-next-line no-control-regex
   if (/[\u0000-\u001f\u007f]/.test(n)) throw apiError("invalid_argument", "A tracker name cannot hold control characters");
   if (!Number.isInteger(max) || max < 1 || max > MAX_TRACKER_MAX) throw apiError("invalid_argument", `A tracker maximum is between 1 and ${MAX_TRACKER_MAX}`);
+  if (countsUp && Object.keys(spellCosts).length) throw apiError("invalid_argument", "A counting-up tracker cannot be used for spellcasting");
   if (Object.entries(spellCosts).some(([level, cost]) => !/^[1-9]$/.test(level) || !Number.isInteger(cost) || cost < 1 || cost > MAX_TRACKER_MAX)) {
     throw apiError("invalid_argument", "Spell costs must be whole numbers from 1 to 999 for spell levels 1 through 9");
   }
@@ -111,7 +112,7 @@ function find(tr: MockTracking, id: string): PlayTracker {
 
 export function addTracker(t: MockTracking | undefined, name: string, max: number, reset: PlayTrackerReset, countsUp = false, spellCosts: Record<string, number> = {}): MockTracking {
   const tr = t ?? emptyTracking();
-  const n = checked(name, max, spellCosts);
+  const n = checked(name, max, spellCosts, countsUp);
   if (tr.trackers.length >= MAX_TRACKERS) throw apiError("invalid_argument", `A character has at most ${MAX_TRACKERS} trackers`);
   return { ...tr, trackers: [...tr.trackers, { id: nextId(tr.trackers), name: n, max, used: 0, reset, countsUp, ...(Object.keys(spellCosts).length ? { spellCosts } : {}) }] };
 }
