@@ -1,7 +1,7 @@
 # Generic character resource framework
 
 **Status:** Design proposal for implementation on `jackstable`  
-**Scope:** Generic character resources and their lifecycle; Psionics is the first migration/compatibility target.  
+**Scope:** Generic character resources, their lifecycle, and author-defined ability tabs. Existing Psionics data is a compatibility target, not a permanent dedicated feature.
 **Content policy:** The framework is rules-system agnostic. Bundled examples and rules text must remain SRD-permitted.
 
 ## 1. Problem
@@ -109,7 +109,7 @@ The resource identifier must be opaque to callers. Callers pass a resource key a
 
 ## 7. Psionics migration
 
-Psionics is the first consumer, not a special framework case.
+Existing Psionics data migrates into the generic resource and custom ability-tab framework; the final UI must not require a hardcoded Psionics tab.
 
 Migration mapping:
 - `data.psionics.resource_tracking.mode` becomes a generic resource tracking mode.
@@ -118,7 +118,7 @@ Migration mapping:
 - Scaling-die progression remains a generic scaling value; its optional pool uses the generic resource state.
 - Short Rest / Long Rest / manual recovery maps to the generic recovery policy.
 - Existing `psionics:<class-id>` identifiers remain readable through a compatibility resolver or migration mapping; saved usage must not be lost.
-- The Psionics Play panel should become a consumer of generic resource snapshots and generic spend/restore commands. Any genuinely Psionics-specific controls remain in the Psionics feature layer, not in the resource lifecycle.
+- The Psionics Play panel should become a consumer of generic resource snapshots and generic spend/restore commands. Creator-defined controls migrate to generic tab/ability definitions. No system-specific control implementation should be required.
 
 The migration must preserve current progression, current usage, rest behaviour, and save compatibility. Do not silently reset resource usage when a character levels up or when the data model changes.
 
@@ -185,3 +185,29 @@ These examples describe the intended separation, not a finalized schema or a cla
 - Legacy Psionics characters retain their spent usage through migration.
 - The Play API contains no Psionics-specific resource-prefix or spend-limit branch.
 - A second resource-using system can be added through content configuration without adding a system-specific branch to the engine or Play API.
+
+## 12. Author-defined ability tabs
+
+Content authors can define a stable tab ID, display label, unlock grant, and
+catalog selection rules. Active content determines which tabs are visible in
+the builder and Play. The builder offers eligible abilities, including
+prerequisites, progression tiers and replacement; Play shows acquired
+abilities and their controls. Multiple independent tabs can coexist.
+
+An ability can contain descriptive text, an optional existing spell reference,
+activation alternatives, augmentation, and generic dice, number trackers or
+checkboxes. Scaling dice support arbitrary configured progression, including
+d20, and optional expendable pools. Resource names, costs, recovery and die
+progression come from content, not system-specific code.
+
+Alternative spell payment and upcasting are a separate downstream PR.
+
+### First implementation slice
+
+The shared resource snapshot now carries an optional `max_per_activation`
+(integer) for normal resource rules. Existing class-owned point/dice trackers
+derive the same field from their legacy progression, without changing saved
+resource IDs. Shared spending validates the limit and available uses.
+The Homebrew Creator exposes an optional fixed limit on the pool block.
+Progression-driven generic definitions, tab catalogs, migration, and generic
+scaling dice controls remain subsequent implementation work within this PR.

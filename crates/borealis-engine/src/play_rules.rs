@@ -583,7 +583,7 @@ fn psionic_resource_snapshots(graph: &Graph<'_>) -> Vec<ResourceSnapshot> {
             .unwrap_or(0)
             .max(0) as u32;
         let mode = tracking.get("mode").and_then(Value::as_str).unwrap_or("none");
-        let (name, maximum, recovery) = match mode {
+        let (name, maximum, recovery, max_per_activation) = match mode {
             "points_with_limit" => {
                 let Some(points) = tracking.get("points") else { continue };
                 let Some(maximum) =
@@ -603,6 +603,10 @@ fn psionic_resource_snapshots(graph: &Graph<'_>) -> Vec<ResourceSnapshot> {
                         .get("recovery")
                         .and_then(Value::as_str)
                         .unwrap_or("long_rest"),
+                    // Missing/invalid legacy caps prevented spending in the Play API.
+                    psionic_progression_value(points.get("spend_limit"), class_level)
+                        .and_then(|value| u32::try_from(value).ok())
+                        .unwrap_or(0),
                 )
             }
             "scaling_dice" => {
@@ -621,6 +625,7 @@ fn psionic_resource_snapshots(graph: &Graph<'_>) -> Vec<ResourceSnapshot> {
                     dice.get("recovery")
                         .and_then(Value::as_str)
                         .unwrap_or("long_rest"),
+                    1,
                 )
             }
             _ => continue,
@@ -642,6 +647,7 @@ fn psionic_resource_snapshots(graph: &Graph<'_>) -> Vec<ResourceSnapshot> {
             name,
             max: maximum,
             current: (maximum - used).max(0),
+            max_per_activation: Some(max_per_activation),
             source: element.name.clone(),
             recharge,
             short_rest_regain: short_rest.then_some(maximum),
@@ -713,6 +719,13 @@ pub fn resource_snapshots(
                 max,
                 current: (max - i32::try_from(graph.runtime.used_of(rid)).unwrap_or(0)).max(0),
                 source: el.name.clone(),
+                max_per_activation: c
+                    .fields
+                    .get("max_per_activation")
+                    .filter(|value| !value.is_null())
+                    .map(|value| {
+                        value.as_u64().and_then(|n| u32::try_from(n).ok()).unwrap_or(0)
+                    }),
                 long_rest_regain_all: recharge.iter().any(|x| x == "long_rest")
                     || recharge.is_empty(),
                 recharge,

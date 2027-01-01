@@ -4084,6 +4084,19 @@ export const MOCK_BLOCK_CATALOG: HomebrewBlockSpec[] = [
         ]
       },
       {
+        "key": "max_per_activation",
+        "label": "Maximum per activation",
+        "tab": "rules",
+        "control": "number",
+        "required": false,
+        "min": 0.0,
+        "max": 999.0,
+        "bindings": [
+          "max_per_activation"
+        ],
+        "help": "Optional. Leave unset for no limit; zero prevents spending."
+      },
+      {
         "key": "recharge",
         "label": "Regained on",
         "tab": "rules",

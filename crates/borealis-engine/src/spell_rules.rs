@@ -314,6 +314,7 @@ pub fn free_cast_resources(graph: &Graph<'_>, casts: &[FreeCastSnapshot]) -> Vec
             id,
             name: format!("{} (free cast)", f.name),
             max,
+            max_per_activation: None,
             current: (max - used).max(0),
             source,
             recharge: if f.recharge.is_empty() {

@@ -702,6 +702,9 @@ pub struct ResourceSnapshot {
     pub max: i32,
     /// Remaining uses.
     pub current: i32,
+    /// Optional maximum cost of one activation; zero prohibits spending.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_per_activation: Option<u32>,
     /// Name of the feature that declares it.
     pub source: String,
     /// Recharge triggers (`short_rest`, `long_rest`, `initiative`, ...).

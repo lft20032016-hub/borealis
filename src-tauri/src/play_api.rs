@@ -17,91 +17,6 @@ pub(crate) fn is_mastery_slot(ty: &str, name: &str) -> bool {
     ty == "Weapon" && name.to_lowercase().contains("mastery")
 }
 
-/// Resolve the maximum cost of one activation for a class-owned Psionics resource.
-fn psionic_spend_limit(
-    hub: &crate::state::ContentHub,
-    build: &borealis_engine::state::CharacterState,
-    class_id: &str,
-) -> ApiResult<u32> {
-    let snapshot = hub.derive(build);
-    let class_level = snapshot
-        .classes
-        .iter()
-        .find(|class| {
-            class
-                .class
-                .as_ref()
-                .is_some_and(|element| element.id == class_id)
-        })
-        .map(|class| class.level)
-        .ok_or_else(|| ApiError::not_found("That class is not active on this character."))?;
-    let element = hub
-        .element(class_id)
-        .ok_or_else(|| ApiError::not_found("That class is not installed."))?;
-    let tracking = element
-        .data
-        .get("psionics")
-        .and_then(|psionics| psionics.get("resource_tracking"))
-        .ok_or_else(|| {
-            ApiError::invalid("This class has no Psionics resource tracking configured.")
-        })?;
-    match tracking.get("mode").and_then(Value::as_str) {
-        Some("points_with_limit") => {
-            let points = tracking
-                .get("points")
-                .ok_or_else(|| ApiError::invalid("The Psionics points configuration is missing."))?;
-            progression_number(points.get("spend_limit"), class_level)
-                .ok_or_else(|| {
-                    ApiError::invalid(
-                        "No Psionics activation limit is configured for this class level.",
-                    )
-                })
-        }
-        Some("scaling_dice") => {
-            let dice = tracking
-                .get("scaling_dice")
-                .ok_or_else(|| ApiError::invalid("The Scaling Dice configuration is missing."))?;
-            if dice.get("pool_enabled").and_then(Value::as_bool) == Some(true) {
-                Ok(1)
-            } else {
-                Err(ApiError::invalid(
-                    "This class does not have an expendable Scaling Dice pool.",
-                ))
-            }
-        }
-        _ => Err(ApiError::invalid(
-            "This class does not use a spendable Psionics resource.",
-        )),
-    }
-}
-
-/// Validate a spend against the maximum cost of one activation.
-fn validate_activation_limit(limit: u32, uses: u32) -> ApiResult<()> {
-    if uses == 0 {
-        return Err(ApiError::invalid("Spend at least one use."));
-    }
-    if uses > limit {
-        return Err(ApiError::invalid(format!(
-            "This activation can spend at most {limit}."
-        )));
-    }
-    Ok(())
-}
-
-/// Highest progression row at or below the current class level.
-fn progression_number(rows: Option<&Value>, class_level: u32) -> Option<u32> {
-    rows?
-        .as_array()?
-        .iter()
-        .filter_map(|row| {
-            let level = u32::try_from(row.get("level")?.as_u64()?).ok()?;
-            let value = u32::try_from(row.get("value")?.as_u64()?).ok()?;
-            (level <= class_level).then_some((level, value))
-        })
-        .max_by_key(|(level, _)| *level)
-        .map(|(_, value)| value)
-}
-
 impl AppState {
     /// Expend `uses` of a limited-use resource.
     ///
@@ -114,12 +29,6 @@ impl AppState {
         uses: u32,
     ) -> ApiResult<CharacterSnapshot> {
         self.mutate(id, |ctx, draft| {
-            if let Some(class_id) =
-                resource.strip_prefix(borealis_engine::play_rules::PSIONIC_RESOURCE_ID_PREFIX)
-            {
-                let limit = psionic_spend_limit(ctx.hub, &draft.character.build, class_id)?;
-                validate_activation_limit(limit, uses)?;
-            }
             let out = commands::spend_resource(
                 &ctx.hub.engine,
                 &draft.character.build,
@@ -479,30 +388,4 @@ impl AppState {
 
 fn convert_err(e: ConvertError) -> ApiError {
     ApiError::requirement(format!("{e}."))
-}
-
-#[cfg(test)]
-mod psionic_resource_lifecycle_tests {
-    use super::*;
-
-    #[test]
-    fn progression_uses_highest_row_at_or_below_class_level() {
-        let rows = serde_json::json!([
-            {"level": 1, "value": 2},
-            {"level": 5, "value": 5},
-            {"level": 11, "value": 9}
-        ]);
-        assert_eq!(progression_number(Some(&rows), 1), Some(2));
-        assert_eq!(progression_number(Some(&rows), 8), Some(5));
-        assert_eq!(progression_number(Some(&rows), 20), Some(9));
-        assert_eq!(progression_number(Some(&rows), 0), None);
-    }
-
-    #[test]
-    fn activation_cap_is_enforced_independently_of_remaining_pool() {
-        assert!(validate_activation_limit(3, 3).is_ok());
-        assert!(validate_activation_limit(3, 4).is_err());
-        assert!(validate_activation_limit(0, 1).is_err());
-        assert!(validate_activation_limit(3, 0).is_err());
-    }
 }
