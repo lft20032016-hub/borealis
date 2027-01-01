@@ -130,7 +130,7 @@ function TrackerDialog({ tracker, onClose }: { tracker: PlayTracker | null; onCl
         const raw = spellCosts[String(level)]?.trim() ?? "";
         if (!raw) continue;
         const value = Number(raw);
-        if (!/^\\d+$/.test(raw) || value < 1 || value > MAX_TRACKER_MAX) {
+        if (!/^\d+$/.test(raw) || value < 1 || value > MAX_TRACKER_MAX) {
           setCostError("Spell costs must be whole numbers from 1 to 999.");
           return;
         }
