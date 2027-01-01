@@ -1,0 +1,187 @@
+# Generic character resource framework
+
+**Status:** Design proposal for implementation on `jackstable`  
+**Scope:** Generic character resources and their lifecycle; Psionics is the first migration/compatibility target.  
+**Content policy:** The framework is rules-system agnostic. Bundled examples and rules text must remain SRD-permitted.
+
+## 1. Problem
+
+Borealis already has useful shared resource machinery: derived `ResourceSnapshot` values, persisted runtime usage, spend/restore commands, and Short Rest / Long Rest recovery. The Psionics work exercised those capabilities with class-level progression, point pools, scaling dice, per-activation limits, and Play-tab controls.
+
+However, the current Psionics integration still contains Psionics-specific assumptions in places where the engine should be resource-generic. In particular, the Tauri Play API recognizes a Psionics resource ID prefix and resolves a spend limit by reading `data.psionics.resource_tracking`. That means another system with the same mechanics would need another special case.
+
+The goal is to keep the useful mechanics and move ownership/configuration into a reusable resource model.
+
+## 2. Design goals
+
+1. Any supported active content element can define or grant a resource: class, subclass, class feature, feat, feat feature, species feature, or another supported element.
+2. Resource identity is stable and independent of the content system that introduced it.
+3. Resource maximums can be derived from character/class progression.
+4. Resources support spending, restoration, and configured recovery through one lifecycle.
+5. Activation rules can reference resources without embedding system-specific logic in the Play API.
+6. Play presents resources consistently and persists usage across reloads and progression changes.
+7. Existing characters and existing resource definitions remain readable during migration.
+8. The resource engine does not need to know whether a pool represents Psi Points, mana, stamina, charges, or something else.
+
+## 3. Separation of responsibilities
+
+### Resource definition
+
+Declares what is tracked:
+- stable resource key and display name;
+- owning element / owner instance;
+- tracking mode;
+- maximum or progression expression;
+- whether it is spendable, counting-up, or informational;
+- visibility and display metadata;
+- recovery policy.
+
+### Resource state
+
+Stores only character-specific runtime state:
+- resource key;
+- amount used / amount accumulated;
+- optional mode-specific state when genuinely required.
+
+The maximum should normally be derived from current character state, not duplicated as mutable character data. When progression changes, the runtime amount is clamped to the newly derived maximum without resetting unrelated usage.
+
+### Resource operations
+
+A shared service validates and applies:
+- spend amount;
+- restore amount;
+- maximum amount per activation;
+- current available amount;
+- recovery on Short Rest, Long Rest, or manual-only recovery.
+
+All entry points (Play UI, abilities, spell casting, powers, features, and future integrations) call this service. No API endpoint should infer resource type from a hard-coded ID prefix.
+
+### Activation method
+
+An ability or feature declares how it can be activated. An activation method may:
+- cost one or more resources;
+- impose a per-activation cap;
+- offer multiple payment alternatives;
+- have no resource cost;
+- combine costs when the rules require it.
+
+The ability defines the action/effect. The resource defines the pool. The activation method connects them.
+
+### Presentation
+
+The Play tab renders resource snapshots and invokes generic operations. A resource's source system may contribute a label or contextual control, but it must not need a separate resource lifecycle implementation.
+
+## 4. Initial resource modes
+
+The initial framework should preserve the two modes already explored by Psionics:
+
+| Mode | Generic behaviour |
+|---|---|
+| Points with limit | A pool with a progression-derived maximum and a progression-derived maximum spend per activation |
+| Scaling dice | A progression-derived die size; optionally an expendable pool of dice/uses |
+
+The model should be extensible, but the first implementation should not introduce speculative modes without a concrete use case. Existing custom Play trackers remain useful for manually maintained counters; they should not be conflated with automatically derived class/feature resources.
+
+## 5. Recovery model
+
+Recovery is a resource property, not a Psionics property.
+
+Initial policies:
+- `short_rest`: restore the configured amount on a Short Rest;
+- `long_rest`: restore the configured amount on a Long Rest;
+- `never` / `manual`: do not restore automatically;
+- optionally a configured fixed amount or full recovery, if supported by the existing resource model.
+
+The existing engine rest lifecycle should remain the single place that applies automatic recovery. A resource must not recover twice because it is visible in multiple panels or referenced by multiple abilities.
+
+## 6. Generic activation validation
+
+The existing Play API contains a Psionics-specific spend-limit resolver. Replace this with generic activation validation driven by the resource/activation data attached to the ability or feature.
+
+The generic operation should validate:
+1. the resource exists and is active for the character;
+2. the requested cost is positive;
+3. the current available amount is sufficient;
+4. the requested amount does not exceed the activation's configured maximum;
+5. the operation is applied atomically to persisted character state.
+
+The resource identifier must be opaque to callers. Callers pass a resource key and an activation context; they do not parse key prefixes to discover mechanics.
+
+## 7. Psionics migration
+
+Psionics is the first consumer, not a special framework case.
+
+Migration mapping:
+- `data.psionics.resource_tracking.mode` becomes a generic resource tracking mode.
+- Point maximum progression becomes generic resource maximum progression.
+- Point spend-limit progression becomes a generic activation limit.
+- Scaling-die progression remains a generic scaling value; its optional pool uses the generic resource state.
+- Short Rest / Long Rest / manual recovery maps to the generic recovery policy.
+- Existing `psionics:<class-id>` identifiers remain readable through a compatibility resolver or migration mapping; saved usage must not be lost.
+- The Psionics Play panel should become a consumer of generic resource snapshots and generic spend/restore commands. Any genuinely Psionics-specific controls remain in the Psionics feature layer, not in the resource lifecycle.
+
+The migration must preserve current progression, current usage, rest behaviour, and save compatibility. Do not silently reset resource usage when a character levels up or when the data model changes.
+
+## 8. API and schema direction
+
+The exact serialized schema should be finalized against Borealis's existing `ResourceSnapshot`, resource rules, runtime state, and homebrew creator conventions before implementation. Conceptually, a resource definition needs:
+
+```json
+{
+  "id": "focus_pool",
+  "name": "Focus",
+  "mode": "points_with_limit",
+  "maximum": [
+    { "level": 1, "value": 2 },
+    { "level": 3, "value": 6 }
+  ],
+  "recovery": {
+    "type": "short_rest"
+  }
+}
+```
+
+An activation references the resource separately:
+
+```json
+{
+  "resource_costs": [
+    {
+      "resource": "focus_pool",
+      "cost": 2,
+      "maximum_per_activation": 3
+    }
+  ]
+}
+```
+
+These examples describe the intended separation, not a finalized schema or a claim that these exact fields are already implemented.
+
+## 9. Compatibility and non-goals
+
+- Do not remove or invalidate the current Psionics data before a compatibility path exists.
+- Do not merge custom spell-tracker casting into this framework merely because it spends a tracker. Spellcasting payment options can become a later consumer once the generic resource contract is stable.
+- Do not hard-code class names, system names, or resource-name conventions.
+- Do not make the resource framework responsible for executing arbitrary free-text ability effects.
+- Do not replace the existing selection, grant, or spellcasting systems; the framework supplies resource state and operations.
+
+## 10. Suggested implementation sequence
+
+1. **Core model:** define generic resource definitions, stable identities, and derived resource snapshots.
+2. **Lifecycle:** route spend, restore, activation-limit validation, and rest recovery through generic resource services.
+3. **Persistence:** preserve existing usage keys and provide compatibility for existing Psionics characters.
+4. **Play UI:** display and operate on generic resources; remove Psionics-only spending assumptions from shared API paths.
+5. **Creator schema:** expose resource definitions and progression/recovery configuration to supported content elements.
+6. **Psionics migration:** move its current point and scaling-die configuration onto the generic contract.
+7. **Verification:** add engine, API, UI, persistence, level-up/down, multiclass, and rest lifecycle tests.
+
+## 11. Acceptance criteria
+
+- A class-defined point pool and a feat-defined point pool use the same lifecycle.
+- Resource maximums update correctly with the owning progression.
+- Spending enforces both current availability and per-activation limits.
+- Short Rest, Long Rest, and manual-only recovery behave as configured.
+- Usage survives save/load and resource progression changes.
+- Legacy Psionics characters retain their spent usage through migration.
+- The Play API contains no Psionics-specific resource-prefix or spend-limit branch.
+- A second resource-using system can be added through content configuration without adding a system-specific branch to the engine or Play API.
