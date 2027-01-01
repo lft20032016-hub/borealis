@@ -137,6 +137,7 @@ pub struct TrackerSnapshot {
     /// Shown counting up.
     pub counts_up: bool,
     /// Configured costs by spell level (empty when this is an ordinary tracker).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub spell_costs: BTreeMap<u32, u32>,
 }
 
