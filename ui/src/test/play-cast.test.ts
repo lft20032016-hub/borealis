@@ -83,7 +83,7 @@ describe("free casts", () => {
 describe("custom spell tracker casting", () => {
   it("offers every configured casting level and tracker with its own cost", () => {
     const p = {
-      ...play([[1, 2, 0]]),
+      ...play([]),
       trackers: [
         { id: "tracker-1", name: "Psi Points", max: 20, used: 3, reset: "long_rest", countsUp: false, spellCosts: { "1": 1, "3": 3, "5": 5 } },
         { id: "tracker-2", name: "Mana", max: 30, used: 2, reset: "long_rest", countsUp: false, spellCosts: { "1": 2, "5": 12 } },
