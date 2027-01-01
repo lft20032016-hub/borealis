@@ -365,14 +365,15 @@ fn custom_trackers_store_spell_level_costs_and_reject_invalid_costs() {
     let mut costs = input("Psi Points", 20, TrackerReset::LongRest);
     costs.spell_costs = BTreeMap::from([(1, 1), (3, 3), (5, 5), (9, 9)]);
     let s = commands::add_tracker(&s, &costs).expect("add casting tracker").state;
-    let shown = &view(e, &s).trackers[0];
-    assert_eq!(shown.spell_costs, costs.spell_costs);
+    let shown = view(e, &s);
+    assert_eq!(shown.trackers[0].spell_costs, costs.spell_costs);
 
     let id = s.play.trackers[0].id.clone();
     let mut edited = input("Mana", 30, TrackerReset::ShortRest);
     edited.spell_costs = BTreeMap::from([(1, 2), (5, 12)]);
     let s = commands::update_tracker(&s, &id, &edited).expect("edit costs").state;
-    assert_eq!(view(e, &s).trackers[0].spell_costs, edited.spell_costs);
+    let shown = view(e, &s);
+    assert_eq!(shown.trackers[0].spell_costs, edited.spell_costs);
 
     let mut invalid = input("Bad", 10, TrackerReset::Never);
     invalid.spell_costs = BTreeMap::from([(10, 1)]);
