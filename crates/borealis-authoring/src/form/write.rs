@@ -429,6 +429,9 @@ fn write_traced(
     if let Some(p) = parent {
         child_refs::patch_child(&mut element, form, p);
     }
+    if let Err(message) = borealis_content::progressions::read(&element) {
+        return Err(vec![FormProblem::new("fields.progressions", message)]);
+    }
     Ok((element, origins))
 }
 

@@ -204,6 +204,7 @@ pub fn issue_message(issue: &Issue, element_type: &str, names: &dyn Lookup) -> S
             "Part of this element can't be stored as it is. Undo the last change, or remove the part kept from the original."
                 .into()
         }
+        IssueCode::InvalidProgression => issue.message.clone(),
         IssueCode::InvalidMonsterData => {
             super::monster_messages::monster_message(issue.path.as_deref(), m)
         }

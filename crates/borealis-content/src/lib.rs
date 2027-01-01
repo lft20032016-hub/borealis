@@ -10,6 +10,7 @@
 //! Bundled game content is SRD 5.1 / 5.2 only (CC-BY-4.0).
 
 pub mod ability_tabs;
+pub mod progressions;
 pub mod edition_guess;
 pub mod element;
 pub mod error;

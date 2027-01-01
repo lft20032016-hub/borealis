@@ -85,7 +85,7 @@ export function FindDialog({ finder, error, kinds, form, rows, edition = null, a
   const choose = (p: Place) => {
     if (onPlace) { onPlace(p, query); return; }
     if (p.group === "action") { onGo({ to: "action", place: p }); return; }
-    if (p.group === "kind" && kinds.find((k) => k.id === p.key)?.group !== "child") { onGo({ to: "newKind", place: p }); return; }
+    if (p.group === "kind" && p.key !== "classFeature" && kinds.find((k) => k.id === p.key)?.group !== "child") { onGo({ to: "newKind", place: p }); return; }
     const inOpen = choices(p);
     if (inOpen.length === 1) { onGo({ to: "choice", place: p, choice: inOpen[0]!, query }); return; }
     setPlace(p);

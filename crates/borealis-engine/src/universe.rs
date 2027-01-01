@@ -14,6 +14,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 mod origin_markers;
+mod progressions;
 pub use origin_markers::{BACKGROUND_ASI, SPECIES_LANGUAGES};
 
 /// Class levels that get Ability Score Improvement / Feat alternatives.
@@ -910,6 +911,7 @@ impl Universe {
         uni.mark_background_increases();
         uni.mark_species_languages(profile.creation_languages());
         uni.generate_improvements(store, &classes, &eff);
+        uni.add_progression_stages();
         uni.mark_superseded();
         crate::appended_supports::share(&mut uni.elems, store, ruleset, &support_names);
         uni.index_equivalents();
@@ -1108,6 +1110,9 @@ impl Universe {
         );
         m.ruleset = class.ruleset;
         m.supports = class.supports.clone();
+        if let Some(tracks) = class.data.get("progressions") {
+            m.data.insert("progressions".into(), tracks.clone());
+        }
         m.setters = class.setters.clone();
         for s in &mc.setters {
             m.setters.push(Setter::new(s.name.clone(), s.value.clone()));
