@@ -17,6 +17,8 @@ pub enum ClassSlot {
         /// Character level of the multiclass's first level.
         starting_level: u32,
     },
+    /// A class on the parallel gestalt track.
+    Gestalt { starting_level: u32 },
 }
 
 /// Identity of a select slot: (owner element id, rule path index, ordinal).
@@ -420,6 +422,9 @@ pub struct CharacterState {
     pub options: Vec<String>,
     /// Class progression of each character level (index 0 = level 1; always `Main`).
     pub levels: Vec<ClassSlot>,
+    /// Parallel class advancement, at most one entry per character level.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub gestalt_levels: Vec<ClassSlot>,
     /// Experience points.
     #[serde(default)]
     pub experience: u32,
@@ -468,6 +473,7 @@ impl Default for CharacterState {
             ruleset: crate::profile::default_ruleset(),
             options: Vec::new(),
             levels: vec![ClassSlot::Main],
+            gestalt_levels: Vec::new(),
             experience: 0,
             abilities: AbilityInputs::default(),
             selections: Vec::new(),
@@ -501,10 +507,20 @@ impl CharacterState {
         u32::try_from(self.levels.len()).unwrap_or(u32::MAX)
     }
 
+    /// Character level ceiling under the selected leveling option.
+    #[must_use]
+    pub fn level_limit(&self) -> u32 {
+        if self.has_option(crate::ids::OPT_EXTENDED_LEVELING) {
+            crate::ids::EXTENDED_CHARACTER_LEVEL_LIMIT
+        } else {
+            crate::ids::STANDARD_CLASS_LEVEL_LIMIT
+        }
+    }
+
     /// Levels owned by a class progression.
     #[must_use]
     pub fn class_level(&self, slot: &ClassSlot) -> u32 {
-        u32::try_from(self.levels.iter().filter(|l| *l == slot).count()).unwrap_or(u32::MAX)
+        u32::try_from(self.levels.iter().chain(&self.gestalt_levels).filter(|l| *l == slot).count()).unwrap_or(u32::MAX)
     }
 
     /// The stored choice for a slot.

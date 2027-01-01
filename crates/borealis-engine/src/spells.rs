@@ -4,7 +4,7 @@
 use crate::custom_rules::X_SPELL_MODE;
 use crate::diag::{code, DiagSink, Diagnostic, Severity};
 use crate::eval::{supports_match, NoDynamics};
-use crate::graph::{Graph, NodeId, Origin};
+use crate::graph::{Graph, Mgr, NodeId, Origin};
 use crate::ids;
 use crate::profile::{CasterRounding, RulesetProfile, SpellPreparation};
 use crate::snapshot::{
@@ -80,9 +80,16 @@ pub fn multiclass_slots(
     graph: &Graph<'_>,
     uni: &Universe,
     hooks: &dyn RulesetProfile,
+    spellcasting: &[SpellcastingSnapshot],
     diags: &mut DiagSink,
 ) -> Option<MulticlassSlots> {
-    let sources = slot_sources(graph);
+    // A new class begun after character level 20 keeps its own normal spell
+    // progression, rather than replacing or inflating the original pooled table.
+    let late = |mgr| matches!(mgr, Mgr::Gestalt(_)) || matches!(mgr, Mgr::Multi(n) if n > ids::STANDARD_CLASS_LEVEL_LIMIT);
+    let sources: Vec<_> = slot_sources(graph)
+        .into_iter()
+        .filter(|(n, _)| !late(graph.nodes[*n].mgr))
+        .collect();
     if sources.len() < 2 {
         return None;
     }
@@ -112,9 +119,32 @@ pub fn multiclass_slots(
             _ => None,
         })
         .collect();
+    let mut slots = pooled_slots(caster_level.min(20), &stats);
+    // Existing multiclass progressions can also reach a combined caster level
+    // above 20. Add ordinary slot-table blocks instead of inventing epic slots.
+    let mut remaining = caster_level.saturating_sub(20);
+    while remaining > 0 {
+        for (sum, extra) in slots
+            .iter_mut()
+            .zip(pooled_slots(remaining.min(20), &stats))
+        {
+            *sum += extra;
+        }
+        remaining = remaining.saturating_sub(20);
+    }
+    let infos = graph.spell_infos();
+    for caster in spellcasting {
+        if infos.iter().any(|info| {
+            info.name.eq_ignore_ascii_case(&caster.name) && late(graph.nodes[info.node].mgr)
+        }) {
+            for (sum, extra) in slots.iter_mut().zip(caster.slots) {
+                *sum += extra;
+            }
+        }
+    }
     Some(MulticlassSlots {
         caster_level,
-        slots: pooled_slots(caster_level, &stats),
+        slots,
     })
 }
 

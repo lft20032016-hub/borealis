@@ -42,6 +42,7 @@ pub fn encode_class_slot(slot: &ClassSlot) -> String {
     match slot {
         ClassSlot::Main => "main".to_string(),
         ClassSlot::Multi { starting_level } => format!("multi-{starting_level}"),
+        ClassSlot::Gestalt { starting_level } => format!("gestalt-{starting_level}"),
     }
 }
 
@@ -53,6 +54,7 @@ pub fn decode_class_slot(id: &str) -> ApiResult<ClassSlot> {
     if id == "main" {
         return Ok(ClassSlot::Main);
     }
+    if let Some(n) = id.strip_prefix("gestalt-").and_then(|n| n.parse().ok()) { return Ok(ClassSlot::Gestalt { starting_level: n }); }
     id.strip_prefix("multi-")
         .and_then(|n| n.parse().ok())
         .map(|starting_level| ClassSlot::Multi { starting_level })

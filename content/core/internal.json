@@ -337,6 +337,24 @@
    "type": "Support",
    "source": "Internal",
    "description": "Gaming Set (internal marker)."
-  }
+  },
+  {
+   "id": "ID_BOREALIS_OPTION_EXTENDED_LEVELING",
+   "name": "Extended Leveling",
+   "type": "Option",
+   "source": "Internal",
+   "setters": [
+    {
+     "name": "default",
+     "value": "false"
+    },
+    {
+     "name": "short",
+     "value": "Allow character levels up to 50 by advancing different classes, and raise the ability score maximum to 30. Proficiency progression stops at 20."
+    }
+   ]
+  },
+  {"id": "ID_BOREALIS_OPTION_GESTALT_LEVELING", "name": "Gestalt Leveling", "type": "Option", "source": "Internal", "setters": [{"name": "default", "value": "false"}, {"name": "short", "value": "Add a parallel class progression, with one parallel class level per character level."}]},
+  {"id": "ID_BOREALIS_OPTION_CROSS_EDITION_MULTICLASS", "name": "Cross-edition Multiclassing", "type": "Option", "source": "Internal", "setters": [{"name": "default", "value": "false"}, {"name": "short", "value": "Allow multiclass choices from the other installed ruleset."}]}
  ]
 }

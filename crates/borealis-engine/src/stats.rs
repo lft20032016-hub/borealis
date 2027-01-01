@@ -48,6 +48,8 @@ pub struct StatInputs<'u> {
     pub base_scores: [i32; 6],
     /// Apply the `<ability>:max` cap.
     pub use_ability_max: bool,
+    /// Optional ordinary ability ceiling for extended leveling.
+    pub extended_ability_max: Option<i32>,
     /// Extra merges `(target, source)` (per-class spellcasting DC / attack).
     pub merges: Vec<(String, String)>,
     /// Record per-group provenance steps (opt-in).
@@ -548,7 +550,10 @@ impl<'a, 'u> Eval<'a, 'u> {
                     .done
                     .get(&max_name)
                     .is_some_and(|g| !g.contribs.is_empty());
-                let max = if has_max { max_sum } else { 20 };
+                let max =
+                    self.inp
+                        .extended_ability_max
+                        .unwrap_or(if has_max { max_sum } else { 20 });
                 let total = self.inp.base_scores[i] + add;
                 let (v, adjust) = if ov > total {
                     (
@@ -838,6 +843,7 @@ mod tests {
             builtin: builtin_groups(),
             base_scores: base,
             use_ability_max: true,
+            extended_ability_max: None,
             merges: vec![],
             trace: false,
             skipped: vec![],

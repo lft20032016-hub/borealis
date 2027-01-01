@@ -99,7 +99,7 @@ export function MulticlassExpander({ snapshot, onAdded, onSplit }: MulticlassExp
                     title={met || overridden ? `Make some of your levels ${r.name} levels. Your level stays the same.` : "You do not meet the prerequisite."}
                     onClick={() => onSplit({ name: r.name, multiId: r.multiId })}>Move levels</Button>
                 )}
-                <Button disabled={!lv.canMulticlass || !(met || overridden)} aria-label={`New multiclass ${r.name}`} title={met || overridden ? undefined : "You do not meet the prerequisite."}
+                <Button disabled={!lv.canLevelUp || !lv.canMulticlass || !(met || overridden)} aria-label={`New multiclass ${r.name}`} title={met || overridden ? undefined : "You do not meet the prerequisite."}
                   onClick={() => void add()}>New multiclass</Button>
               </div>
             </div>

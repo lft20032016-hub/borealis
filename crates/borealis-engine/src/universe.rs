@@ -906,6 +906,8 @@ impl Universe {
                 }
             }
         }
+        uni.add_extended_levels();
+        uni.add_gestalt_levels();
         uni.add_origin_increases(profile, adapter);
         uni.mark_background_increases();
         uni.mark_species_languages(profile.creation_languages());
@@ -919,6 +921,75 @@ impl Universe {
         uni.exhaustion = crate::play_rules::ExhaustionRules::load(&uni);
         uni.skills = uni.collect_skills();
         uni
+    }
+
+    /// Generate neutral level markers beyond the standard progression without repeating
+    /// proficiency bonuses, creation choices, or other character-level rewards.
+    fn add_extended_levels(&mut self) {
+        let Some(template) = self.get(&ids::level_id(20)).map(|e| e.el.as_ref().clone()) else {
+            return;
+        };
+        for n in 21..=ids::EXTENDED_CHARACTER_LEVEL_LIMIT {
+            let marker_id = format!("{}{n}", ids::MULTICLASS_LEVEL_PREFIX);
+            let mut level = template.clone();
+            level.id = ids::level_id(n);
+            level.name = n.to_string();
+            level.description = format!("Character level {n} (extended leveling).");
+            level.setters = vec![borealis_content::setter::Setter::new(
+                "Level",
+                n.to_string(),
+            )];
+            level
+                .rules
+                .retain(|r| matches!(r, Rule::Select(s) if s.ty == "Multiclass"));
+            for r in &mut level.rules {
+                if let Rule::Select(s) = r {
+                    s.name = format!("Multiclass (Level {n})");
+                    s.level = Some(n);
+                    s.requirements = Some(format!(
+                        "{}&&{}&&{}",
+                        ids::MULTICLASS_PREREQ,
+                        marker_id,
+                        ids::OPT_EXTENDED_LEVELING
+                    ));
+                }
+            }
+            if self.get(&level.id).is_none() {
+                self.push(UElem::build(
+                    level,
+                    0,
+                    true,
+                    EditionStatus::Native,
+                    Vec::new(),
+                ));
+            }
+            if self.get(&marker_id).is_none() {
+                self.push(UElem::build(
+                    Element {
+                        id: marker_id,
+                        name: format!("Multiclassing (Level {n})"),
+                        ty: "Grants".into(),
+                        source: "Internal".into(),
+                        ..Element::default()
+                    },
+                    0,
+                    true,
+                    EditionStatus::Native,
+                    Vec::new(),
+                ));
+            }
+        }
+    }
+
+    fn add_gestalt_levels(&mut self) {
+        use borealis_content::{rules::SelectRule, setter::Setter};
+        for n in 1..=ids::EXTENDED_CHARACTER_LEVEL_LIMIT {
+            let id = format!("{}{n}", ids::GESTALT_LEVEL_PREFIX);
+            let mut e = Element::new(&id, format!("Gestalt level {n}"), "Level", "Internal");
+            e.setters.push(Setter::new("Level", n.to_string()));
+            e.rules.push(Rule::Select(SelectRule { ty: "Multiclass".into(), name: format!("Gestalt (Level {n})"), ..SelectRule::default() }));
+            self.push(UElem::build(e, 0, true, EditionStatus::Native, Vec::new()));
+        }
     }
 
     /// The usable `Skill` elements as skills: this edition's (and edition-neutral) ones first, then the accepted

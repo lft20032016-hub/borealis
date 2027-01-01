@@ -22,7 +22,6 @@ use borealis_engine::state::AbilityMethod;
 use borealis_engine::ClassSlot;
 use std::collections::BTreeMap;
 
-const MAX_LEVEL: u32 = 20;
 const FEATURE_TYPES: [&str; 5] = [
     "Class Feature",
     "Archetype Feature",
@@ -174,7 +173,7 @@ fn level_state(input: &MapInput<'_>, snap: &Engine) -> LevelState {
         next_level_xp: snap.next_level_xp,
         current_level_xp: engine.xp_threshold(ruleset, snap.level),
         level_up_available: snap.level_up_available,
-        can_level_up: snap.level < MAX_LEVEL,
+        can_level_up: snap.level < input.character.build.level_limit(),
         can_level_down: snap.level > 1,
         can_multiclass,
         multiclass_blocked_reason: (!can_multiclass).then(|| multiclass_reason(input, snap)),

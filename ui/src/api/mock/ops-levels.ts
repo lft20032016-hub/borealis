@@ -1,12 +1,22 @@
 import { ELEMENTS, getClass } from "./content";
 import { apiError } from "./errors";
 import { classIdOf } from "./slots";
-import { type MockCharacter, XP_THRESHOLDS, levelOf, totalLevel } from "./state";
+import { type MockCharacter, XP_THRESHOLDS, levelOf, totalLevel, levelLimit } from "./state";
 
 export function levelUp(c: MockCharacter, classSlotId: string): MockCharacter {
-  if (totalLevel(c) >= 20) throw apiError("requirement_failed", "Maximum level reached.");
+  if (classSlotId.startsWith("gestalt-")) {
+    if (!c.options.custom["ID_BOREALIS_OPTION_GESTALT_LEVELING"] || c.levelOrder.filter(s => s.startsWith("gestalt-")).length >= totalLevel(c)) throw apiError("requirement_failed", "Gestalt levels cannot exceed character level.");
+    if (classSlotId === "gestalt-new") {
+      const slotId = `gestalt-${c.levelOrder.filter(s => s.startsWith("gestalt-")).length + 1}`;
+      return { ...c, classes: [...c.classes, { slotId, hpRolls: [0] }], levelOrder: [...c.levelOrder, slotId] };
+    }
+    if (levelOf(c, classSlotId) >= 20) throw apiError("requirement_failed", "Each class has a maximum of 20 levels.");
+    return { ...c, classes: c.classes.map(s => s.slotId === classSlotId ? { ...s, hpRolls: [...s.hpRolls, 0] } : s), levelOrder: [...c.levelOrder, classSlotId] };
+  }
+  if (totalLevel(c) >= levelLimit(c)) throw apiError("requirement_failed", "Maximum level reached.");
   const idx = c.classes.findIndex((x) => x.slotId === classSlotId);
   if (idx < 0) throw apiError("not_found", "Unknown class slot.");
+  if (levelOf(c, classSlotId) >= 20) throw apiError("requirement_failed", "Each class has a maximum of 20 levels.");
   if (idx > 0 && !classIdOf(c, classSlotId)) throw apiError("requirement_failed", "Choose a class for this slot first.");
   const classes = c.classes.map((x) => (x.slotId === classSlotId ? { ...x, hpRolls: [...x.hpRolls, 0] } : x));
   return { ...c, classes, levelOrder: [...c.levelOrder, classSlotId] };
@@ -21,14 +31,14 @@ export function levelDown(c: MockCharacter): MockCharacter {
   if (!stillHas && slotId !== c.classes[0]!.slotId) classes = classes.filter((x) => x.slotId !== slotId);
   const choices = Object.fromEntries(Object.entries(c.choices).filter(([k]) => stillHas || !k.startsWith(`${slotId}:`)));
   // XP is set to the new level's threshold.
-  return { ...c, classes, levelOrder, choices, xp: XP_THRESHOLDS[levelOrder.length - 1] ?? 0 };
+  return { ...c, classes, levelOrder, choices, xp: XP_THRESHOLDS[Math.min(levelOrder.length, 20) - 1] ?? 0 };
 }
 
 export function addMulticlass(c: MockCharacter): MockCharacter {
   if (!c.options.multiclassing) throw apiError("requirement_failed", "Multiclassing is disabled in the character options.");
-  if (totalLevel(c) >= 20) throw apiError("requirement_failed", "Maximum level reached.");
+  if (totalLevel(c) >= levelLimit(c)) throw apiError("requirement_failed", "Maximum level reached.");
   if (!classIdOf(c, c.classes[0]!.slotId)) throw apiError("requirement_failed", "Choose a main class first.");
-  const next = Math.max(...c.classes.map((x) => Number(x.slotId.slice(1)))) + 1;
+  const next = Math.max(...c.classes.filter(x => !x.slotId.startsWith("gestalt-")).map((x) => Number(x.slotId.slice(1)))) + 1;
   const slotId = `c${next}`;
   return { ...c, classes: [...c.classes, { slotId, hpRolls: [0] }], levelOrder: [...c.levelOrder, slotId] };
 }
@@ -63,7 +73,7 @@ export function splitMulticlass(c: MockCharacter, levels: number, elementId?: st
   const taken = new Set(c.classes.map((x) => classIdOf(c, x.slotId)));
   const pick = elementId ? ELEMENTS.find((e) => e.id === elementId && e.type === "multiclass") : undefined;
   if (elementId && (!pick || taken.has(pick.id.slice(6)))) throw apiError("requirement_failed", "That option is not available for this slot.");
-  const slotId = `c${Math.max(...c.classes.map((x) => Number(x.slotId.slice(1)))) + 1}`;
+  const slotId = `c${Math.max(...c.classes.filter(x => !x.slotId.startsWith("gestalt-")).map((x) => Number(x.slotId.slice(1)))) + 1}`;
   const moved = moveLevels({ ...c, classes: [...c.classes, { slotId, hpRolls: [] }] }, c.classes[0]!.slotId, slotId, levels);
   return elementId ? { ...moved, choices: { ...moved.choices, [`${slotId}:multiclass`]: elementId } } : moved;
 }
@@ -75,6 +85,7 @@ export function setClassLevels(c: MockCharacter, classSlotId: string, levels: nu
   if (idx < 0) throw apiError("requirement_failed", "No such multiclass.");
   const main = c.classes[0]!.slotId;
   const cur = levelOf(c, classSlotId);
+  if (levels > 20 || (levels < cur && levelOf(c, main) + cur - levels > 20)) throw apiError("requirement_failed", "Each class has a maximum of 20 levels.");
   if (levels === cur) return c;
   if (levels > cur) {
     checkMainKeeps(c, levels - cur);

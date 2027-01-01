@@ -60,6 +60,13 @@ fn class_managers(graph: &Graph<'_>, state: &CharacterState) -> Vec<ClassMgr> {
             }
         }
     }
+    for l in &state.gestalt_levels {
+        if let ClassSlot::Gestalt { starting_level } = l {
+            if !out.iter().any(|c| c.slot == *l) {
+                out.push(ClassMgr { slot: l.clone(), mgr: Mgr::Gestalt(*starting_level), node: None, level: state.class_level(l) });
+            }
+        }
+    }
     for c in &mut out {
         let ty = if c.mgr == Mgr::MainClass {
             "Class"
@@ -177,6 +184,8 @@ fn build_inputs<'u>(
         builtin,
         base_scores: state.abilities.base,
         use_ability_max: use_max,
+        extended_ability_max: (state.has_option(ids::OPT_EXTENDED_LEVELING) || state.has_option(ids::OPT_GESTALT_LEVELING))
+            .then_some(ids::EXTENDED_ABILITY_MAX),
         merges,
     }
 }
@@ -331,7 +340,9 @@ impl<'u> Evaluation<'u> {
                     additional: self.stats.sum(a) + self.stats.sum(&format!("{a}:boon")),
                     override_score: self.stats.sum(&format!("{a}:score:set")),
                     maximum: {
-                        let ordinary = if use_max_has(a) {
+                        let ordinary = if state.has_option(ids::OPT_EXTENDED_LEVELING) || state.has_option(ids::OPT_GESTALT_LEVELING) {
+                            ids::EXTENDED_ABILITY_MAX
+                        } else if use_max_has(a) {
                             self.stats.sum(&format!("{a}:max"))
                         } else {
                             20
@@ -661,7 +672,7 @@ impl<'u> Evaluation<'u> {
             ));
         }
         let multiclass_slots =
-            spells::multiclass_slots(&self.graph, self.uni, self.hooks, &mut diags);
+            spells::multiclass_slots(&self.graph, self.uni, self.hooks, &spellcasting, &mut diags);
         let free_casts = crate::spell_rules::free_casts(&self.graph, prof, &mods);
         let save_dcs = crate::spell_rules::save_dcs(&self.graph, &mods, prof, &spellcasting);
         let inventory = gear::inventory_snapshot(
@@ -706,7 +717,8 @@ impl<'u> Evaluation<'u> {
             &free_casts,
         ));
         let resource_costs = crate::play_rules::resource_costs(&self.graph);
-        let spell_resource_casts = crate::play_rules::spell_resource_casts(&self.graph, &spellcasting, &resources);
+        let spell_resource_casts =
+            crate::play_rules::spell_resource_casts(&self.graph, &spellcasting, &resources);
         let toggles = crate::play_rules::toggle_snapshots(&self.graph, &self.stats);
         let exhaustion = crate::play_rules::exhaustion_snapshot(&self.graph, &self.stats);
         let defenses = crate::combat::defenses(&self.graph, &toggles);

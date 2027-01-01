@@ -105,6 +105,9 @@ export function LevelPanel({ embedded = false }: { embedded?: boolean }) {
     await mutate((api, id) => api.levelDown({ characterId: id }));
   };
   const toClassTab = () => { setLevelUpOpen(false); nav("/builder/class"); };
+  const gestalt = snapshot.options.custom["ID_BOREALIS_OPTION_GESTALT_LEVELING"];
+  const gestaltLevel = lv.classes.filter(c => c.slotId.startsWith("gestalt-")).reduce((n, c) => n + c.level, 0);
+  const canGestalt = gestalt && gestaltLevel < lv.total && !lv.classes.some(c => c.slotId.startsWith("gestalt-") && !c.name);
   const mainLevel = lv.classes.find((c) => c.isMain)?.level ?? 0;
   const span = lv.nextLevelXp !== null ? lv.nextLevelXp - lv.currentLevelXp : 1;
   return (
@@ -113,7 +116,7 @@ export function LevelPanel({ embedded = false }: { embedded?: boolean }) {
       <div className="lvl-xpbar">
         <span>{lv.currentLevelXp} XP</span>
         <MetroProgressBar label="Progress to next level" value={lv.nextLevelXp !== null ? lv.xp - lv.currentLevelXp : 1} max={span} />
-        <span>{lv.nextLevelXp !== null ? `${lv.nextLevelXp} XP` : "MAX"}</span>
+        <span>{lv.nextLevelXp !== null ? `${lv.nextLevelXp} XP` : lv.canLevelUp ? "Milestone" : "MAX"}</span>
       </div>
       <p className="lvl-status">
         <span>Your character is level {lv.total}</span>
@@ -125,12 +128,12 @@ export function LevelPanel({ embedded = false }: { embedded?: boolean }) {
       {lv.classes.map((c) => (
         <section key={c.slotId} className="lvl-class" aria-label={c.name ? `${c.name} ${c.level}` : `Empty ${c.level}`}>
           <header>
-            <h3>{c.name ? `${c.name} (${c.level})` : `${phone ? "Empty" : "EMPTY"} (${c.level})`}{c.prerequisitesUnmet && <> <PrereqUnmetMark /></>}</h3>
-            <button type="button" className="lvl-link up" aria-label={`Level up ${c.name ?? "class"}`} disabled={!lv.canLevelUp || (!c.name && !c.isMain)}
+            <h3>{c.name ? `${c.name} (${c.level})${c.slotId.startsWith("gestalt-") ? " · Gestalt" : ""}` : `${phone ? "Empty" : "EMPTY"} (${c.level})`}{c.prerequisitesUnmet && <> <PrereqUnmetMark /></>}</h3>
+            <button type="button" className="lvl-link up" aria-label={`Level up ${c.name ?? "class"}`} disabled={(c.slotId.startsWith("gestalt-") ? !canGestalt : !lv.canLevelUp) || c.level >= 20 || (!c.name && !c.isMain)}
               onClick={() => { haptic("levelUp"); void mutate((api, id) => api.levelUp({ characterId: id, classSlotId: c.slotId })); }}>Level up <BarArrow dir="up" /></button>
           </header>
           <p className="lvl-sub">{c.name ? ((c.classId && blurbs[c.classId]) || `d${c.hitDie} hit die${c.subclass ? ` - ${c.subclass.name}` : ""}`) : "Select a multiclass from the Multiclass (Level N) selection picker."}</p>
-          {!c.isMain && (
+          {!c.isMain && !c.slotId.startsWith("gestalt-") && (
             <div className="lvl-class-actions">
               <button type="button" className="lvl-link move" aria-label={`Move levels to or from ${c.name ?? "the empty multiclass"}`} disabled={mainLevel + c.level < 3}
                 title="Move levels between this class and your main class. Your level stays the same." onClick={() => moves.moveLevels(c)}>Move levels</button>
@@ -153,6 +156,7 @@ export function LevelPanel({ embedded = false }: { embedded?: boolean }) {
           )}
         </section>
       ))}
+      {gestalt && <section className="lvl-class"><h3>Gestalt progression: {gestaltLevel} / {lv.total}</h3><button type="button" className="lvl-link up" disabled={!canGestalt} onClick={() => { void mutate((api, id) => api.levelUp({ characterId: id, classSlotId: "gestalt-new" })).then(next => { if (next) toClassTab(); }); }}>Add gestalt class</button></section>}
       <MulticlassExpander snapshot={snapshot} onAdded={toClassTab} onSplit={(row) => moves.splitInto(row, toClassTab)} />
       {moves.dialog}
     </div>

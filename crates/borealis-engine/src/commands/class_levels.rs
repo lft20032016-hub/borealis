@@ -40,6 +40,11 @@ pub fn split_new_multiclass(
             "multiclassing is not available for this character".into(),
         ));
     }
+    if levels > ids::STANDARD_CLASS_LEVEL_LIMIT {
+        return Err(CommandError::Level(
+            "each class has a maximum of 20 levels".into(),
+        ));
+    }
     if levels == 0 {
         return Err(CommandError::Level(
             "a new multiclass needs at least one level".into(),
@@ -77,6 +82,15 @@ pub fn set_multiclass_levels(
     let current = state.class_level(&slot);
     if current == 0 {
         return Err(CommandError::Level("no such multiclass".into()));
+    }
+    if levels > ids::STANDARD_CLASS_LEVEL_LIMIT
+        || (levels < current
+            && state.class_level(&ClassSlot::Main) + current - levels
+                > ids::STANDARD_CLASS_LEVEL_LIMIT)
+    {
+        return Err(CommandError::Level(
+            "each class has a maximum of 20 levels".into(),
+        ));
     }
     let moved = match levels.cmp(&current) {
         std::cmp::Ordering::Equal => return Ok(CommandOutcome::new(state.clone())),
@@ -135,6 +149,7 @@ fn move_levels(
             .get(starting_level)
             .map(|s| ClassSlot::Multi { starting_level: *s }),
         ClassSlot::Main => Some(ClassSlot::Main),
+        ClassSlot::Gestalt { .. } => Some(slot.clone()),
     };
     let remaining = levels.iter().filter(|l| *l == from).count();
     let hp_rolls = state
@@ -225,7 +240,7 @@ impl MulticlassKeys {
             .iter()
             .filter_map(|l| match l {
                 ClassSlot::Multi { starting_level } => Some(*starting_level),
-                ClassSlot::Main => None,
+                ClassSlot::Main | ClassSlot::Gestalt { .. } => None,
             })
             .collect::<BTreeSet<_>>()
             .into_iter()

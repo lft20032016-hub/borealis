@@ -1,9 +1,9 @@
 import type { AbilityState, CharacterStats, ClassLevelInfo, LevelState, SkillEntry } from "../types";
 import { SKILLS, getBackground, getClass, getElement, getItem, getRace, titleCase } from "./content";
 import { classIdOf } from "./slots";
-import { type MockCharacter, XP_THRESHOLDS, levelOf, totalLevel } from "./state";
+import { type MockCharacter, XP_THRESHOLDS, levelOf, totalLevel, levelLimit } from "./state";
 
-export const profBonus = (level: number): number => 2 + Math.floor((Math.max(1, level) - 1) / 4);
+export const profBonus = (level: number): number => 2 + Math.floor((Math.min(20, Math.max(1, level)) - 1) / 4);
 
 const isRolled = (v: number | undefined, die: number): v is number => v !== undefined && v >= 1 && v <= die;
 
@@ -46,13 +46,13 @@ export function deriveLevel(c: MockCharacter): LevelState {
   const next = total >= 20 ? null : XP_THRESHOLDS[total]!;
   const hasMainClass = !!classIdOf(c, c.classes[0]!.slotId);
   const emptyMulti = c.classes.some((cs, i) => i > 0 && !classIdOf(c, cs.slotId));
-  const canMulticlass = c.options.multiclassing && total < 20 && hasMainClass && !emptyMulti;
+  const canMulticlass = c.options.multiclassing && total < levelLimit(c) && hasMainClass && !emptyMulti;
   const reason = !c.options.multiclassing ? "Multiclassing is disabled in the character options."
-    : total >= 20 ? "Maximum level reached." : !hasMainClass ? "Choose a main class first."
+    : total >= levelLimit(c) ? "Maximum level reached." : !hasMainClass ? "Choose a main class first."
     : emptyMulti ? "Choose a class for your empty multiclass slot first." : null;
   return {
-    total, xp: c.xp, nextLevelXp: next, currentLevelXp: XP_THRESHOLDS[total - 1] ?? 0,
-    levelUpAvailable: next !== null && c.xp >= next, canLevelUp: total < 20, canLevelDown: total > 1,
+    total, xp: c.xp, nextLevelXp: next, currentLevelXp: XP_THRESHOLDS[Math.min(total, 20) - 1] ?? 0,
+    levelUpAvailable: next !== null && c.xp >= next, canLevelUp: total < levelLimit(c), canLevelDown: total > 1,
     canMulticlass, multiclassBlockedReason: reason, classes: deriveClasses(c),
   };
 }

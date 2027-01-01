@@ -29,6 +29,7 @@ pub enum Mgr {
     MainClass,
     /// Levels of the multiclass started at this character level.
     Multi(u32),
+    Gestalt(u32),
 }
 
 /// How a node entered the graph.
@@ -220,6 +221,7 @@ pub struct Graph<'u> {
     pub(crate) ruleset_hooks: &'static dyn crate::profile::RulesetProfile,
     /// Foreign-edition content may be offered for new picks (resolved from state and profile).
     pub(crate) allow_cross_edition: bool,
+    cross_edition_multiclass: bool,
     /// Play-time state (toggles, exhaustion).
     pub(crate) runtime: crate::runtime::Runtime,
     /// Inventory uids whose grants bypass the granted elements' own requirements (U12, and B3
@@ -270,6 +272,11 @@ impl<'u> Graph<'u> {
                 mgr_levels.insert(Mgr::Multi(*starting_level), state.class_level(l));
             }
         }
+        for l in &state.gestalt_levels {
+            if let ClassSlot::Gestalt { starting_level } = l {
+                mgr_levels.insert(Mgr::Gestalt(*starting_level), state.class_level(l));
+            }
+        }
         let selections = state
             .selections
             .iter()
@@ -304,6 +311,7 @@ impl<'u> Graph<'u> {
             option_cache: RefCell::new(HashMap::new()),
             diags: DiagSink::default(),
             ruleset_hooks: crate::profile::profile_for(state.ruleset),
+            cross_edition_multiclass: state.has_option(ids::OPT_CROSS_EDITION_MULTICLASS),
             allow_cross_edition: state.allow_cross_edition.unwrap_or_else(|| {
                 crate::profile::profile_for(state.ruleset).default_allow_cross_edition()
             }),
@@ -374,6 +382,14 @@ impl<'u> Graph<'u> {
             if is_start {
                 if let Some(m) = uni.get(&format!("{}{n}", ids::MULTICLASS_LEVEL_PREFIX)) {
                     g.add_child(node, m, Origin::Manual, Mgr::Main);
+                }
+            }
+        }
+        if state.has_option(ids::OPT_GESTALT_LEVELING) {
+            for (i, slot) in state.gestalt_levels.iter().enumerate() {
+                let n = i as u32 + 1;
+                if matches!(slot, ClassSlot::Gestalt { starting_level } if *starting_level == n) {
+                    if let Some(e) = uni.get(&format!("{}{n}", ids::GESTALT_LEVEL_PREFIX)) { g.add_root(e, None); }
                 }
             }
         }
@@ -626,6 +642,7 @@ impl<'u> Graph<'u> {
         let p = &self.nodes[parent];
         match target.el.ty.as_str() {
             "Class" => Mgr::MainClass,
+            "Multiclass" if p.e.el.id.starts_with(ids::GESTALT_LEVEL_PREFIX) => Mgr::Gestalt(p.e.level_number().unwrap_or(1)),
             "Multiclass" => Mgr::Multi(p.e.level_number().unwrap_or(1)),
             "Class Feature" | "Archetype" | "Archetype Feature" if p.mgr != Mgr::Main => p.mgr,
             _ => Mgr::Main,
@@ -1363,7 +1380,18 @@ impl<'u> Graph<'u> {
             return false;
         };
         let alternative = crate::custom_rules::alternatives_of(s).contains(&cand.el.id.as_str());
-        let inherited = self.inherits_owner_acceptance(owner, cand);
+        let mixed = self.cross_edition_multiclass && cand.edition.is_foreign() && (
+            s.ty == "Multiclass" || {
+                let mut at = Some(owner);
+                let mut found = false;
+                while let Some(i) = at {
+                    let node = &self.nodes[i];
+                    if node.e.el.ty == "Multiclass" && node.e.edition.is_foreign() { found = true; break; }
+                    at = node.parent;
+                }
+                found
+            });
+        let inherited = self.inherits_owner_acceptance(owner, cand) || mixed;
         let type_ok = alternative
             || crate::universe::type_fits(&s.ty, &cand.el.ty)
             || cand.el.legacy_alias.as_deref() == Some(s.ty.as_str())
@@ -1436,6 +1464,8 @@ impl<'u> Graph<'u> {
             // character of its own edition uses: the relaxed check counts it
             let offered = if relax.edition {
                 true
+            } else if mixed {
+                true
             } else if inherited {
                 !cand.superseded
             } else {
@@ -1467,6 +1497,11 @@ impl<'u> Graph<'u> {
         }
         // a Weapon Mastery slot masters a kind of weapon: a carried weapon of that kind is no
         // duplicate, a weapon another mastery slot holds is (A8)
+        if s.ty == "Multiclass" && !existing && self.nodes.iter().any(|node|
+            node.alive && matches!(node.e.el.ty.as_str(), "Class" | "Multiclass")
+            && node.e.el.name.eq_ignore_ascii_case(&cand.el.name)) {
+            return false;
+        }
         let mastery = crate::custom_rules::kind_of(s) == Some("mastery");
         if !existing
             && !mastery

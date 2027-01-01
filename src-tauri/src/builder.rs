@@ -286,6 +286,13 @@ impl AppState {
     /// # Errors
     /// `requirement_failed` at level 20 or for an unknown multiclass.
     pub fn level_up(&self, id: &str, class_slot_id: &str) -> ApiResult<CharacterSnapshot> {
+        if class_slot_id == "gestalt-new" {
+            return self.mutate(id, |ctx, d| {
+                let out = commands::level_up_gestalt(&ctx.hub.engine, &d.character.build, None)?;
+                apply_filled(ctx, d, out);
+                Ok(())
+            });
+        }
         let slot = decode_class_slot(class_slot_id)?;
         self.mutate(id, |ctx, d| {
             let engine = &ctx.hub.engine;
@@ -295,6 +302,7 @@ impl AppState {
                 ClassSlot::Multi { starting_level } => {
                     commands::level_up_multiclass(engine, state, starting_level, None)?
                 }
+                ClassSlot::Gestalt { starting_level } => commands::level_up_gestalt(engine, state, Some(starting_level))?,
             };
             apply_filled(ctx, d, out);
             Ok(())
