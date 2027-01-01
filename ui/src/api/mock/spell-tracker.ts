@@ -106,18 +106,18 @@ function find(tr: MockTracking, id: string): PlayTracker {
   return x;
 }
 
-export function addTracker(t: MockTracking | undefined, name: string, max: number, reset: PlayTrackerReset, countsUp = false): MockTracking {
+export function addTracker(t: MockTracking | undefined, name: string, max: number, reset: PlayTrackerReset, countsUp = false, spellCosts: Record<string, number> = {}): MockTracking {
   const tr = t ?? emptyTracking();
   const n = checked(name, max);
   if (tr.trackers.length >= MAX_TRACKERS) throw apiError("invalid_argument", `A character has at most ${MAX_TRACKERS} trackers`);
-  return { ...tr, trackers: [...tr.trackers, { id: nextId(tr.trackers), name: n, max, used: 0, reset, countsUp }] };
+  return { ...tr, trackers: [...tr.trackers, { id: nextId(tr.trackers), name: n, max, used: 0, reset, countsUp, ...(Object.keys(spellCosts).length ? { spellCosts } : {}) }] };
 }
 
-export function updateTracker(t: MockTracking | undefined, id: string, name: string, max: number, reset: PlayTrackerReset, countsUp = false): MockTracking {
+export function updateTracker(t: MockTracking | undefined, id: string, name: string, max: number, reset: PlayTrackerReset, countsUp = false, spellCosts: Record<string, number> = {}): MockTracking {
   const tr = t ?? emptyTracking();
   const old = find(tr, id);
   const n = checked(name, max);
-  return { ...tr, trackers: tr.trackers.map((x) => (x.id === id ? { ...old, name: n, max, reset, countsUp, used: Math.min(old.used, max) } : x)) };
+  return { ...tr, trackers: tr.trackers.map((x) => (x.id === id ? { ...old, name: n, max, reset, countsUp, used: Math.min(old.used, max), ...(Object.keys(spellCosts).length ? { spellCosts } : { spellCosts: undefined }) } : x)) };
 }
 
 export function removeTracker(t: MockTracking | undefined, id: string): MockTracking {
