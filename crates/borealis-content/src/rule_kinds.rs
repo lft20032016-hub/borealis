@@ -296,7 +296,7 @@ pub const KNOWN_KINDS: &[KindSpec] = &[
         "companion_trait",
         "companion_list",
         false,
-        &["name", "text", "target", "effect"],
+        &["name", "text", "target", "effect", "resource_cost"],
     )
     .shape(
         &["name", "target"],

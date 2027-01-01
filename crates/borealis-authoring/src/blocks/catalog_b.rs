@@ -172,6 +172,14 @@ pub(super) const CUSTOM: &[BlockSpec] = &[
                     f("value", "Modifier", C::Number { min: -99, max: 99 }).req(),
                 ]),
             ),
+            f(
+                "resource_cost",
+                "Activation resource (optional)",
+                C::Group(&[
+                    f("resource_id", "Companion resource ID", C::Text).req(),
+                    f("cost", "Points or uses spent", C::Number { min: 1, max: 9999 }).req(),
+                ]),
+            ),
         ],
     ),
     gated(
