@@ -186,6 +186,9 @@ fn checked(input: &TrackerInput) -> Result<(String, u32), CommandError> {
             "a tracker maximum is between 1 and {MAX_TRACKER_MAX}"
         )));
     }
+    if input.counts_up && !input.spell_costs.is_empty() {
+        return Err(CommandError::Tracker("a counting-up tracker cannot be used for spellcasting".into()));
+    }
     if input.spell_costs.iter().any(|(level, cost)| !(1..=9).contains(level) || *cost == 0 || *cost > MAX_TRACKER_MAX) {
         return Err(CommandError::Tracker("spell costs must be between 1 and 999 for spell levels 1 through 9".into()));
     }
