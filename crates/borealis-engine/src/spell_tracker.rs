@@ -217,7 +217,9 @@ pub fn tracker_view(
                 max: t.max,
                 used: t.used,
                 counts_up: t.counts_up,
-                spell_costs: t.extra.get("spell_costs")
+                spell_costs: t
+                    .extra
+                    .get("spell_costs")
                     .and_then(|v| serde_json::from_value(v.clone()).ok())
                     .unwrap_or_default(),
             })
