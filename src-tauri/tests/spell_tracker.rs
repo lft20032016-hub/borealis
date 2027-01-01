@@ -15,6 +15,7 @@ use borealis_lib::tracker_api::TrackerFields;
 use contract_support::Contract;
 use serde_json::{json, Value};
 use std::path::PathBuf;
+use std::collections::BTreeMap;
 
 const BLESS: &str = "ID_PHB_SPELL_BLESS";
 const CURE_WOUNDS: &str = "ID_PHB_SPELL_CURE_WOUNDS";
@@ -93,6 +94,7 @@ fn fields(name: &str, max: u32, reset: TrackerReset) -> TrackerFields<'_> {
         max,
         reset,
         counts_up: false,
+        spell_costs: BTreeMap::new(),
     }
 }
 
@@ -118,6 +120,26 @@ fn slot_rows(play: &Value) -> Vec<(u64, u64, u64)> {
             )
         })
         .collect()
+}
+
+#[test]
+fn custom_tracker_casting_costs_round_trip_through_the_play_api() {
+    let app = App::new();
+    let s = app.create(Ruleset::Dnd2024, "ID_2024_SPECIES_HUMAN", "ID_2024_CLASS_FIGHTER");
+    let id = s.id.clone();
+    let fields = TrackerFields {
+        name: "Psi Points",
+        max: 20,
+        reset: TrackerReset::LongRest,
+        counts_up: false,
+        spell_costs: BTreeMap::from([(1, 1), (3, 3), (5, 5)]),
+    };
+    let s = app.state.add_tracker(&id, &fields).expect("add tracker");
+    let play = app.play("add_tracker", &s);
+    assert_eq!(play["trackers"][0]["spellCosts"], json!({"1": 1, "3": 3, "5": 5}));
+    app.state.save_character(&id).expect("save");
+    let loaded = app.state.get_snapshot(&id).expect("reload");
+    assert_eq!(app.play("get_snapshot", &loaded)["trackers"][0]["spellCosts"], json!({"1": 1, "3": 3, "5": 5}));
 }
 
 #[test]
