@@ -187,10 +187,14 @@ fn checked(input: &TrackerInput) -> Result<(String, u32), CommandError> {
         )));
     }
     if input.counts_up && !input.spell_costs.is_empty() {
-        return Err(CommandError::Tracker("a counting-up tracker cannot be used for spellcasting".into()));
+        return Err(CommandError::Tracker(
+            "a counting-up tracker cannot be used for spellcasting".into(),
+        ));
     }
     if input.spell_costs.iter().any(|(level, cost)| !(1..=9).contains(level) || *cost == 0 || *cost > MAX_TRACKER_MAX) {
-        return Err(CommandError::Tracker("spell costs must be between 1 and 999 for spell levels 1 through 9".into()));
+        return Err(CommandError::Tracker(
+            "spell costs must be between 1 and 999 for spell levels 1 through 9".into(),
+        ));
     }
     Ok((name, input.max))
 }
@@ -228,7 +232,10 @@ pub fn add_tracker(state: &CharacterState, input: &TrackerInput) -> CmdResult {
             std::collections::BTreeMap::new()
         } else {
             let mut extra = std::collections::BTreeMap::new();
-            extra.insert("spell_costs".to_string(), serde_json::to_value(&input.spell_costs).unwrap_or_default());
+            extra.insert(
+                "spell_costs".to_string(),
+                serde_json::to_value(&input.spell_costs).unwrap_or_default(),
+            );
             extra
         },
     });
@@ -249,7 +256,10 @@ pub fn update_tracker(state: &CharacterState, id: &str, input: &TrackerInput) ->
     if input.spell_costs.is_empty() {
         extra.remove("spell_costs");
     } else {
-        extra.insert("spell_costs".to_string(), serde_json::to_value(&input.spell_costs).unwrap_or_default());
+        extra.insert(
+            "spell_costs".to_string(),
+            serde_json::to_value(&input.spell_costs).unwrap_or_default(),
+        );
     }
     play.trackers[at] = CustomTracker {
         name,
