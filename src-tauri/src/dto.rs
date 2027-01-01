@@ -537,6 +537,15 @@ pub struct CharacterStats {
     pub features: Vec<FeatureEntry>,
 }
 
+/// A price for one spell and casting level, paid with a configured resource.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SpellResourcePayment {
+    pub resource_id: String,
+    pub cast_level: u32,
+    pub cost: u32,
+}
+
 /// A spell row.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -578,6 +587,8 @@ pub struct SpellEntry {
     /// (2024 Pact of the Chain's Find Familiar): Play offers that first.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub no_slot: bool,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub resource_payments: Vec<SpellResourcePayment>,
 }
 
 /// Spellcasting of one class.

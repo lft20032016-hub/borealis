@@ -106,7 +106,8 @@
     "countsUp": true,
     "max": false,
     "name": false,
-    "reset": false
+    "reset": false,
+    "spellCosts": true
    },
    "method": "addTracker",
    "response": {
@@ -2544,8 +2545,10 @@
   },
   "spend_resource": {
    "args": {
+    "castLevel": true,
     "characterId": false,
     "resourceId": false,
+    "spellId": true,
     "uses": true
    },
    "method": "spendResource",
@@ -2795,6 +2798,7 @@
     "max": false,
     "name": false,
     "reset": false,
+    "spellCosts": true,
     "trackerId": false
    },
    "method": "updateTracker",
@@ -13163,6 +13167,15 @@
       "k": "prim"
      }
     },
+    "spellCosts": {
+     "opt": true,
+     "t": {
+      "k": "record",
+      "t": {
+       "k": "prim"
+      }
+     }
+    },
     "used": {
      "opt": false,
      "t": {
@@ -15954,6 +15967,35 @@
      "opt": false,
      "t": {
       "k": "prim"
+     }
+    },
+    "resourcePayments": {
+     "opt": true,
+     "t": {
+      "k": "array",
+      "t": {
+       "k": "object",
+       "props": {
+        "castLevel": {
+         "opt": false,
+         "t": {
+          "k": "prim"
+         }
+        },
+        "cost": {
+         "opt": false,
+         "t": {
+          "k": "prim"
+         }
+        },
+        "resourceId": {
+         "opt": false,
+         "t": {
+          "k": "prim"
+         }
+        }
+       }
+      }
      }
     },
     "restrictedBySource": {

@@ -524,7 +524,18 @@ export class MockApi implements Api {
     return { newCharacterId: id, snapshot: this.snap(copy) };
   }
 
-  async spendResource(a: { characterId: string; resourceId: string; uses?: number }) { return this.mutate(a.characterId, (c) => play.spend(c, a.resourceId, a.uses ?? 1)); }
+  async spendResource(a: { characterId: string; resourceId: string; uses?: number; spellId?: string; castLevel?: number }) {
+    return this.mutate(a.characterId, (c) => {
+      if (a.spellId !== undefined || a.castLevel !== undefined) {
+        const spells = this.snap(c).spellcasting.classes.flatMap(cls => cls.spells);
+        if (!spells.some(spell => spell.id === a.spellId && spell.ready &&
+          spell.resourcePayments?.some(p => p.resourceId === a.resourceId && p.castLevel === a.castLevel && p.cost === (a.uses ?? 1)))) {
+          throw apiError("requirement_failed", "This spell has no matching resource casting cost.");
+        }
+      }
+      return play.spend(c, a.resourceId, a.uses ?? 1);
+    });
+  }
   async restoreResource(a: { characterId: string; resourceId: string; uses?: number }) { return this.mutate(a.characterId, (c) => play.restore(c, a.resourceId, a.uses ?? 1)); }
   async shortRest(a: { characterId: string }) { return this.mutate(a.characterId, play.shortRest); }
   async longRest(a: { characterId: string }) { return this.mutate(a.characterId, play.longRest); }
@@ -540,8 +551,8 @@ export class MockApi implements Api {
   async spendSpellSlot(a: Parameters<Api["spendSpellSlot"]>[0]) { return this.tracked(a.characterId, (t, sc) => track.spendSlots(t, sc, a.level, a.pact ?? false, a.uses ?? 1)); }
   async restoreSpellSlot(a: Parameters<Api["restoreSpellSlot"]>[0]) { return this.tracked(a.characterId, (t, sc) => track.restoreSlots(t, sc, a.level, a.pact ?? false, a.uses ?? 1)); }
   async setConcentration(a: Parameters<Api["setConcentration"]>[0]) { return this.tracked(a.characterId, (t, sc) => track.setConcentration(t, sc, a.spellId)); }
-  async addTracker(a: Parameters<Api["addTracker"]>[0]) { return this.tracked(a.characterId, (t) => track.addTracker(t, a.name, a.max, a.reset, a.countsUp ?? false)); }
-  async updateTracker(a: Parameters<Api["updateTracker"]>[0]) { return this.tracked(a.characterId, (t) => track.updateTracker(t, a.trackerId, a.name, a.max, a.reset, a.countsUp ?? false)); }
+  async addTracker(a: Parameters<Api["addTracker"]>[0]) { return this.tracked(a.characterId, (t) => track.addTracker(t, a.name, a.max, a.reset, a.countsUp ?? false, a.spellCosts ?? {})); }
+  async updateTracker(a: Parameters<Api["updateTracker"]>[0]) { return this.tracked(a.characterId, (t) => track.updateTracker(t, a.trackerId, a.name, a.max, a.reset, a.countsUp ?? false, a.spellCosts ?? {})); }
   async removeTracker(a: Parameters<Api["removeTracker"]>[0]) { return this.tracked(a.characterId, (t) => track.removeTracker(t, a.trackerId)); }
   async spendTracker(a: Parameters<Api["spendTracker"]>[0]) { return this.tracked(a.characterId, (t) => track.spendTracker(t, a.trackerId, a.uses ?? 1)); }
   async restoreTracker(a: Parameters<Api["restoreTracker"]>[0]) { return this.tracked(a.characterId, (t) => track.restoreTracker(t, a.trackerId, a.uses ?? 1)); }

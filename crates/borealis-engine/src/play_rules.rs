@@ -841,6 +841,81 @@ pub fn resource_costs(graph: &Graph<'_>) -> Vec<ResourceCostSnapshot> {
     out
 }
 
+/// Content-defined casting prices use active resource pools and a particular caster's spells.
+pub fn spell_resource_casts(
+    graph: &Graph<'_>,
+    casters: &[crate::snapshot::SpellcastingSnapshot],
+    resources: &[ResourceSnapshot],
+) -> Vec<crate::snapshot::SpellResourceCast> {
+    use crate::snapshot::SpellResourceCast;
+    let mut out = Vec::new();
+    for id in graph.preorder() {
+        let el = &graph.nodes[id].e.el;
+        let Some(entries) = el
+            .data
+            .get("spell_casting_resources")
+            .and_then(Value::as_array)
+        else {
+            continue;
+        };
+        for entry in entries {
+            let Some(resource) = entry.get("resource_id").and_then(Value::as_str) else {
+                continue;
+            };
+            if !resources.iter().any(|r| r.id == resource) {
+                continue;
+            }
+            let Some(costs) = entry.get("costs").and_then(Value::as_object) else {
+                continue;
+            };
+            // By default use the declaring class or item's spellcasting block. A feature can
+            // explicitly name another block. Never offer a pool to unrelated casters.
+            let caster_name = entry
+                .get("spellcasting")
+                .and_then(Value::as_str)
+                .unwrap_or(&el.name);
+            let spell_ids = entry.get("spell_ids").and_then(Value::as_array);
+            for caster in casters
+                .iter()
+                .filter(|c| crate::spells::same_spellcasting(&c.name, caster_name))
+            {
+                for spell in &caster.spells {
+                    if spell.level == 0
+                        || spell_ids.is_some_and(|ids| {
+                            !ids.iter()
+                                .any(|id| id.as_str().is_some_and(|id| id.trim() == spell.id))
+                        })
+                    {
+                        continue;
+                    }
+                    for (level, cost) in costs {
+                        let (Ok(level), Some(cost)) = (
+                            level.parse::<u32>(),
+                            cost.as_u64().and_then(|c| u32::try_from(c).ok()),
+                        ) else {
+                            continue;
+                        };
+                        if !(spell.level..=9).contains(&level) || cost == 0 {
+                            continue;
+                        }
+                        let choice = SpellResourceCast {
+                            caster: caster.name.clone(),
+                            spell: spell.id.clone(),
+                            resource: resource.to_string(),
+                            level,
+                            cost,
+                        };
+                        if !out.contains(&choice) {
+                            out.push(choice);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
 /// Features that grant Heroic Inspiration.
 #[must_use]
 pub fn inspiration_sources(graph: &Graph<'_>) -> Vec<InspirationSource> {

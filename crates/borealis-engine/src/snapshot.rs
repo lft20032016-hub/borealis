@@ -843,6 +843,16 @@ pub struct MasteryProperty {
     pub text: String,
 }
 
+/// One content-defined way to pay for a spell at a specific casting level.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SpellResourceCast {
+    pub caster: String,
+    pub spell: String,
+    pub resource: String,
+    pub level: u32,
+    pub cost: u32,
+}
+
 /// A cost in resource points of an option (Metamagic).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ResourceCostSnapshot {
@@ -943,6 +953,8 @@ pub struct CharacterSnapshot {
     /// Costs of options in resource points.
     #[serde(default)]
     pub resource_costs: Vec<ResourceCostSnapshot>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub spell_resource_casts: Vec<SpellResourceCast>,
     /// Switchable states.
     #[serde(default)]
     pub toggles: Vec<ToggleSnapshot>,

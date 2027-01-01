@@ -46,7 +46,8 @@ fn validate_spend(r: &ResourceSnapshot, n: u32) -> Result<(), CommandError> {
     }
     if u32::try_from(r.current).unwrap_or(0) < n {
         return Err(CommandError::Level(format!(
-            "{} has {} of {} uses left", r.name, r.current, r.max
+            "{} has {} of {} uses left",
+            r.name, r.current, r.max
         )));
     }
     Ok(())
@@ -63,6 +64,41 @@ pub fn spend_resource(engine: &Engine, state: &CharacterState, id: &str, n: u32)
     let mut rt = Runtime::from_state(state);
     let used = rt.used_of(id) + n;
     rt.used.insert(id.to_string(), used);
+    done(&rt, state)
+}
+
+/// Pay the declared cost of a ready spell at its selected casting level.
+pub fn spend_spell_resource(
+    engine: &Engine,
+    state: &CharacterState,
+    id: &str,
+    spell: &str,
+    level: u32,
+    cost: u32,
+) -> CmdResult {
+    let snap = engine.derive_with(state, false);
+    let permitted = snap.spell_resource_casts.iter().any(|payment| {
+        payment.resource == id
+            && payment.spell == spell
+            && payment.level == level
+            && payment.cost == cost
+            && snap.spellcasting.iter().any(|caster| {
+                caster.name == payment.caster
+                    && caster.spells.iter().any(|s| {
+                        s.id == spell
+                            && (s.prepared || s.always_prepared || (!caster.prepare && s.known))
+                    })
+            })
+    });
+    if !permitted {
+        return Err(CommandError::Spell(
+            "This spell has no matching resource casting cost.".into(),
+        ));
+    }
+    let r = resource(&snap, id)?;
+    validate_spend(r, cost)?;
+    let mut rt = Runtime::from_state(state);
+    rt.used.insert(id.to_string(), rt.used_of(id) + cost);
     done(&rt, state)
 }
 

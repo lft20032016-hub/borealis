@@ -36,6 +36,29 @@ impl AppState {
         })
     }
 
+    /// Cast using a content-defined resource price rather than a slot.
+    pub fn spend_spell_resource(
+        &self,
+        id: &str,
+        resource: &str,
+        spell: &str,
+        level: u32,
+        cost: u32,
+    ) -> ApiResult<CharacterSnapshot> {
+        self.mutate(id, |ctx, draft| {
+            let out = commands::spend_spell_resource(
+                &ctx.hub.engine,
+                &draft.character.build,
+                resource,
+                spell,
+                level,
+                cost,
+            )?;
+            apply(draft, out);
+            Ok(())
+        })
+    }
+
     /// Give back `uses` of a resource (capped at its maximum).
     ///
     /// # Errors

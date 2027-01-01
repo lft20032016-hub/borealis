@@ -614,6 +614,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "Unlock named ability tabs and configure their resources while this element is active.",
         "default": []
+      },
+      {
+        "key": "spellResourceCasting",
+        "label": "Spell resource casting",
+        "tab": "general",
+        "control": "spellResourceCasting",
+        "required": false,
+        "bindings": [
+          "data.spell_casting_resources"
+        ],
+        "help": "Choose a resource and the cost of casting at each spell level. Leave an unlisted level unavailable.",
+        "default": []
       }
     ]
   },
@@ -1300,6 +1312,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "Unlock named ability tabs and configure their resources while this element is active.",
         "default": []
+      },
+      {
+        "key": "spellResourceCasting",
+        "label": "Spell resource casting",
+        "tab": "general",
+        "control": "spellResourceCasting",
+        "required": false,
+        "bindings": [
+          "data.spell_casting_resources"
+        ],
+        "help": "Choose a resource and the cost of casting at each spell level. Leave an unlisted level unavailable.",
+        "default": []
       }
     ]
   },
@@ -1523,6 +1547,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
           "data.ability_tabs"
         ],
         "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
+      },
+      {
+        "key": "spellResourceCasting",
+        "label": "Spell resource casting",
+        "tab": "general",
+        "control": "spellResourceCasting",
+        "required": false,
+        "bindings": [
+          "data.spell_casting_resources"
+        ],
+        "help": "Choose a resource and the cost of casting at each spell level. Leave an unlisted level unavailable.",
         "default": []
       }
     ]
@@ -2075,6 +2111,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
           "data.ability_tabs"
         ],
         "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
+      },
+      {
+        "key": "spellResourceCasting",
+        "label": "Spell resource casting",
+        "tab": "general",
+        "control": "spellResourceCasting",
+        "required": false,
+        "bindings": [
+          "data.spell_casting_resources"
+        ],
+        "help": "Choose a resource and the cost of casting at each spell level. Leave an unlisted level unavailable.",
         "default": []
       }
     ]
@@ -2738,6 +2786,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "Unlock named ability tabs and configure their resources while this element is active.",
         "default": []
+      },
+      {
+        "key": "spellResourceCasting",
+        "label": "Spell resource casting",
+        "tab": "general",
+        "control": "spellResourceCasting",
+        "required": false,
+        "bindings": [
+          "data.spell_casting_resources"
+        ],
+        "help": "Choose a resource and the cost of casting at each spell level. Leave an unlisted level unavailable.",
+        "default": []
       }
     ]
   },
@@ -3040,6 +3100,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
           "data.ability_tabs"
         ],
         "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
+      },
+      {
+        "key": "spellResourceCasting",
+        "label": "Spell resource casting",
+        "tab": "general",
+        "control": "spellResourceCasting",
+        "required": false,
+        "bindings": [
+          "data.spell_casting_resources"
+        ],
+        "help": "Choose a resource and the cost of casting at each spell level. Leave an unlisted level unavailable.",
         "default": []
       }
     ]
@@ -3678,6 +3750,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "Unlock named ability tabs and configure their resources while this element is active.",
         "default": []
+      },
+      {
+        "key": "spellResourceCasting",
+        "label": "Spell resource casting",
+        "tab": "general",
+        "control": "spellResourceCasting",
+        "required": false,
+        "bindings": [
+          "data.spell_casting_resources"
+        ],
+        "help": "Choose a resource and the cost of casting at each spell level. Leave an unlisted level unavailable.",
+        "default": []
       }
     ]
   },
@@ -4085,6 +4169,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
           "data.ability_tabs"
         ],
         "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
+      },
+      {
+        "key": "spellResourceCasting",
+        "label": "Spell resource casting",
+        "tab": "general",
+        "control": "spellResourceCasting",
+        "required": false,
+        "bindings": [
+          "data.spell_casting_resources"
+        ],
+        "help": "Choose a resource and the cost of casting at each spell level. Leave an unlisted level unavailable.",
         "default": []
       }
     ]
@@ -4573,6 +4669,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
           "data.ability_tabs"
         ],
         "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
+      },
+      {
+        "key": "spellResourceCasting",
+        "label": "Spell resource casting",
+        "tab": "general",
+        "control": "spellResourceCasting",
+        "required": false,
+        "bindings": [
+          "data.spell_casting_resources"
+        ],
+        "help": "Choose a resource and the cost of casting at each spell level. Leave an unlisted level unavailable.",
         "default": []
       }
     ]
@@ -5243,6 +5351,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "Unlock named ability tabs and configure their resources while this element is active.",
         "default": []
+      },
+      {
+        "key": "spellResourceCasting",
+        "label": "Spell resource casting",
+        "tab": "general",
+        "control": "spellResourceCasting",
+        "required": false,
+        "bindings": [
+          "data.spell_casting_resources"
+        ],
+        "help": "Choose a resource and the cost of casting at each spell level. Leave an unlisted level unavailable.",
+        "default": []
       }
     ]
   },
@@ -5738,6 +5858,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
           "data.ability_tabs"
         ],
         "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
+      },
+      {
+        "key": "spellResourceCasting",
+        "label": "Spell resource casting",
+        "tab": "general",
+        "control": "spellResourceCasting",
+        "required": false,
+        "bindings": [
+          "data.spell_casting_resources"
+        ],
+        "help": "Choose a resource and the cost of casting at each spell level. Leave an unlisted level unavailable.",
         "default": []
       }
     ]
@@ -6235,6 +6367,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "Unlock named ability tabs and configure their resources while this element is active.",
         "default": []
+      },
+      {
+        "key": "spellResourceCasting",
+        "label": "Spell resource casting",
+        "tab": "general",
+        "control": "spellResourceCasting",
+        "required": false,
+        "bindings": [
+          "data.spell_casting_resources"
+        ],
+        "help": "Choose a resource and the cost of casting at each spell level. Leave an unlisted level unavailable.",
+        "default": []
       }
     ]
   },
@@ -6571,6 +6715,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "Unlock named ability tabs and configure their resources while this element is active.",
         "default": []
+      },
+      {
+        "key": "spellResourceCasting",
+        "label": "Spell resource casting",
+        "tab": "general",
+        "control": "spellResourceCasting",
+        "required": false,
+        "bindings": [
+          "data.spell_casting_resources"
+        ],
+        "help": "Choose a resource and the cost of casting at each spell level. Leave an unlisted level unavailable.",
+        "default": []
       }
     ]
   },
@@ -6861,6 +7017,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
           "data.ability_tabs"
         ],
         "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
+      },
+      {
+        "key": "spellResourceCasting",
+        "label": "Spell resource casting",
+        "tab": "general",
+        "control": "spellResourceCasting",
+        "required": false,
+        "bindings": [
+          "data.spell_casting_resources"
+        ],
+        "help": "Choose a resource and the cost of casting at each spell level. Leave an unlisted level unavailable.",
         "default": []
       }
     ]
@@ -7387,6 +7555,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "Unlock named ability tabs and configure their resources while this element is active.",
         "default": []
+      },
+      {
+        "key": "spellResourceCasting",
+        "label": "Spell resource casting",
+        "tab": "general",
+        "control": "spellResourceCasting",
+        "required": false,
+        "bindings": [
+          "data.spell_casting_resources"
+        ],
+        "help": "Choose a resource and the cost of casting at each spell level. Leave an unlisted level unavailable.",
+        "default": []
       }
     ]
   },
@@ -7611,6 +7791,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
           "data.ability_tabs"
         ],
         "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
+      },
+      {
+        "key": "spellResourceCasting",
+        "label": "Spell resource casting",
+        "tab": "general",
+        "control": "spellResourceCasting",
+        "required": false,
+        "bindings": [
+          "data.spell_casting_resources"
+        ],
+        "help": "Choose a resource and the cost of casting at each spell level. Leave an unlisted level unavailable.",
         "default": []
       }
     ]
@@ -7852,6 +8044,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
           "data.ability_tabs"
         ],
         "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
+      },
+      {
+        "key": "spellResourceCasting",
+        "label": "Spell resource casting",
+        "tab": "general",
+        "control": "spellResourceCasting",
+        "required": false,
+        "bindings": [
+          "data.spell_casting_resources"
+        ],
+        "help": "Choose a resource and the cost of casting at each spell level. Leave an unlisted level unavailable.",
         "default": []
       }
     ]
@@ -8140,6 +8344,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
           "data.ability_tabs"
         ],
         "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
+      },
+      {
+        "key": "spellResourceCasting",
+        "label": "Spell resource casting",
+        "tab": "general",
+        "control": "spellResourceCasting",
+        "required": false,
+        "bindings": [
+          "data.spell_casting_resources"
+        ],
+        "help": "Choose a resource and the cost of casting at each spell level. Leave an unlisted level unavailable.",
         "default": []
       }
     ]
@@ -9385,6 +9601,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "Unlock named ability tabs and configure their resources while this element is active.",
         "default": []
+      },
+      {
+        "key": "spellResourceCasting",
+        "label": "Spell resource casting",
+        "tab": "general",
+        "control": "spellResourceCasting",
+        "required": false,
+        "bindings": [
+          "data.spell_casting_resources"
+        ],
+        "help": "Choose a resource and the cost of casting at each spell level. Leave an unlisted level unavailable.",
+        "default": []
       }
     ]
   },
@@ -9656,6 +9884,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "Unlock named ability tabs and configure their resources while this element is active.",
         "default": []
+      },
+      {
+        "key": "spellResourceCasting",
+        "label": "Spell resource casting",
+        "tab": "general",
+        "control": "spellResourceCasting",
+        "required": false,
+        "bindings": [
+          "data.spell_casting_resources"
+        ],
+        "help": "Choose a resource and the cost of casting at each spell level. Leave an unlisted level unavailable.",
+        "default": []
       }
     ]
   },
@@ -9895,6 +10135,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "Unlock named ability tabs and configure their resources while this element is active.",
         "default": []
+      },
+      {
+        "key": "spellResourceCasting",
+        "label": "Spell resource casting",
+        "tab": "general",
+        "control": "spellResourceCasting",
+        "required": false,
+        "bindings": [
+          "data.spell_casting_resources"
+        ],
+        "help": "Choose a resource and the cost of casting at each spell level. Leave an unlisted level unavailable.",
+        "default": []
       }
     ]
   },
@@ -10131,6 +10383,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "Unlock named ability tabs and configure their resources while this element is active.",
         "default": []
+      },
+      {
+        "key": "spellResourceCasting",
+        "label": "Spell resource casting",
+        "tab": "general",
+        "control": "spellResourceCasting",
+        "required": false,
+        "bindings": [
+          "data.spell_casting_resources"
+        ],
+        "help": "Choose a resource and the cost of casting at each spell level. Leave an unlisted level unavailable.",
+        "default": []
       }
     ]
   },
@@ -10352,6 +10616,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
           "data.ability_tabs"
         ],
         "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
+      },
+      {
+        "key": "spellResourceCasting",
+        "label": "Spell resource casting",
+        "tab": "general",
+        "control": "spellResourceCasting",
+        "required": false,
+        "bindings": [
+          "data.spell_casting_resources"
+        ],
+        "help": "Choose a resource and the cost of casting at each spell level. Leave an unlisted level unavailable.",
         "default": []
       }
     ]
@@ -10615,6 +10891,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
           "data.ability_tabs"
         ],
         "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
+      },
+      {
+        "key": "spellResourceCasting",
+        "label": "Spell resource casting",
+        "tab": "general",
+        "control": "spellResourceCasting",
+        "required": false,
+        "bindings": [
+          "data.spell_casting_resources"
+        ],
+        "help": "Choose a resource and the cost of casting at each spell level. Leave an unlisted level unavailable.",
         "default": []
       }
     ]
@@ -10910,6 +11198,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "Unlock named ability tabs and configure their resources while this element is active.",
         "default": []
+      },
+      {
+        "key": "spellResourceCasting",
+        "label": "Spell resource casting",
+        "tab": "general",
+        "control": "spellResourceCasting",
+        "required": false,
+        "bindings": [
+          "data.spell_casting_resources"
+        ],
+        "help": "Choose a resource and the cost of casting at each spell level. Leave an unlisted level unavailable.",
+        "default": []
       }
     ]
   },
@@ -11132,6 +11432,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "Unlock named ability tabs and configure their resources while this element is active.",
         "default": []
+      },
+      {
+        "key": "spellResourceCasting",
+        "label": "Spell resource casting",
+        "tab": "general",
+        "control": "spellResourceCasting",
+        "required": false,
+        "bindings": [
+          "data.spell_casting_resources"
+        ],
+        "help": "Choose a resource and the cost of casting at each spell level. Leave an unlisted level unavailable.",
+        "default": []
       }
     ]
   },
@@ -11353,6 +11665,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
           "data.ability_tabs"
         ],
         "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
+      },
+      {
+        "key": "spellResourceCasting",
+        "label": "Spell resource casting",
+        "tab": "general",
+        "control": "spellResourceCasting",
+        "required": false,
+        "bindings": [
+          "data.spell_casting_resources"
+        ],
+        "help": "Choose a resource and the cost of casting at each spell level. Leave an unlisted level unavailable.",
         "default": []
       }
     ]
@@ -11585,6 +11909,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
           "data.ability_tabs"
         ],
         "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
+      },
+      {
+        "key": "spellResourceCasting",
+        "label": "Spell resource casting",
+        "tab": "general",
+        "control": "spellResourceCasting",
+        "required": false,
+        "bindings": [
+          "data.spell_casting_resources"
+        ],
+        "help": "Choose a resource and the cost of casting at each spell level. Leave an unlisted level unavailable.",
         "default": []
       }
     ]
@@ -11820,6 +12156,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "Unlock named ability tabs and configure their resources while this element is active.",
         "default": []
+      },
+      {
+        "key": "spellResourceCasting",
+        "label": "Spell resource casting",
+        "tab": "general",
+        "control": "spellResourceCasting",
+        "required": false,
+        "bindings": [
+          "data.spell_casting_resources"
+        ],
+        "help": "Choose a resource and the cost of casting at each spell level. Leave an unlisted level unavailable.",
+        "default": []
       }
     ]
   },
@@ -12041,6 +12389,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
           "data.ability_tabs"
         ],
         "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
+      },
+      {
+        "key": "spellResourceCasting",
+        "label": "Spell resource casting",
+        "tab": "general",
+        "control": "spellResourceCasting",
+        "required": false,
+        "bindings": [
+          "data.spell_casting_resources"
+        ],
+        "help": "Choose a resource and the cost of casting at each spell level. Leave an unlisted level unavailable.",
         "default": []
       }
     ]
@@ -12264,6 +12624,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "Unlock named ability tabs and configure their resources while this element is active.",
         "default": []
+      },
+      {
+        "key": "spellResourceCasting",
+        "label": "Spell resource casting",
+        "tab": "general",
+        "control": "spellResourceCasting",
+        "required": false,
+        "bindings": [
+          "data.spell_casting_resources"
+        ],
+        "help": "Choose a resource and the cost of casting at each spell level. Leave an unlisted level unavailable.",
+        "default": []
       }
     ]
   },
@@ -12485,6 +12857,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
           "data.ability_tabs"
         ],
         "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
+      },
+      {
+        "key": "spellResourceCasting",
+        "label": "Spell resource casting",
+        "tab": "general",
+        "control": "spellResourceCasting",
+        "required": false,
+        "bindings": [
+          "data.spell_casting_resources"
+        ],
+        "help": "Choose a resource and the cost of casting at each spell level. Leave an unlisted level unavailable.",
         "default": []
       }
     ]
@@ -12733,6 +13117,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "Unlock named ability tabs and configure their resources while this element is active.",
         "default": []
+      },
+      {
+        "key": "spellResourceCasting",
+        "label": "Spell resource casting",
+        "tab": "general",
+        "control": "spellResourceCasting",
+        "required": false,
+        "bindings": [
+          "data.spell_casting_resources"
+        ],
+        "help": "Choose a resource and the cost of casting at each spell level. Leave an unlisted level unavailable.",
+        "default": []
       }
     ]
   },
@@ -12955,6 +13351,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "Unlock named ability tabs and configure their resources while this element is active.",
         "default": []
+      },
+      {
+        "key": "spellResourceCasting",
+        "label": "Spell resource casting",
+        "tab": "general",
+        "control": "spellResourceCasting",
+        "required": false,
+        "bindings": [
+          "data.spell_casting_resources"
+        ],
+        "help": "Choose a resource and the cost of casting at each spell level. Leave an unlisted level unavailable.",
+        "default": []
       }
     ]
   },
@@ -13176,6 +13584,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
           "data.ability_tabs"
         ],
         "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
+      },
+      {
+        "key": "spellResourceCasting",
+        "label": "Spell resource casting",
+        "tab": "general",
+        "control": "spellResourceCasting",
+        "required": false,
+        "bindings": [
+          "data.spell_casting_resources"
+        ],
+        "help": "Choose a resource and the cost of casting at each spell level. Leave an unlisted level unavailable.",
         "default": []
       }
     ]
@@ -13432,6 +13852,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
           "data.ability_tabs"
         ],
         "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
+      },
+      {
+        "key": "spellResourceCasting",
+        "label": "Spell resource casting",
+        "tab": "general",
+        "control": "spellResourceCasting",
+        "required": false,
+        "bindings": [
+          "data.spell_casting_resources"
+        ],
+        "help": "Choose a resource and the cost of casting at each spell level. Leave an unlisted level unavailable.",
         "default": []
       }
     ]
@@ -14033,6 +14465,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
           "data.ability_tabs"
         ],
         "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
+      },
+      {
+        "key": "spellResourceCasting",
+        "label": "Spell resource casting",
+        "tab": "general",
+        "control": "spellResourceCasting",
+        "required": false,
+        "bindings": [
+          "data.spell_casting_resources"
+        ],
+        "help": "Choose a resource and the cost of casting at each spell level. Leave an unlisted level unavailable.",
         "default": []
       }
     ]
@@ -14657,6 +15101,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "Unlock named ability tabs and configure their resources while this element is active.",
         "default": []
+      },
+      {
+        "key": "spellResourceCasting",
+        "label": "Spell resource casting",
+        "tab": "general",
+        "control": "spellResourceCasting",
+        "required": false,
+        "bindings": [
+          "data.spell_casting_resources"
+        ],
+        "help": "Choose a resource and the cost of casting at each spell level. Leave an unlisted level unavailable.",
+        "default": []
       }
     ]
   },
@@ -15239,6 +15695,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
           "data.ability_tabs"
         ],
         "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
+      },
+      {
+        "key": "spellResourceCasting",
+        "label": "Spell resource casting",
+        "tab": "general",
+        "control": "spellResourceCasting",
+        "required": false,
+        "bindings": [
+          "data.spell_casting_resources"
+        ],
+        "help": "Choose a resource and the cost of casting at each spell level. Leave an unlisted level unavailable.",
         "default": []
       }
     ]
@@ -15897,6 +16365,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "Unlock named ability tabs and configure their resources while this element is active.",
         "default": []
+      },
+      {
+        "key": "spellResourceCasting",
+        "label": "Spell resource casting",
+        "tab": "general",
+        "control": "spellResourceCasting",
+        "required": false,
+        "bindings": [
+          "data.spell_casting_resources"
+        ],
+        "help": "Choose a resource and the cost of casting at each spell level. Leave an unlisted level unavailable.",
+        "default": []
       }
     ]
   },
@@ -16306,6 +16786,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "Unlock named ability tabs and configure their resources while this element is active.",
         "default": []
+      },
+      {
+        "key": "spellResourceCasting",
+        "label": "Spell resource casting",
+        "tab": "general",
+        "control": "spellResourceCasting",
+        "required": false,
+        "bindings": [
+          "data.spell_casting_resources"
+        ],
+        "help": "Choose a resource and the cost of casting at each spell level. Leave an unlisted level unavailable.",
+        "default": []
       }
     ]
   },
@@ -16568,6 +17060,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
           "data.ability_tabs"
         ],
         "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
+      },
+      {
+        "key": "spellResourceCasting",
+        "label": "Spell resource casting",
+        "tab": "general",
+        "control": "spellResourceCasting",
+        "required": false,
+        "bindings": [
+          "data.spell_casting_resources"
+        ],
+        "help": "Choose a resource and the cost of casting at each spell level. Leave an unlisted level unavailable.",
         "default": []
       }
     ]
@@ -16893,6 +17397,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
           "data.ability_tabs"
         ],
         "help": "Unlock named ability tabs and configure their resources while this element is active.",
+        "default": []
+      },
+      {
+        "key": "spellResourceCasting",
+        "label": "Spell resource casting",
+        "tab": "general",
+        "control": "spellResourceCasting",
+        "required": false,
+        "bindings": [
+          "data.spell_casting_resources"
+        ],
+        "help": "Choose a resource and the cost of casting at each spell level. Leave an unlisted level unavailable.",
         "default": []
       }
     ]

@@ -112,3 +112,81 @@ fn a_spell_paid_with_resource_points_is_a_resource_cost_named_as_the_spell() {
         "a cost of a grant that is not live yet (level 5) is not listed"
     );
 }
+
+#[test]
+fn configured_resource_prices_are_spell_specific_and_validate_casts() {
+    let mut entries = content();
+    entries[1]["data"] = json!({"spell_casting_resources": [{
+        "resource_id": "glimmer", "spellcasting": "Other Spells",
+        "spell_ids": ["ID_T_SPELL_ETA"], "costs": {"1": 1, "2": 2, "3": 3}
+    }]});
+    let e = engine_with(entries);
+    let s = adept(&e);
+    let snap = e.derive(&s);
+    let choices: Vec<_> = snap
+        .spell_resource_casts
+        .iter()
+        .map(|x| (x.spell.as_str(), x.level, x.cost))
+        .collect();
+    assert_eq!(
+        choices,
+        vec![("ID_T_SPELL_ETA", 2, 2), ("ID_T_SPELL_ETA", 3, 3)]
+    );
+    assert!(commands::spend_spell_resource(&e, &s, "glimmer", "ID_T_SPELL_ETA", 3, 1).is_err());
+    assert!(commands::spend_spell_resource(&e, &s, "glimmer", "ID_T_SPELL_THETA", 2, 2).is_err());
+    let s = commands::spend_spell_resource(&e, &s, "glimmer", "ID_T_SPELL_ETA", 3, 3)
+        .unwrap()
+        .state;
+    assert_eq!(
+        e.derive(&s)
+            .resources
+            .iter()
+            .find(|r| r.id == "glimmer")
+            .unwrap()
+            .current,
+        1
+    );
+    assert!(commands::spend_spell_resource(&e, &s, "glimmer", "ID_T_SPELL_ETA", 2, 2).is_err());
+}
+
+#[test]
+fn an_equipped_item_can_pay_its_own_spell_casting_costs() {
+    let mut entries = content();
+    entries.push(json!({
+        "id": "ID_T_RESONANT_WAND", "name": "Resonant Wand", "type": "Magic Item", "source": "Test",
+        "setters": [{"name":"category", "value":"Wondrous Items"}, {"name":"slot", "value":"wondrous"}],
+        "rules": [
+            {"kind":"resource", "id":"wand-charges", "name":"Wand charges", "max":{"type":"fixed", "value":4}, "recharge":["long_rest"]},
+            {"kind":"grant_spell", "spell":"ID_T_SPELL_ETA", "mode":"always_prepared"}
+        ],
+        "data": {"spell_casting_resources":[{"resource_id":"wand-charges", "costs":{"2":1, "3":2}}]}
+    }));
+    let e = engine_with(entries);
+    let s = adept(&e);
+    let s = commands::add_item(&e, &s, "ID_T_RESONANT_WAND", 1)
+        .unwrap()
+        .state;
+    let uid = s.inventory.items.last().unwrap().uid.clone();
+    assert!(e.derive(&s).spell_resource_casts.is_empty());
+    let s = commands::equip(&e, &s, &uid, None).unwrap().state;
+    let snap = e.derive(&s);
+    assert!(snap
+        .spell_resource_casts
+        .iter()
+        .any(|x| x.caster == "Resonant Wand"
+            && x.spell == "ID_T_SPELL_ETA"
+            && x.level == 3
+            && x.cost == 2));
+    let s = commands::spend_spell_resource(&e, &s, "wand-charges", "ID_T_SPELL_ETA", 3, 2)
+        .unwrap()
+        .state;
+    assert_eq!(
+        e.derive(&s)
+            .resources
+            .iter()
+            .find(|r| r.id == "wand-charges")
+            .unwrap()
+            .current,
+        2
+    );
+}

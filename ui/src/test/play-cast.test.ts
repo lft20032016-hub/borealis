@@ -79,3 +79,52 @@ describe("free casts", () => {
     expect(castChoices(ritual, withFreeCast(0, true, [[1, 2, 0]]), true).map(choiceLabel)).toEqual(["Level 1 slot (2 left)"]);
   });
 });
+
+describe("custom spell tracker casting", () => {
+  it("offers every configured casting level and tracker with its own cost", () => {
+    const p = {
+      ...play([]),
+      trackers: [
+        { id: "tracker-1", name: "Psi Points", max: 20, used: 3, reset: "long_rest", countsUp: false, spellCosts: { "1": 1, "3": 3, "5": 5 } },
+        { id: "tracker-2", name: "Mana", max: 30, used: 2, reset: "long_rest", countsUp: false, spellCosts: { "1": 2, "5": 12 } },
+      ],
+    } as unknown as PlayState;
+    const choices = castChoices(spell(1), p);
+    expect(choices.filter((c) => c.kind === "customTracker").map(choiceLabel)).toEqual([
+      "Cast with Psi Points (cost 1, level 1)",
+      "Cast with Psi Points (cost 3, level 3)",
+      "Cast with Psi Points (cost 5, level 5)",
+      "Cast with Mana (cost 2, level 1)",
+      "Cast with Mana (cost 12, level 5)",
+    ]);
+    expect(defaultChoice(spell(1), choices)).toBeNull();
+    expect(choices.find((c) => c.kind === "customTracker" && c.trackerId === "tracker-2" && c.castLevel === 5))
+      .toMatchObject({ kind: "customTracker", cost: 12, castLevel: 5 });
+  });
+
+  it("does not offer counting-up trackers or costs the character cannot afford", () => {
+    const p = {
+      ...play([]),
+      trackers: [
+        { id: "tracker-1", name: "Doom", max: 20, used: 0, reset: "never", countsUp: true, spellCosts: { "1": 1 } },
+        { id: "tracker-2", name: "Mana", max: 4, used: 3, reset: "never", countsUp: false, spellCosts: { "1": 2 } },
+      ],
+    } as unknown as PlayState;
+    expect(castChoices(spell(1), p)).toEqual([]);
+  });
+});
+
+
+describe("content-defined resource casting", () => {
+  it("offers only configured spell levels that the active pool can pay", () => {
+    const s = {...spell(2), resourcePayments: [
+      {resourceId: "focus", castLevel: 1, cost: 1},
+      {resourceId: "focus", castLevel: 2, cost: 3},
+      {resourceId: "focus", castLevel: 3, cost: 5},
+      {resourceId: "missing", castLevel: 2, cost: 1},
+    ]};
+    const p = {...play([]), resources: [{id:"focus", name:"Focus", current:6, max:8, maxPerActivation:4}]} as unknown as PlayState;
+    expect(castChoices(s, p, true).map(choiceLabel)).toEqual(["Cast with Focus (cost 3, level 2)"]);
+    expect(castChoices(spell(2), p)).toEqual([]);
+  });
+});

@@ -1427,7 +1427,25 @@
               "type": "array",
               "items": {"$ref": "#/$defs/AbilityTab"}
             },
-            "ability": {"$ref": "#/$defs/CustomAbilityData"}
+            "ability": {"$ref": "#/$defs/CustomAbilityData"},
+            "spell_casting_resources": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["resource_id", "costs"],
+                "properties": {
+                  "resource_id": {"type": "string", "minLength": 1},
+                  "spellcasting": {"type": "string", "minLength": 1},
+                  "spell_ids": {"type": "array", "items": {"type": "string"}},
+                  "costs": {
+                    "type": "object",
+                    "propertyNames": {"pattern": "^[1-9]$"},
+                    "additionalProperties": {"type": "integer", "minimum": 1}
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
           }
         }
       },

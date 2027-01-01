@@ -13,6 +13,7 @@
 .pr-damage { min-width: 14rem; justify-content: flex-start; }
 .pr-more { width: 18px; min-width: 0; padding: 0; margin-left: -1px; justify-content: center; }
 .pr-more .icon { width: 14px; height: 14px; }
+.pr-cast-method { max-width: 13rem; min-width: 0; font-size: var(--fs-sm); }
 .pr-rolls { gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .pr-static { color: var(--text-secondary); font-size: var(--fs-sm); white-space: nowrap; }
 .pr-line .v5-row.static { min-width: 0; }

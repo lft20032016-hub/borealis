@@ -1,8 +1,9 @@
+import { useState } from "react";
 import type { CharacterSnapshot, ClassSpellcasting, PlayState, SpellEntry } from "../../api/contract";
 import { AddedMark, EmptyState, useToast } from "../../components";
 import { Expander } from "../../components/controls";
 import { Tag } from "../ai/Panes";
-import { type CastChoice, castChoices, choiceLabel, defaultChoice, otherSpellCastable } from "./cast";
+import { type CastChoice, castChoices, choiceKey, choiceLabel, defaultChoice, otherSpellCastable } from "./cast";
 import { ElementDescription } from "./PlaySplit";
 import { usePlayMutate } from "./playQueue";
 import { D20Button, PressButton } from "./rolls/RollButton";
@@ -20,12 +21,18 @@ function useCast(play: PlayState) {
       ? await run((api, characterId) => api.spendSpellSlot({ characterId, level: choice.level, pact: choice.pact }))
       : choice.kind === "freeCast"
         ? await run((api, characterId) => api.spendResource({ characterId, resourceId: choice.poolId, uses: 1 }))
-        : true;
+        : choice.kind === "customTracker"
+          ? await run((api, characterId) => api.spendTracker({ characterId, trackerId: choice.trackerId, uses: choice.cost }))
+          : choice.kind === "resource"
+            ? await run((api, characterId) => api.spendResource({ characterId, resourceId: choice.resourceId, uses: choice.cost, spellId: spell.id, castLevel: choice.castLevel }))
+            : true;
     if (!spent) return;
     const concentrates = spell.concentration && play.concentrationSpells.some((c) => c.id === spell.id);
     if (concentrates) await run((api, characterId) => api.setConcentration({ characterId, spellId: spell.id }));
     const how = choice.kind === "free" ? "without a slot" : choice.kind === "freeCast" ? "with its free cast" : choice.kind === "ritual" ? "as a ritual"
-      : choice.pact ? `with a Pact Magic slot (level ${choice.level})` : `with a level ${choice.level} slot`;
+      : choice.kind === "customTracker" ? `with ${choice.trackerName} (level ${choice.castLevel}, cost ${choice.cost})`
+        : choice.kind === "resource" ? `with ${choice.resourceName} (level ${choice.castLevel}, cost ${choice.cost})`
+        : choice.pact ? `with a Pact Magic slot (level ${choice.level})` : `with a level ${choice.level} slot`;
     const ended = concentrates && play.concentration && play.concentration.id !== spell.id ? ` ${play.concentration.name} ends.` : "";
     toast.push(`Cast ${spell.name} ${how}.${concentrates ? ` Concentrating on ${spell.name}.` : ""}${ended}`);
   };
@@ -34,15 +41,26 @@ function useCast(play: PlayState) {
 function CastButton({ spell, play, other }: { spell: SpellEntry; play: PlayState; other: boolean }) {
   const cast = useCast(play);
   const choices = castChoices(spell, play, other);
-  const preferred = defaultChoice(spell, choices);
+  const [selectedKey, setSelectedKey] = useState("");
+  const preferred = selectedKey
+    ? choices.find((c) => choiceKey(c) === selectedKey) ?? null
+    : defaultChoice(spell, choices);
+  const currentKey = preferred ? choiceKey(preferred) : "";
   const what = preferred ? choiceLabel(preferred).replace(/ \(\d+ left\)$/, "").toLowerCase() : "choose a slot";
-  const none = other ? "no free cast or slot left" : "no slots left";
+  const none = "no available casting method";
   return (
+    <>
+    {choices.length > 1 && <select className="pr-cast-method" aria-label={`Casting method for ${spell.name}`} value={currentKey}
+      onChange={(event) => setSelectedKey(event.target.value)}>
+      <option value="">Choose casting method</option>
+      {choices.map((choice) => <option key={choiceKey(choice)} value={choiceKey(choice)}>{choiceLabel(choice)}</option>)}
+    </select>}
     <PressButton icon={false} disabled={choices.length === 0} label={choices.length === 0 ? `Cast ${spell.name}: ${none}` : `Cast ${spell.name}, ${what}`}
       menuLabel={`Cast ${spell.name}`} items={choices.map((c) => ({ label: choiceLabel(c), run: () => void cast(spell, c) }))}
       onTap={(openMenu) => (preferred ? void cast(spell, preferred) : openMenu())}>
       Cast
     </PressButton>
+    </>
   );
 }
 

@@ -293,7 +293,7 @@ export interface ApiMethods {
   previewConvertTo2024(args: Cid): Promise<ConversionPreview>;
   /** Saves the converted copy as a new character and opens it; the original is untouched. */
   applyConvertTo2024(args: Cid): Promise<ConversionApplied>;
-  spendResource(args: Cid & { resourceId: string; uses?: number }): Promise<CharacterSnapshot>;
+  spendResource(args: Cid & { resourceId: string; uses?: number; spellId?: string; castLevel?: number }): Promise<CharacterSnapshot>;
   restoreResource(args: Cid & { resourceId: string; uses?: number }): Promise<CharacterSnapshot>;
   shortRest(args: Cid): Promise<CharacterSnapshot>;
   /** Refills resources, ends toggles, exhaustion -1 (2024). */
@@ -313,9 +313,9 @@ export interface ApiMethods {
   /** Concentrate on a known or prepared concentration spell (replaces any other); null ends concentration. */
   setConcentration(args: Cid & { spellId: string | null }): Promise<CharacterSnapshot>;
   /** Adds a custom tracker: name 1-60 characters (bidi and zero-width characters are stripped), max 1-999. */
-  addTracker(args: Cid & { name: string; max: number; reset: PlayTrackerReset; countsUp?: boolean }): Promise<CharacterSnapshot>;
+  addTracker(args: Cid & { name: string; max: number; reset: PlayTrackerReset; countsUp?: boolean; spellCosts?: Record<string, number> }): Promise<CharacterSnapshot>;
   /** Renames a tracker or changes its maximum (the used count is clamped), reset or direction. */
-  updateTracker(args: Cid & { trackerId: string; name: string; max: number; reset: PlayTrackerReset; countsUp?: boolean }): Promise<CharacterSnapshot>;
+  updateTracker(args: Cid & { trackerId: string; name: string; max: number; reset: PlayTrackerReset; countsUp?: boolean; spellCosts?: Record<string, number> }): Promise<CharacterSnapshot>;
   removeTracker(args: Cid & { trackerId: string }): Promise<CharacterSnapshot>;
   /** Marks `uses` (default 1) more pips used (gained, for a tracker that counts up). */
   spendTracker(args: Cid & { trackerId: string; uses?: number }): Promise<CharacterSnapshot>;

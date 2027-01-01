@@ -140,6 +140,7 @@ pub enum Control {
     PsionicsTracking,
     AbilityTabs,
     AbilityDefinition,
+    SpellResourceCasting,
 }
 
 impl Control {
@@ -194,6 +195,7 @@ impl Control {
             Self::PsionicsTracking => "psionicsTracking",
             Self::AbilityTabs => "abilityTabs",
             Self::AbilityDefinition => "abilityDefinition",
+            Self::SpellResourceCasting => "spellResourceCasting",
         }
     }
 }
@@ -598,6 +600,10 @@ pub fn kinds() -> &'static [KindDef] {
             kind.fields.push(field("abilityTabs", "Custom ability tabs", GENERAL,
                 Control::AbilityTabs, Codec::DataJson("ability_tabs"))
                 .help("Unlock named ability tabs and configure their resources while this element is active.")
+                .default("[]"));
+            kind.fields.push(field("spellResourceCasting", "Spell resource casting", GENERAL,
+                Control::SpellResourceCasting, Codec::DataJson("spell_casting_resources"))
+                .help("Choose a resource and the cost of casting at each spell level. Leave an unlisted level unavailable.")
                 .default("[]"));
         }
         all
