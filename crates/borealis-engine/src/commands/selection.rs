@@ -71,7 +71,10 @@ pub(super) fn pruned(engine: &Engine, next: &CharacterState, derive: bool) -> Co
 
 fn retain_active(state: &CharacterState, active: impl Fn(&SlotKey) -> bool) -> CharacterState {
     let mut next = state.clone();
-    next.selections.retain(|s| active(&s.slot));
+    next.selections.retain(|s| {
+        active(&s.slot) || (matches!(&s.choice, Choice::Element(id) if id.starts_with("ID_BOREALIS_PROGRESSION_STAGE_"))
+            && s.slot.instance.as_ref().is_some_and(|uid| state.inventory.items.iter().any(|item| &item.uid == uid)))
+    });
     next.slot_history.retain(|h| active(&h.slot));
     next
 }

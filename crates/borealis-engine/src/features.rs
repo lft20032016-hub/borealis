@@ -11,6 +11,7 @@ use borealis_content::{Element, Rule};
 
 /// Element types listed as character features.
 const FEATURE_TYPES: &[&str] = &[
+    "Progression Stage",
     "Class Feature",
     "Archetype Feature",
     "Racial Trait",

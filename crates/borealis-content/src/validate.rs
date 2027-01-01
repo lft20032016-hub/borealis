@@ -462,6 +462,22 @@ impl Ctx<'_> {
             self.check_requirements(&e.requirements, "requirements");
         }
         self.check_rules(e.rules.iter(), "rules");
+        match crate::progressions::read(e) {
+            Ok(tracks) => {
+                for (i, track) in tracks.iter().enumerate() {
+                    for (j, stage) in track.stages.iter().enumerate() {
+                        let path = format!("data.progressions[{i}].stages[{j}]");
+                        for (k, id) in stage.grants.iter().enumerate() {
+                            self.check_ref(id, &format!("{path}.grants[{k}]"), "progression stage");
+                        }
+                        self.check_rules(stage.rules.iter(), &format!("{path}.rules"));
+                    }
+                }
+            }
+            Err(msg) => self.push(
+                Issue::error(IssueCode::InvalidProgression, msg).at_path("data.progressions"),
+            ),
+        }
 
         if let Some(m) = &e.multiclass {
             if m.id == e.id {

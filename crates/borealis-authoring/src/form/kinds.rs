@@ -141,6 +141,7 @@ pub enum Control {
     AbilityTabs,
     AbilityDefinition,
     SpellResourceCasting,
+    Progressions,
 }
 
 impl Control {
@@ -196,6 +197,7 @@ impl Control {
             Self::AbilityTabs => "abilityTabs",
             Self::AbilityDefinition => "abilityDefinition",
             Self::SpellResourceCasting => "spellResourceCasting",
+            Self::Progressions => "progressions",
         }
     }
 }
@@ -597,6 +599,10 @@ pub fn kinds() -> &'static [KindDef] {
         all.extend(super::item_kinds::item_kinds());
         all.push(small::other_kind());
         for kind in &mut all {
+            kind.fields.push(field("progressions", "Stage progressions", GENERAL,
+                Control::Progressions, Codec::DataJson("progressions"))
+                .help("Add manual milestone, character-level or named class-level stages. Each stage can grant existing content.")
+                .default("[]"));
             kind.fields.push(field("abilityTabs", "Custom ability tabs", GENERAL,
                 Control::AbilityTabs, Codec::DataJson("ability_tabs"))
                 .help("Unlock named ability tabs and configure their resources while this element is active.")

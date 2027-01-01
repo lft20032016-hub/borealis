@@ -709,3 +709,26 @@ fn bad_values_and_kept_parts_report_their_paths() {
         assert_eq!(check_fields(&f, cx), []);
     });
 }
+
+#[test]
+fn standalone_class_feature_progressions_round_trip_and_validate() {
+    with_cx(|cx| {
+        let original = el(json!({
+            "id":"ID_TEST_FEATURE_GROWTH", "name":"Growth", "type":"Class Feature", "source":"Internal",
+            "data":{"progressions":[{
+                "id":"growth","name":"Growth","advancement":"character_level","cumulative":false,
+                "stages":[{"id":"first","name":"First","threshold":1},{"id":"second","name":"Second","threshold":4,
+                    "rules":[{"kind":"stat","name":"strength","value":"1"}]}]
+            }]}
+        }));
+        let f = element_to_form(&original, cx);
+        assert_eq!(f.kind, "classFeature");
+        assert_eq!(f.fields["progressions"], original.data["progressions"]);
+        let saved = one(&f, cx);
+        assert_eq!(saved.data["progressions"], original.data["progressions"]);
+        let mut invalid = original.data["progressions"].clone();
+        invalid[0]["stages"][1]["threshold"] = json!(1);
+        let bad = f.with_field("progressions", invalid);
+        assert!(form_to_element(&bad, cx).is_err());
+    });
+}

@@ -66,7 +66,7 @@ export type HomebrewControl =
    * key (saving throws or skills, keys in `choices`), damage lines, senses, challenge, entries (traits, actions...),
    * legendary actions and a lair section (lair actions, regional effects). */
   | "armorClass" | "hitPoints" | "speeds" | "initiative" | "abilities" | "bonuses" | "damage" | "senses" | "challenge"
-  | "entries" | "legendary" | "lair" | "psionicControls" | "psionicsTracking" | "abilityTabs" | "abilityDefinition" | "spellResourceCasting";
+  | "entries" | "legendary" | "lair" | "psionicControls" | "psionicsTracking" | "abilityTabs" | "abilityDefinition" | "spellResourceCasting" | "progressions";
 
 /** One choice of a combo field. `value` is what the form stores; `label` is shown. */
 export interface HomebrewChoice {

@@ -30,10 +30,10 @@ describe("WB-16 class form (mock)", () => {
     expect(byKey.get("multiclass")).toMatchObject({ control: "check", default: true });
     expect(k.fields.filter((f) => f.tab === "spellcasting")).toEqual([]);
     const feature = MOCK_KIND_DESCRIPTORS.find((d) => d.id === "classFeature")!;
-    expect(feature).toMatchObject({ group: "child", parentKinds: ["class"], elementTypes: ["Class Feature"] });
+    expect(feature).toMatchObject({ group: "small", parentKinds: ["class"], elementTypes: ["Class Feature"] });
     expect(feature.fields.find((f) => f.key === "epicBoon")).toMatchObject({ editions: ["dnd2024"] });
     expect(creatableKinds(MOCK_KIND_DESCRIPTORS).map((d) => d.id)).toContain("class");
-    expect(creatableKinds(MOCK_KIND_DESCRIPTORS).map((d) => d.id)).not.toContain("classFeature");
+    expect(creatableKinds(MOCK_KIND_DESCRIPTORS).map((d) => d.id)).toContain("classFeature");
   });
 
   it("a new class's generated features, and the children helpers", () => {
