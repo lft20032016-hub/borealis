@@ -540,7 +540,7 @@ export class MockApi implements Api {
   async spendSpellSlot(a: Parameters<Api["spendSpellSlot"]>[0]) { return this.tracked(a.characterId, (t, sc) => track.spendSlots(t, sc, a.level, a.pact ?? false, a.uses ?? 1)); }
   async restoreSpellSlot(a: Parameters<Api["restoreSpellSlot"]>[0]) { return this.tracked(a.characterId, (t, sc) => track.restoreSlots(t, sc, a.level, a.pact ?? false, a.uses ?? 1)); }
   async setConcentration(a: Parameters<Api["setConcentration"]>[0]) { return this.tracked(a.characterId, (t, sc) => track.setConcentration(t, sc, a.spellId)); }
-  async addTracker(a: Parameters<Api["addTracker"]>[0]) { return this.tracked(a.characterId, (t) => track.addTracker(t, a.name, a.max, a.reset, a.countsUp ?? false)); }
+  async addTracker(a: Parameters<Api["addTracker"]>[0]) { return this.tracked(a.characterId, (t) => track.addTracker(t, a.name, a.max, a.reset, a.countsUp ?? false, a.spellCosts ?? {})); }
   async updateTracker(a: Parameters<Api["updateTracker"]>[0]) { return this.tracked(a.characterId, (t) => track.updateTracker(t, a.trackerId, a.name, a.max, a.reset, a.countsUp ?? false)); }
   async removeTracker(a: Parameters<Api["removeTracker"]>[0]) { return this.tracked(a.characterId, (t) => track.removeTracker(t, a.trackerId)); }
   async spendTracker(a: Parameters<Api["spendTracker"]>[0]) { return this.tracked(a.characterId, (t) => track.spendTracker(t, a.trackerId, a.uses ?? 1)); }
