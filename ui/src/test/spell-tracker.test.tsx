@@ -207,3 +207,27 @@ describe("pact magic row", () => {
     expect(onPress).toHaveBeenLastCalledWith({ pact: true, level: 2, spend: false });
   });
 });
+
+describe.each(LAYOUTS)("custom spell tracker editor (%s)", (_layout, phone) => {
+  it("saves a per-spell-level casting cost table with the tracker", async () => {
+    const { user } = await openPlay("Brannoc", phone);
+    await user.click(await screen.findByRole("button", { name: "Add tracker" }));
+    const dialog = await screen.findByRole("dialog", { name: "Add tracker" });
+    await user.type(within(dialog).getByLabelText("Name"), "Psi Points");
+    const max = within(dialog).getByLabelText("Maximum");
+    await user.clear(max);
+    await user.type(max, "20");
+    await user.click(within(dialog).getByLabelText("Use for spellcasting"));
+    await user.type(within(dialog).getByLabelText("Level 1 cost"), "1");
+    await user.type(within(dialog).getByLabelText("Level 3 cost"), "3");
+    await user.type(within(dialog).getByLabelText("Level 5 cost"), "5");
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByRole("status", { name: /^Psi Points: 20 of 20 left$/ })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Edit Psi Points" }));
+    const edit = await screen.findByRole("dialog", { name: "Edit tracker" });
+    expect((within(edit).getByLabelText("Level 1 cost") as HTMLInputElement).value).toBe("1");
+    expect((within(edit).getByLabelText("Level 3 cost") as HTMLInputElement).value).toBe("3");
+    expect((within(edit).getByLabelText("Level 5 cost") as HTMLInputElement).value).toBe("5");
+  });
+});
