@@ -25,6 +25,21 @@ pub fn element_ref(e: &UElem) -> ElementRef {
     }
 }
 
+/// Active weapon stage data for this inventory instance.
+pub(crate) fn weapon_stage(graph: &Graph<'_>, uid: &str) -> borealis_content::progressions::WeaponStage {
+    let mut evolved = borealis_content::progressions::WeaponStage::default();
+        for (id, stage) in graph.nodes_of_type(crate::universe::STAGE_TYPE) {
+            if graph.item_uid_of(id) == Some(uid) {
+                if let Some(value) = stage.e.el.data.get("progression_weapon") {
+                    if let Ok(overrides) = serde_json::from_value(value.clone()) {
+                        evolved.overlay(&overrides);
+                    }
+                }
+            }
+        }
+    evolved
+}
+
 /// Inventory summary with weights and attunement.
 #[must_use]
 pub fn inventory_snapshot(
@@ -82,6 +97,7 @@ pub fn inventory_snapshot(
         });
         items.push(ItemSnapshot {
             uid: it.uid.clone(),
+            weapon_stage: weapon_stage(graph, &it.uid),
             item: element_ref(e),
             name,
             amount: it.amount,
@@ -219,21 +235,13 @@ pub fn attacks_with(
         if !item_facts(e).weapon || !(wielded || state.inventory.listed_attacks.contains(&it.uid)) {
             continue;
         }
-        let mut evolved = borealis_content::progressions::WeaponStage::default();
-        for (id, stage) in graph.nodes_of_type(crate::universe::STAGE_TYPE) {
-            if graph.item_uid_of(id) == Some(it.uid.as_str()) {
-                if let Some(value) = stage.e.el.data.get("progression_weapon") {
-                    if let Ok(overrides) = serde_json::from_value(value.clone()) {
-                        evolved.overlay(&overrides);
-                    }
-                }
-            }
-        }
+        let evolved = weapon_stage(graph, &it.uid);
         let versatile = it.versatile && wielded;
         let has = |tag: &str| {
             let override_value = match tag {
                 "ID_INTERNAL_WEAPON_PROPERTY_FINESSE" => evolved.finesse,
                 "ID_INTERNAL_WEAPON_PROPERTY_LIGHT" => evolved.light,
+                "ID_INTERNAL_WEAPON_PROPERTY_TWOHANDED" => evolved.two_handed,
                 _ => None,
             };
             override_value.unwrap_or_else(|| e.supports.iter().any(|s| s == tag))
@@ -260,7 +268,7 @@ pub fn attacks_with(
             _ => own_ability,
         });
         let loaded = crate::ammo::loaded(uni, state, e);
-        let enh = weapon_enhancement(&e.el, adorner.map(|a| a.el.as_ref()))
+        let enh = evolved.enhancement.unwrap_or_else(|| weapon_enhancement(&e.el, adorner.map(|a| a.el.as_ref())))
             + loaded.as_ref().map_or(0, |l| l.enhancement);
         let proficient = pact.is_some()
             || crate::item_prof::weapon_proficient(graph, e)

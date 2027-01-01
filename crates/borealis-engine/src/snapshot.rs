@@ -548,6 +548,9 @@ pub struct MulticlassSlots {
 /// An inventory line.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ItemSnapshot {
+    /// Active, per-instance evolution changes (not the catalogue definition).
+    #[serde(default)]
+    pub weapon_stage: borealis_content::progressions::WeaponStage,
     /// Item uid.
     pub uid: String,
     /// Item element.

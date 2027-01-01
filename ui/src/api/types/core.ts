@@ -30,6 +30,7 @@ export type ElementType =
   | "spell"
   | "psionic-ability"
   | "custom-ability"
+  | "progression-stage"
   | "item"
   | "weapon"
   | "armor"

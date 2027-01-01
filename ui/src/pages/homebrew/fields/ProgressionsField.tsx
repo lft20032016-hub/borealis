@@ -2,8 +2,8 @@ import { useState } from "react";
 import type { HomebrewRef } from "../../../api/contract";
 import { ReferencePicker } from "../pickers/ReferencePicker";
 
-type Weapon = { damage?: string; damage_type?: string; versatile?: string; range?: string; finesse?: boolean; light?: boolean };
-type Stage = { weapon?: Weapon; id: string; name: string; description?: string; threshold?: number; grants?: string[]; rules?: unknown[] };
+type Weapon = { damage?: string; damage_type?: string; versatile?: string; range?: string; finesse?: boolean; light?: boolean; two_handed?: boolean; enhancement?: number };
+type Stage = { weapon?: Weapon; armor_bonus?: number; id: string; name: string; description?: string; threshold?: number; grants?: string[]; rules?: unknown[] };
 type Track = { id: string; name: string; advancement?: "manual" | "character_level" | "class_level"; class?: string; cumulative?: boolean; stages: Stage[] };
 type Props = { id: string; value: unknown; onChange: (tracks: Track[]) => void };
 
@@ -42,8 +42,10 @@ export function ProgressionsField({ id, value, onChange }: Props) {
         <label>Description<textarea value={stage.description ?? ""} onChange={e => editStage(i, j, { description: e.target.value })} /></label>
         <details><summary>Weapon attack overrides (items only)</summary>
           {(["damage", "damage_type", "versatile", "range"] as const).map(key => <label key={key}>{({damage: "Damage dice", damage_type: "Damage type", versatile: "Versatile dice", range: "Range"})[key]}<input value={stage.weapon?.[key] ?? ""} placeholder="Inherit" onChange={e => editStage(i, j, { weapon: { ...stage.weapon, [key]: e.target.value || undefined } })} /></label>)}
-          {(["finesse", "light"] as const).map(key => <label key={key}>{key === "finesse" ? "Finesse" : "Light"}<select value={String(stage.weapon?.[key] ?? "")} onChange={e => editStage(i, j, { weapon: { ...stage.weapon, [key]: e.target.value === "" ? undefined : e.target.value === "true" } })}><option value="">Inherit</option><option value="true">Yes</option><option value="false">No</option></select></label>)}
+          {(["finesse", "light", "two_handed"] as const).map(key => <label key={key}>{({finesse:"Finesse",light:"Light",two_handed:"Two-handed"})[key]}<select value={String(stage.weapon?.[key] ?? "")} onChange={e => editStage(i, j, { weapon: { ...stage.weapon, [key]: e.target.value === "" ? undefined : e.target.value === "true" } })}><option value="">Inherit</option><option value="true">Yes</option><option value="false">No</option></select></label>)}
+          <label>Weapon enhancement<input type="number" min={-30} max={30} placeholder="Inherit" value={stage.weapon?.enhancement ?? ""} onChange={e => editStage(i,j,{ weapon:{...stage.weapon,enhancement:e.target.value === "" ? undefined : Number(e.target.value)} })}/></label>
         </details>
+        <label>Item AC bonus<input type="number" min={-30} max={30} placeholder="Inherit" value={stage.armor_bonus ?? ""} onChange={e => editStage(i,j,{armor_bonus:e.target.value === "" ? undefined : Number(e.target.value)})}/></label>
         <p>Granted content</p>
         {(stage.grants ?? []).map(grant => <div key={grant} className="hb-psionic-control"><span>{grant}</span><button type="button" className="btn btn-sm" onClick={() => editStage(i, j, { grants: stage.grants?.filter(g => g !== grant) })}>Remove</button></div>)}
         <button type="button" className="btn btn-sm" onClick={() => setPicking({ track: i, stage: j })}>Add granted feature or content</button>

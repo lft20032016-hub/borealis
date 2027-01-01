@@ -65,6 +65,7 @@ fn grow(
     for i in 0..n.2 {
         let name = tag("item", i);
         s.inventory.items.push(ItemSnapshot {
+            weapon_stage: Default::default(),
             uid: format!("test-item-{i}"),
             item: ElementRef {
                 id: format!("ID_TEST_ITEM_{i}"),

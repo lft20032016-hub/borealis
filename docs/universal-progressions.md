@@ -75,6 +75,12 @@ and light. These override the owning inventory instance's attack calculation,
 not the shared catalog definition. Cumulative tracks inherit previous fields;
 replacement tracks use base item defaults for fields not specified.
 
-Manual stage selection is in the builder; there is not yet a dedicated Play
-progression panel. Weapon overrides affect attack calculations, not every
-inventory/equipment constraint or the base catalog description.
+Manual stages can be changed in the Builder or the dedicated **Play → Progressions**
+tab, where automatic stages are also shown. Weapon overrides also support an integer
+`enhancement` and boolean `two_handed`; the latter frees the off-hand when it becomes
+required, without replacing the weapon instance. For an item stage, `armor_bonus`
+gives a configurable extra AC modifier while the item is active. Cumulative tracks
+inherit the most recent specified modifier rather than stacking the same field.
+Active weapon changes are displayed in inventory and affect the attack calculation.
+Base catalogue entries remain unchanged. Armor category, attunement restrictions,
+and weight remain ordinary item properties, not stage overrides.
