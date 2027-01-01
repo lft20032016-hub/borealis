@@ -20,12 +20,15 @@ function useCast(play: PlayState) {
       ? await run((api, characterId) => api.spendSpellSlot({ characterId, level: choice.level, pact: choice.pact }))
       : choice.kind === "freeCast"
         ? await run((api, characterId) => api.spendResource({ characterId, resourceId: choice.poolId, uses: 1 }))
-        : true;
+        : choice.kind === "customTracker"
+          ? await run((api, characterId) => api.spendTracker({ characterId, trackerId: choice.trackerId, uses: choice.cost }))
+          : true;
     if (!spent) return;
     const concentrates = spell.concentration && play.concentrationSpells.some((c) => c.id === spell.id);
     if (concentrates) await run((api, characterId) => api.setConcentration({ characterId, spellId: spell.id }));
     const how = choice.kind === "free" ? "without a slot" : choice.kind === "freeCast" ? "with its free cast" : choice.kind === "ritual" ? "as a ritual"
-      : choice.pact ? `with a Pact Magic slot (level ${choice.level})` : `with a level ${choice.level} slot`;
+      : choice.kind === "customTracker" ? `with ${choice.trackerName} (level ${choice.castLevel}, cost ${choice.cost})`
+        : choice.pact ? `with a Pact Magic slot (level ${choice.level})` : `with a level ${choice.level} slot`;
     const ended = concentrates && play.concentration && play.concentration.id !== spell.id ? ` ${play.concentration.name} ends.` : "";
     toast.push(`Cast ${spell.name} ${how}.${concentrates ? ` Concentrating on ${spell.name}.` : ""}${ended}`);
   };
@@ -36,7 +39,7 @@ function CastButton({ spell, play, other }: { spell: SpellEntry; play: PlayState
   const choices = castChoices(spell, play, other);
   const preferred = defaultChoice(spell, choices);
   const what = preferred ? choiceLabel(preferred).replace(/ \(\d+ left\)$/, "").toLowerCase() : "choose a slot";
-  const none = other ? "no free cast or slot left" : "no slots left";
+  const none = "no available casting method";
   return (
     <PressButton icon={false} disabled={choices.length === 0} label={choices.length === 0 ? `Cast ${spell.name}: ${none}` : `Cast ${spell.name}, ${what}`}
       menuLabel={`Cast ${spell.name}`} items={choices.map((c) => ({ label: choiceLabel(c), run: () => void cast(spell, c) }))}
