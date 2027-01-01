@@ -9,6 +9,7 @@ import { HitDiceCard } from "./DiceCards";
 import { HitPointsCard } from "./HitPointsCard";
 import { ExhaustionCard, PlayDetail, type PlaySelection, ResourcesCard, SelectionBudgetsCard, TogglesCard } from "./PlayCards";
 import { PlaySplit } from "./PlaySplit";
+import { activeAbilityTabs, tabKey, psionicAbilities } from "../spells/psionicText";
 import { PsionicDetail, PsionicsPanel } from "./PsionicsPanel";
 import { RestBar } from "./RestBar";
 import { RollProvider } from "./rolls/RollContext";
@@ -30,7 +31,7 @@ function tabsFor(s: CharacterSnapshot) {
     { id: "abilities", label: "Abilities" },
     { id: "actions", label: "Actions" },
     ...(s.spellcasting.classes.length > 0 ? [{ id: "spells", label: "Spells" }] : []),
-    ...(s.elements?.some((element) => element.givesPsionics) ? [{ id: "psionics", label: "Psionics" }] : []),
+    ...activeAbilityTabs(s).map((tab) => ({ id: tabKey(tab.id), label: tab.label })),
     { id: "traits", label: "Traits" },
   ];
 }
@@ -93,7 +94,8 @@ function Body({ s }: { s: CharacterSnapshot }) {
   const active = tabs.some((t) => t.id === tab) ? tab : "play";
   const statRow = <StatTiles s={s} />;
   const spell = s.spellcasting.classes.flatMap((c) => c.spells).find((x) => x.id === spellId);
-  const psionic = s.elements?.find((e) => e.element.id === psionicId);
+  const abilityTab = activeAbilityTabs(s).find((entry) => tabKey(entry.id) === active);
+  const psionic = abilityTab && psionicAbilities(s.elements, abilityTab.id).find((e) => e.element.id === psionicId);
   const feature = play.features.find((f) => f.id === featId);
   const panes: Record<string, () => JSX.Element> = {
     // GitHub #2: the rests for the whole page first, then concentration pinned, then the stats and the cards the rests affect:
@@ -112,8 +114,6 @@ function Body({ s }: { s: CharacterSnapshot }) {
       detail={<ActionDetail s={s} pick={action} />} list={<div className="pr-cols"><RollBar s={s} /><ActionsPanel s={s} selected={action} onSelect={setAction} /></div>} />,
     spells: () => <PlaySplit label="Spells" title={spell?.name ?? null} onClose={() => setSpellId(null)}
       detail={<SpellDetail s={s} spellId={spellId} />} list={<div className={`pr-cols ${s.spellcasting.classes.length > 1 ? "" : "pr-one"}`}><RollBar s={s} /><SpellsPanel s={s} selectedId={spellId} onSelect={setSpellId} /></div>} />,
-    psionics: () => <PlaySplit label="Psionics" title={psionic?.element.name ?? null} onClose={() => setPsionicId(null)}
-      detail={<PsionicDetail s={s} psionicId={psionicId} />} list={<div className="pr-cols pr-one"><RollBar s={s} /><PsionicsPanel s={s} selectedId={psionicId} onSelect={setPsionicId} /></div>} />,
     traits: () => <PlaySplit label="Traits" title={feature?.name ?? null} onClose={() => setFeatId(null)} detail={<FeatureDetail feature={feature} />}
       list={<>{statRow}<FeaturesCard features={play.features} selectedId={featId} onSelect={setFeatId} />
         <DefensesCard play={play} /><SensesCard play={play} /><SituationalCard play={play} /></>} />,
@@ -122,7 +122,7 @@ function Body({ s }: { s: CharacterSnapshot }) {
     <div className="v5-page">
       <h1 className="sr-only">Play</h1>
       <Tabs inBand tabs={tabs} active={active} onChange={setTab} label="Play sections" idPrefix="play" />
-      <TabPanel active={active} idPrefix="play">{panes[active]!()}</TabPanel>
+      <TabPanel active={active} idPrefix="play">{abilityTab ? <PlaySplit label={abilityTab.label} title={psionic?.element.name ?? null} onClose={() => setPsionicId(null)} detail={<PsionicDetail s={s} psionicId={psionicId} tabId={abilityTab.id} label={abilityTab.label} />} list={<div className="pr-cols pr-one"><RollBar s={s} /><PsionicsPanel s={s} selectedId={psionicId} onSelect={setPsionicId} tabId={abilityTab.id} label={abilityTab.label} /></div>} /> : panes[active]!()}</TabPanel>
     </div>
   );
 }

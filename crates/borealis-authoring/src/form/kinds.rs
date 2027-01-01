@@ -138,6 +138,8 @@ pub enum Control {
     PsionicControls,
     /// Class-level generic Psionics resource tracking configuration.
     PsionicsTracking,
+    AbilityTabs,
+    AbilityDefinition,
 }
 
 impl Control {
@@ -190,6 +192,8 @@ impl Control {
             Self::Lair => "lair",
             Self::PsionicControls => "psionicControls",
             Self::PsionicsTracking => "psionicsTracking",
+            Self::AbilityTabs => "abilityTabs",
+            Self::AbilityDefinition => "abilityDefinition",
         }
     }
 }
@@ -590,6 +594,12 @@ pub fn kinds() -> &'static [KindDef] {
         all.extend(small::small_kinds());
         all.extend(super::item_kinds::item_kinds());
         all.push(small::other_kind());
+        for kind in &mut all {
+            kind.fields.push(field("abilityTabs", "Custom ability tabs", GENERAL,
+                Control::AbilityTabs, Codec::DataJson("ability_tabs"))
+                .help("Unlock named ability tabs and configure their resources while this element is active.")
+                .default("[]"));
+        }
         all
     })
 }

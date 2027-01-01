@@ -13,7 +13,7 @@ describe("PsionicsTrackingField", () => {
     }} onChange={onChange} />);
     const dice = screen.getAllByLabelText("Die");
     expect((dice[1] as HTMLSelectElement).value).toBe("d20");
-    fireEvent.change(dice[0], { target: { value: "d20" } });
+    fireEvent.change(dice[0]!, { target: { value: "d20" } });
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({
       resource_tracking: expect.objectContaining({
         scaling_dice: expect.objectContaining({ progression: [{ level: 1, value: "d20" }, { level: 20, value: "d20" }] }),

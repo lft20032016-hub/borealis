@@ -404,6 +404,7 @@ const CORE_NOT_OFFERED: &[(&str, &str, &str)] = &[
     ("select", "setters", "setters under a select: kept as is"),
     ("select", "extra", "unknown XML parts: kept as is"),
     ("list", "supports", "a written list offers its own rows"),
+    ("list", "ability_tab", "not meaningful for a written list"),
     (
         "list",
         "optional",
@@ -472,6 +473,7 @@ fn typed_fields() -> [(&'static str, Vec<&'static str>); 3] {
         setters: _,
         extra: _,
         budget: _,
+        ability_tab: _,
     } = SelectRule::default();
     let StatRule {
         name: _,
@@ -524,6 +526,7 @@ fn typed_fields() -> [(&'static str, Vec<&'static str>); 3] {
                 "setters",
                 "extra",
                 "budget",
+                "ability_tab",
             ],
         ),
         (

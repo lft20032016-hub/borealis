@@ -29,12 +29,8 @@ impl AppState {
         uses: u32,
     ) -> ApiResult<CharacterSnapshot> {
         self.mutate(id, |ctx, draft| {
-            let out = commands::spend_resource(
-                &ctx.hub.engine,
-                &draft.character.build,
-                resource,
-                uses,
-            )?;
+            let out =
+                commands::spend_resource(&ctx.hub.engine, &draft.character.build, resource, uses)?;
             apply(draft, out);
             Ok(())
         })
@@ -160,20 +156,12 @@ impl AppState {
                 .hub
                 .element(ability_id)
                 .ok_or_else(|| ApiError::not_found("That Psionic Ability is not installed."))?;
-            if element.ty != "psionic-ability" {
-                return Err(ApiError::invalid(
-                    "Controls can only be changed on a Psionic Ability.",
-                ));
-            }
-            let control = element
-                .data
-                .get("psionics")
-                .and_then(|psionics| psionics.get("play_controls"))
+            let control = borealis_content::ability_tabs::metadata(element)
+                .and_then(|ability| ability.get("play_controls"))
                 .and_then(Value::as_array)
                 .and_then(|rows| {
-                    rows.iter().find(|row| {
-                        row.get("id").and_then(Value::as_str) == Some(control_id)
-                    })
+                    rows.iter()
+                        .find(|row| row.get("id").and_then(Value::as_str) == Some(control_id))
                 })
                 .ok_or_else(|| {
                     ApiError::not_found("That control is not defined by this ability.")
@@ -201,9 +189,7 @@ impl AppState {
                 }
                 Some("checkbox") if value.is_boolean() => {}
                 Some("checkbox") => {
-                    return Err(ApiError::invalid(
-                        "A checkbox value must be true or false.",
-                    ));
+                    return Err(ApiError::invalid("A checkbox value must be true or false."));
                 }
                 _ => {
                     return Err(ApiError::invalid(

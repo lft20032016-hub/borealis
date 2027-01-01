@@ -211,3 +211,54 @@ resource IDs. Shared spending validates the limit and available uses.
 The Homebrew Creator exposes an optional fixed limit on the pool block.
 Progression-driven generic definitions, tab catalogs, migration, and generic
 scaling dice controls remain subsequent implementation work within this PR.
+
+### Content-defined catalog implementation
+
+A class, feat, feature, or other active element can declare `data.ability_tabs`
+as an array of definitions. Each has a stable `id`, a display `label`,
+an optional `resource_id`, optional `resource_tracking` and optional
+`order_progression`. The runtime uses the owning manager's class or character
+level, never the tab label. Explicit resource IDs allow abilities to reference
+the pool from normal resource-cost rules. Without one, the key is
+`ability:<owner-element-id>:<tab-id>`.
+
+An element of type `Custom Ability` declares `data.ability.tab` to identify
+its catalog, optional category/order/activation, augmentations and Play
+controls. A select rule with `type: "Custom Ability"` and `ability_tab: "<id>"`
+offers candidates from that catalog in addition to existing supports and
+prerequisite checks. Several tabs can coexist. Active grants determine tab
+visibility, and only acquired abilities appear in Play.
+
+Example (synthetic, not bundled content):
+```json
+{
+  "data": {
+    "ability_tabs": [{
+      "id": "techniques",
+      "label": "Techniques",
+      "resource_id": "focus",
+      "resource_tracking": {
+        "mode": "points_with_limit",
+        "points": {
+          "name": "Focus",
+          "maximum": [{"level": 1, "value": 3}, {"level": 5, "value": 8}],
+          "spend_limit": [{"level": 1, "value": 1}, {"level": 5, "value": 3}],
+          "recovery": "short_rest"
+        }
+      }
+    }]
+  },
+  "rules": [{
+    "kind": "select",
+    "type": "Custom Ability",
+    "name": "Technique",
+    "ability_tab": "techniques",
+    "number": 1
+  }]
+}
+```
+
+Legacy `gives_psionics`, `data.psionics`, `Psionic Ability` and
+`psionics:<class-id>` remain readable. The compatibility tab uses the same
+snapshot and Play rendering as new tabs; old saved manual control keys are
+retained. The DM extra-add UI is available for unlocked generic ability catalogs, filtered by catalog ID; legacy Psionics retains its old proxy identity.

@@ -306,6 +306,8 @@ pub struct SelectionBudgetSummary {
 pub struct SelectionSlot {
     pub id: String,
     pub tab: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ability_tab: Option<String>,
     pub group_id: Option<String>,
     /// The multiclass a slot is grouped under; for a spell slot that feeds no class, its source
     /// (`Magic Initiate (Cleric)`).
@@ -838,8 +840,15 @@ pub struct AbilityLineDto {
 pub struct RegisteredElementDto {
     pub element: ElementRef,
     pub gives_psionics: bool,
+    pub manager_level: u32,
     /// Structured catalog metadata for this element, when it defines Psionics data.
     pub psionics: Option<Value>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub ability_tabs: Vec<borealis_content::ability_tabs::AbilityTab>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ability: Option<Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ability_tab: Option<String>,
     pub index: usize,
     pub parent: Option<usize>,
     pub acquired: String,

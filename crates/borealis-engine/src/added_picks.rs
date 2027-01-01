@@ -40,6 +40,8 @@ pub enum AddedKind {
     Proficiency,
     /// A psionic ability (Magic, Psionics).
     Psionic,
+    /// An ability from an author-defined catalog.
+    CustomAbility,
 }
 
 impl AddedKind {
@@ -52,6 +54,7 @@ impl AddedKind {
             Self::Language => "Language",
             Self::Proficiency => "Proficiency",
             Self::Psionic => "Psionic Ability",
+            Self::CustomAbility => "Custom Ability",
         }
     }
 
@@ -64,6 +67,7 @@ impl AddedKind {
             Self::Language,
             Self::Proficiency,
             Self::Psionic,
+            Self::CustomAbility,
         ]
         .into_iter()
         .find(|k| k.element_type() == ty)
@@ -91,6 +95,8 @@ pub struct AddOption {
     /// class's lists, of a level the class casts). False only while "Ignore feat
     /// prerequisites" is on: otherwise such an option is not offered.
     pub qualifies: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ability_tab: Option<String>,
 }
 
 /// One pick added in the builder, as the snapshot lists it.
@@ -108,6 +114,8 @@ pub struct AddedPickSnapshot {
     /// The element is registered on the character. False while it is withheld: its
     /// prerequisites fail and "Ignore feat prerequisites" is off (or its content is missing).
     pub applied: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ability_tab: Option<String>,
     /// HR3: it applies only because "Ignore feat prerequisites" is on.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub prerequisites_unmet: bool,
@@ -242,6 +250,16 @@ pub(crate) fn options(
         .map(|p| p.target)
         .filter(|t| graph.offers_edition(t))
         .filter(|t| {
+            kind != AddedKind::CustomAbility
+                || borealis_content::ability_tabs::ability_tab(&t.el).is_some_and(|id| {
+                    graph.nodes.iter().filter(|node| node.alive).any(|node| {
+                        borealis_content::ability_tabs::tabs(&node.e.el)
+                            .iter()
+                            .any(|tab| tab.id == id)
+                    })
+                })
+        })
+        .filter(|t| {
             !graph
                 .restricted
                 .is_restricted_element(&t.el.source, &t.el.ty)
@@ -266,6 +284,7 @@ fn option(t: &UElem, kind: AddedKind, qualifies: bool) -> AddOption {
         level: (kind == AddedKind::Spell).then(|| crate::spells::spell_level(t)),
         group: (kind == AddedKind::Proficiency).then(|| proficiency_group(&t.el).to_string()),
         qualifies,
+        ability_tab: borealis_content::ability_tabs::ability_tab(&t.el).map(str::to_string),
     }
 }
 
@@ -309,6 +328,8 @@ pub(crate) fn snapshots(
                 element: crate::gear::element_ref(target),
                 spellcasting: cast,
                 applied: node.is_some(),
+                ability_tab: borealis_content::ability_tabs::ability_tab(&target.el)
+                    .map(str::to_string),
                 prerequisites_unmet: node
                     .is_some_and(|(i, _)| graph.added_target_needs_override(i)),
             })
