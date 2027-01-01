@@ -315,7 +315,7 @@ export interface ApiMethods {
   /** Adds a custom tracker: name 1-60 characters (bidi and zero-width characters are stripped), max 1-999. */
   addTracker(args: Cid & { name: string; max: number; reset: PlayTrackerReset; countsUp?: boolean; spellCosts?: Record<string, number> }): Promise<CharacterSnapshot>;
   /** Renames a tracker or changes its maximum (the used count is clamped), reset or direction. */
-  updateTracker(args: Cid & { trackerId: string; name: string; max: number; reset: PlayTrackerReset; countsUp?: boolean }): Promise<CharacterSnapshot>;
+  updateTracker(args: Cid & { trackerId: string; name: string; max: number; reset: PlayTrackerReset; countsUp?: boolean; spellCosts?: Record<string, number> }): Promise<CharacterSnapshot>;
   removeTracker(args: Cid & { trackerId: string }): Promise<CharacterSnapshot>;
   /** Marks `uses` (default 1) more pips used (gained, for a tracker that counts up). */
   spendTracker(args: Cid & { trackerId: string; uses?: number }): Promise<CharacterSnapshot>;
