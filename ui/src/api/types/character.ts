@@ -76,6 +76,7 @@ export interface SelectionSlot {
   /** Stable key = (owner element, rule index, ordinal). */
   id: string;
   tab: BuilderTab;
+  abilityTab?: string;
   /** Class-slot id this slot is grouped under (multiclass), else null. */
   groupId: string | null;
   /** The multiclass label of a grouped slot; for a spell slot with no class (`classSlotId` null), its source ("Magic Initiate (Cleric)"). */
@@ -626,7 +627,8 @@ export type PsionicPlayControl =
   | { id: string; kind: "checkbox"; label: string; description?: string; default_checked?: boolean };
 
 export interface PsionicMetadata {
-  category?: "power" | "talent" | "discipline" | "mode" | "psionic_spell" | "other";
+  category?: string;
+  tab?: string;
   order?: number;
   tier?: string | Record<string, unknown>;
   at_will?: boolean;
@@ -641,14 +643,27 @@ export interface PsionicMetadata {
   resource_tracking?: {
     mode: "none" | "points_with_limit" | "scaling_dice";
     points?: { name: string; maximum: { level: number; value: number }[]; spend_limit: { level: number; value: number }[]; recovery: "never" | "short_rest" | "long_rest" };
-    scaling_dice?: { progression: { level: number; value: string }[]; pool_enabled: boolean; pool_count: { level: number; value: number }[]; recovery: "never" | "short_rest" | "long_rest" };
+    scaling_dice?: { name?: string; cost_per_roll?: number; progression: { level: number; value: string }[]; pool_enabled: boolean; pool_count: { level: number; value: number }[]; recovery: "never" | "short_rest" | "long_rest" };
   };
+}
+
+/** A content-defined custom ability tab and optional owner-scoped resource. */
+export interface AbilityTabDefinition {
+  id: string;
+  label: string;
+  resource_id?: string;
+  resource_tracking?: PsionicMetadata["resource_tracking"];
+  order_progression?: PsionicOrderProgression[];
 }
 
 /** One active element in the character's registered feature tree. */
 export interface RegisteredElementSnapshot {
   element: ElementRef;
   givesPsionics: boolean;
+  managerLevel?: number;
+  abilityTabs?: AbilityTabDefinition[];
+  abilityTab?: string;
+  ability?: PsionicMetadata;
   psionics?: PsionicMetadata | null;
   index: number;
   parent: number | null;
@@ -700,13 +715,14 @@ export interface CharacterSnapshot {
 }
 
 /** B3: the kinds of extra the builder's Add actions add. */
-export type AddedKind = "feat" | "spell" | "language" | "proficiency" | "psionic";
+export type AddedKind = "feat" | "spell" | "language" | "proficiency" | "psionic" | "custom_ability";
 
 /** B3: a pick added in the builder for an extra the DM grants. */
 export interface AddedPick {
   /** The line that holds it (what `removePick` names). */
   inventoryId: string;
   kind: AddedKind;
+  abilityTab?: string;
   elementId: string;
   name: string;
   sourceName: string;
@@ -720,6 +736,7 @@ export interface AddedPick {
 
 /** B3: one row of an Add dialog. */
 export interface AddPickOption {
+  abilityTab?: string;
   id: string;
   name: string;
   sourceName: string;

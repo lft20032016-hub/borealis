@@ -431,6 +431,9 @@ pub(super) fn other_kind() -> KindDef {
         )
         .picker(SETTER_NAMES)
         .help("Each property is a name and a value; the names other elements of this type use are offered."),
+        field("abilityDefinition", "Custom ability", GENERAL,
+            Control::AbilityDefinition, Codec::DataJson("ability"))
+            .help("Assign the ability to a tab and define its activation, augmentation and Play controls."),
         field(
             "playControls",
             "Play controls",

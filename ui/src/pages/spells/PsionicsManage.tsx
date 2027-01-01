@@ -9,7 +9,7 @@ import { AddedPicks } from "../builder/AddedPicks";
 import { PickerFilterBar } from "../builder/PickerFilterBar";
 import { usePickerRows } from "../builder/usePickerRows";
 import { Glyph } from "../equipment/Glyph";
-import { psionicAbilities, psionicText } from "./psionicText";
+import { psionicAbilities, psionicText, slotAbilityTab, tabsOf } from "./psionicText";
 import { sourceOf } from "./SlotsTable";
 import { Band } from "./TwoPane";
 import "../equipment/equipment.css";
@@ -43,10 +43,10 @@ function AbilityGrid({ characterId, slot, picked, onPick }: PickProps & { charac
   return (
     <>
       {slot.hint && <p className="sp-info">{slot.hint}</p>}
-      {picker.showBar && <PickerFilterBar title="psionic abilities" filter={picker.filter} onChange={picker.setFilter}
+      {picker.showBar && <PickerFilterBar title="abilities" filter={picker.filter} onChange={picker.setFilter}
         sources={picker.sources} editions={picker.editions} cleared={picker.cleared} shown={visible.length} total={rows.length} />}
       <div className="ap-scroll sp-main">
-        <table className="ap-grid eq-grid sp-grid" aria-label={`${slot.title} eligible Psionic Abilities`}>
+        <table className="ap-grid eq-grid sp-grid" aria-label={`${slot.title} eligible abilities`}>
           <thead>
             <tr>
               <th scope="col" className="sp-ck"><Glyph name="check" label="Chosen" /></th>
@@ -58,7 +58,7 @@ function AbilityGrid({ characterId, slot, picked, onPick }: PickProps & { charac
           <tbody>
             {options.error && <tr className="ap-empty-row"><td colSpan={4} role="alert">{options.error}</td></tr>}
             {!options.error && visible.length === 0 && <tr className="ap-empty-row"><td colSpan={4}>
-              {options.loading ? "Loading..." : rows.length === 0 ? "No eligible Psionic Abilities for this selection." : "Nothing matches these filters."}
+              {options.loading ? "Loading..." : rows.length === 0 ? "No eligible abilities for this selection." : "Nothing matches these filters."}
             </td></tr>}
             {visible.map((row) => {
               const o = row.shown;
@@ -87,32 +87,33 @@ function AbilityGrid({ characterId, slot, picked, onPick }: PickProps & { charac
 }
 
 /** Magic > Psionics: laid out as the Spellcasting tab (options, known list, DM extras, then the selection slots). */
-export function PsionicsManage({ classes, picked, onPick, current, onCurrent }: PickProps & {
+export function PsionicsManage({ classes, picked, onPick, current, onCurrent, tabId = "psionics", label = "Psionics" }: PickProps & {
+  tabId?: string; label?: string;
   classes: ClassSpellcasting[]; current: string | null; onCurrent: (slotId: string) => void;
 }) {
   const { snapshot, mutate, busy } = useCharacter();
   if (!snapshot) return null;
-  const slots = snapshot.slots.filter((s) => s.tab === "psionics");
+  const slots = snapshot.slots.filter((s) => slotAbilityTab(s) === tabId);
   // a slot is always highlighted, so the grid has options to list: the clicked one, else the first open one
   const hot = slots.find((s) => s.id === current) ?? slots.find((s) => !s.chosen) ?? slots[0];
-  const known = psionicAbilities(snapshot.elements);
+  const known = psionicAbilities(snapshot.elements, tabId);
   const stats: [string, string | number][] = (snapshot.elements ?? []).flatMap((entry) => {
-    const level = snapshot.level.classes.find((c) => c.classId === entry.element.id)?.level ?? 0;
-    const row = (entry.psionics?.order_progression ?? []).filter((r) => r.class_level <= level).sort((a, b) => b.class_level - a.class_level)[0];
+    const level = entry.managerLevel ?? snapshot.level.classes.find((c) => c.classId === entry.element.id)?.level ?? snapshot.level.total;
+    const row = (tabsOf(entry).find((tab) => tab.id === tabId)?.order_progression ?? []).filter((r) => r.class_level <= level).sort((a, b) => b.class_level - a.class_level)[0];
     return row ? [[`${entry.element.name} max order:`, row.maximum_order] as [string, number]] : [];
   });
   stats.push(["Chosen:", `${slots.filter((s) => s.chosen).length}/${slots.length}`], ["Known:", known.length]);
 
   return (
     <>
-      <section className="sp-block" aria-label="Psionics management">
+      <section className="sp-block" aria-label={`${label} management`}>
         <span className="sp-bar on" aria-hidden="true" />
         <div className="sp-col">
           <div className="sp-main-wrap">
-            <Band title="Psionics" stats={stats} />
+            <Band title={label} stats={stats} />
             {hot
               ? <AbilityGrid key={hot.id} characterId={snapshot.id} slot={hot} picked={picked} onPick={onPick} />
-              : <p className="sp-info">No Psionic Ability selection slots are configured for this character.</p>}
+              : <p className="sp-info">No ability selection slots are configured for this character.</p>}
           </div>
           <section className="sp-known" aria-label="Known abilities">
             <h3 className="sp-known-h">Known abilities</h3>
@@ -125,11 +126,11 @@ export function PsionicsManage({ classes, picked, onPick, current, onCurrent }: 
               ))}
             </ul>
           </section>
-          <AddedPicks kind="psionic" onDescribe={onPick} />
+          {tabId === "psionics" ? <AddedPicks kind="psionic" onDescribe={onPick} /> : <AddedPicks kind="custom_ability" abilityTab={tabId} onDescribe={onPick} />}
         </div>
       </section>
       {slots.length > 0 && (
-        <section className="sp-slots-sec" aria-label="Psionic selection slots">
+        <section className="sp-slots-sec" aria-label={`${label} selection slots`}>
           <div className="ap-band">
             <h2>Selection slots</h2>
             <span className="ap-stats"><span>Available:<b>{slots.filter((s) => !s.chosen).length} / {slots.length}</b></span></span>
@@ -144,7 +145,7 @@ export function PsionicsManage({ classes, picked, onPick, current, onCurrent }: 
                 <tr>
                   <th scope="col" className="sp-ck"><Glyph name="check" label="Chosen" /></th>
                   <th scope="col">Name</th><th scope="col">Selected ability</th><th scope="col" className="al-c">Gained on level</th>
-                  <th scope="col" className="grow">Psionics source</th>
+                  <th scope="col" className="grow">Source</th>
                 </tr>
               </thead>
               <tbody>

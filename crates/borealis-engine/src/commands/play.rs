@@ -32,6 +32,26 @@ fn rested(rt: &Runtime, state: &CharacterState, rest: Rest) -> CmdResult {
     Ok(CommandOutcome::new(next))
 }
 
+/// Validate a spend against the active pool, regardless of its content source.
+fn validate_spend(r: &ResourceSnapshot, n: u32) -> Result<(), CommandError> {
+    if n == 0 {
+        return Err(CommandError::Level("Spend at least one use.".into()));
+    }
+    if let Some(limit) = r.max_per_activation {
+        if n > limit {
+            return Err(CommandError::Level(format!(
+                "This activation can spend at most {limit}."
+            )));
+        }
+    }
+    if u32::try_from(r.current).unwrap_or(0) < n {
+        return Err(CommandError::Level(format!(
+            "{} has {} of {} uses left", r.name, r.current, r.max
+        )));
+    }
+    Ok(())
+}
+
 /// Expend `n` uses of a resource.
 ///
 /// # Errors
@@ -39,13 +59,7 @@ fn rested(rt: &Runtime, state: &CharacterState, rest: Rest) -> CmdResult {
 pub fn spend_resource(engine: &Engine, state: &CharacterState, id: &str, n: u32) -> CmdResult {
     let snap = engine.derive_with(state, false);
     let r = resource(&snap, id)?;
-    let n_i = i32::try_from(n).unwrap_or(i32::MAX);
-    if r.current < n_i {
-        return Err(CommandError::Level(format!(
-            "{} has {} of {} uses left",
-            r.name, r.current, r.max
-        )));
-    }
+    validate_spend(r, n)?;
     let mut rt = Runtime::from_state(state);
     let used = rt.used_of(id) + n;
     rt.used.insert(id.to_string(), used);
@@ -88,12 +102,7 @@ pub fn set_toggle(engine: &Engine, state: &CharacterState, id: &str, on: bool) -
         return done(&rt, state);
     }
     if let Some(pool) = snap.resources.iter().find(|r| r.id == id) {
-        if pool.current < 1 {
-            return Err(CommandError::Level(format!(
-                "{} has {} of {} uses left",
-                pool.name, pool.current, pool.max
-            )));
-        }
+        validate_spend(pool, 1)?;
         let used = rt.used_of(id) + 1;
         rt.used.insert(id.to_string(), used);
     }

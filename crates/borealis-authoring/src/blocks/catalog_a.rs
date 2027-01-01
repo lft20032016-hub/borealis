@@ -120,6 +120,7 @@ pub(super) const CORE: &[BlockSpec] = &[
                 .help("The elements offered: those with these tags, such as Fighting Style or Wizard."),
             f("budget", "Shared point budget", C::Text)
                 .help("The name of a shared selection_budget rule. Select rules with the same name spend from one pool."),
+            f("ability_tab", "Ability tab ID", C::Text).help("For Custom Ability selections: the ID of an unlocked ability tab."),
             f("optional", "May stay empty", C::Check).help("The player can leave the choice open without a warning."),
             f("default", "Suggested pick", C::Reference { types: &[] })
                 .help("Shown first as the suggestion; the player can still pick another."),

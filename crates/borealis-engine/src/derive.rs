@@ -542,6 +542,10 @@ impl<'u> Evaluation<'u> {
                     owner: element_ref(n.e),
                     name: rule.name.clone(),
                     ty: rule.ty.clone(),
+                    ability_tab: rule
+                        .ability_tab
+                        .clone()
+                        .or_else(|| (rule.ty == "Psionic Ability").then(|| "psionics".into())),
                     level: rule.level.unwrap_or(1),
                     number: rule.number.unwrap_or(1),
                     optional,
@@ -609,6 +613,7 @@ impl<'u> Evaluation<'u> {
                 RegisteredElement {
                     element: element_ref(node.e),
                     gives_psionics: node.e.el.gives_psionics,
+                    manager_level: self.graph.mgr_level(node.mgr),
                     index: index[n],
                     parent: node.parent.and_then(|p| index.get(&p).copied()),
                     acquired: match node.origin {

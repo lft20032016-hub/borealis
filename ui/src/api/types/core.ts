@@ -29,6 +29,7 @@ export type ElementType =
   | "proficiency"
   | "spell"
   | "psionic-ability"
+  | "custom-ability"
   | "item"
   | "weapon"
   | "armor"

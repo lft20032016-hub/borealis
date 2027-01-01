@@ -527,6 +527,7 @@ pub const KNOWN_KINDS: &[KindSpec] = &[
             "id",
             "name",
             "max",
+            "max_per_activation",
             "recharge",
             "regain",
             "alt_regain",

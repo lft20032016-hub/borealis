@@ -7,7 +7,7 @@ import { setStatus } from "../../state/status";
 import { AddPickDialog, KIND_NOUN } from "./AddPickDialog";
 import "./builder.css";
 
-const PLURAL: Record<AddedKind, string> = { feat: "feats", spell: "spells", language: "languages", proficiency: "proficiencies", psionic: "psionics" };
+const PLURAL: Record<AddedKind, string> = { feat: "feats", spell: "spells", language: "languages", proficiency: "proficiencies", psionic: "psionics", custom_ability: "abilities" };
 
 /** The notice of a pick kept but not applied (its prerequisites fail while the house rule is off), as HR3's slot notice. */
 export const withheldText = (name: string): string =>
@@ -22,6 +22,7 @@ export interface AddedPicksProps {
   kind: AddedKind;
   /** A spell section's spellcasting class (its name). */
   spellcasting?: string;
+  abilityTab?: string;
   /** Shows a pick in the page's description pane. */
   onDescribe?: (elementId: string) => void;
 }
@@ -31,11 +32,11 @@ export interface AddedPicksProps {
  * line (as a picker's footer) with the "Added" tag and a remove button. Aurora keeps such extras as "Additional ..."
  * items in the equipment list; Borealis lists them where the kind is built instead (they stay out of the inventory).
  */
-export function AddedPicks({ kind, spellcasting, onDescribe }: AddedPicksProps) {
+export function AddedPicks({ kind, spellcasting, abilityTab, onDescribe }: AddedPicksProps) {
   const { snapshot, mutate, busy } = useCharacter();
   const [adding, setAdding] = useState(false);
   if (!snapshot) return null;
-  const picks = picksOf(snapshot.addedPicks ?? [], kind, spellcasting);
+  const picks = picksOf(snapshot.addedPicks ?? [], kind, spellcasting).filter(p => !abilityTab || p.abilityTab === abilityTab);
   const noun = KIND_NOUN[kind];
   const addLabel = spellcasting ? `Add ${spellcasting} Spell` : `Add ${noun}`;
   const remove = async (p: AddedPick) => {
@@ -68,7 +69,7 @@ export function AddedPicks({ kind, spellcasting, onDescribe }: AddedPicksProps) 
             ))}
           </ul>
         )}
-      {adding && <AddPickDialog kind={kind} spellcasting={spellcasting} onClose={() => setAdding(false)} onAdded={(id) => onDescribe?.(id)} />}
+      {adding && <AddPickDialog kind={kind} spellcasting={spellcasting} abilityTab={abilityTab} onClose={() => setAdding(false)} onAdded={(id) => onDescribe?.(id)} />}
     </section>
   );
 }

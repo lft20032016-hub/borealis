@@ -546,7 +546,7 @@ fn describe_regain(r: &RegainRule) -> String {
 pub const PSIONIC_RESOURCE_ID_PREFIX: &str = "psionics:";
 
 /// Resolve a class-level progression row to its value.
-fn psionic_progression_value(rows: Option<&Value>, class_level: u32) -> Option<i32> {
+fn configured_progression_value(rows: Option<&Value>, class_level: u32) -> Option<i32> {
     rows?
         .as_array()?
         .iter()
@@ -559,100 +559,137 @@ fn psionic_progression_value(rows: Option<&Value>, class_level: u32) -> Option<i
         .map(|(_, value)| value)
 }
 
-/// Class-owned resource pools use the same saved resource state, commands and rest
-/// lifecycle as every other limited-use resource.
-fn psionic_resource_snapshots(graph: &Graph<'_>) -> Vec<ResourceSnapshot> {
-    let mut out = Vec::new();
+/// Derive a configured pool using the same resource snapshot and lifecycle as ordinary rules.
+fn configured_pool(
+    graph: &Graph<'_>,
+    element: &Element,
+    tracking: &Value,
+    resource_id: String,
+    level: u32,
+) -> Option<ResourceSnapshot> {
+    let (name, maximum, recovery, max_per_activation) = match tracking.get("mode")?.as_str()? {
+        "points_with_limit" => {
+            let points = tracking.get("points")?;
+            (
+                points
+                    .get("name")
+                    .and_then(Value::as_str)
+                    .filter(|name| !name.trim().is_empty())
+                    .unwrap_or(if resource_id.starts_with(PSIONIC_RESOURCE_ID_PREFIX) {
+                        "Psionic Points"
+                    } else {
+                        "Points"
+                    })
+                    .to_string(),
+                configured_progression_value(points.get("maximum"), level)?,
+                points
+                    .get("recovery")
+                    .and_then(Value::as_str)
+                    .unwrap_or("long_rest"),
+                configured_progression_value(points.get("spend_limit"), level)
+                    .and_then(|value| u32::try_from(value).ok())
+                    .unwrap_or(0),
+            )
+        }
+        "scaling_dice" => {
+            let dice = tracking.get("scaling_dice")?;
+            if dice.get("pool_enabled").and_then(Value::as_bool) != Some(true) {
+                return None;
+            }
+            (
+                dice.get("name")
+                    .and_then(Value::as_str)
+                    .filter(|name| !name.trim().is_empty())
+                    .unwrap_or("Scaling Dice")
+                    .to_string(),
+                configured_progression_value(dice.get("pool_count"), level)?,
+                dice.get("recovery")
+                    .and_then(Value::as_str)
+                    .unwrap_or("long_rest"),
+                dice.get("cost_per_roll")
+                    .and_then(Value::as_u64)
+                    .and_then(|n| u32::try_from(n).ok())
+                    .filter(|n| *n > 0)
+                    .unwrap_or(1),
+            )
+        }
+        _ => return None,
+    };
+    let maximum = maximum.clamp(0, 999);
+    let used = i32::try_from(graph.runtime.used_of(&resource_id)).unwrap_or(i32::MAX);
+    let short_rest = recovery == "short_rest";
+    let restores_on_rest = matches!(recovery, "short_rest" | "long_rest");
+    Some(ResourceSnapshot {
+        id: resource_id,
+        name,
+        max: maximum,
+        current: (maximum - used).max(0),
+        max_per_activation: Some(max_per_activation),
+        source: element.name.clone(),
+        recharge: if restores_on_rest {
+            vec![recovery.to_string()]
+        } else {
+            Vec::new()
+        },
+        short_rest_regain: short_rest.then_some(maximum),
+        long_rest_regain_all: restores_on_rest,
+        other_regain: if restores_on_rest {
+            Vec::new()
+        } else {
+            vec!["Manual restoration".into()]
+        },
+        rolled: None,
+    })
+}
+
+/// Resources declared by active ability-tab grants. Legacy class-owned data keeps its saved key.
+fn configured_resource_snapshots(graph: &Graph<'_>) -> Vec<ResourceSnapshot> {
+    let mut out = Vec::<ResourceSnapshot>::new();
     for id in graph.preorder() {
         let node = &graph.nodes[id];
         let element = node.e.el.as_ref();
-        if !matches!(element.ty.as_str(), "Class" | "Multiclass") {
-            continue;
+        let mut tabs = borealis_content::ability_tabs::tabs(element);
+        // Earlier packs could define tracking without setting gives_psionics.
+        if matches!(element.ty.as_str(), "Class" | "Multiclass")
+            && !tabs.iter().any(|tab| tab.id == "psionics")
+        {
+            if let Some(tracking) = element
+                .data
+                .get("psionics")
+                .and_then(|p| p.get("resource_tracking"))
+            {
+                tabs.push(borealis_content::ability_tabs::AbilityTab {
+                    id: "psionics".into(),
+                    label: "Psionics".into(),
+                    resource_id: Some(format!("{PSIONIC_RESOURCE_ID_PREFIX}{}", element.id)),
+                    resource_tracking: Some(tracking.clone()),
+                    order_progression: None,
+                });
+            }
         }
-        let Some(tracking) = element
-            .data
-            .get("psionics")
-            .and_then(|psionics| psionics.get("resource_tracking"))
-        else {
-            continue;
-        };
-        let class_level = graph
-            .class_levels
-            .get(&element.name.trim().to_lowercase())
-            .copied()
-            .unwrap_or(0)
-            .max(0) as u32;
-        let mode = tracking.get("mode").and_then(Value::as_str).unwrap_or("none");
-        let (name, maximum, recovery) = match mode {
-            "points_with_limit" => {
-                let Some(points) = tracking.get("points") else { continue };
-                let Some(maximum) =
-                    psionic_progression_value(points.get("maximum"), class_level)
-                else {
-                    continue;
+        for tab in tabs {
+            let Some(tracking) = tab.resource_tracking.as_ref() else {
+                continue;
+            };
+            let resource_id = borealis_content::ability_tabs::resource_id(element, &tab);
+            let level =
+                if tab.id == "psionics" && matches!(element.ty.as_str(), "Class" | "Multiclass") {
+                    graph
+                        .class_levels
+                        .get(&element.name.trim().to_lowercase())
+                        .copied()
+                        .unwrap_or(0)
+                        .max(0) as u32
+                } else {
+                    graph.mgr_level(node.mgr)
                 };
-                (
-                    points
-                        .get("name")
-                        .and_then(Value::as_str)
-                        .filter(|name| !name.trim().is_empty())
-                        .unwrap_or("Psionic Points")
-                        .to_string(),
-                    maximum,
-                    points
-                        .get("recovery")
-                        .and_then(Value::as_str)
-                        .unwrap_or("long_rest"),
-                )
+            if out.iter().any(|r| r.id == resource_id) {
+                continue;
             }
-            "scaling_dice" => {
-                let Some(dice) = tracking.get("scaling_dice") else { continue };
-                if dice.get("pool_enabled").and_then(Value::as_bool) != Some(true) {
-                    continue;
-                }
-                let Some(maximum) =
-                    psionic_progression_value(dice.get("pool_count"), class_level)
-                else {
-                    continue;
-                };
-                (
-                    "Scaling Dice".to_string(),
-                    maximum,
-                    dice.get("recovery")
-                        .and_then(Value::as_str)
-                        .unwrap_or("long_rest"),
-                )
+            if let Some(pool) = configured_pool(graph, element, tracking, resource_id, level) {
+                out.push(pool);
             }
-            _ => continue,
-        };
-        let maximum = maximum.clamp(0, 999);
-        let resource_id = format!("{PSIONIC_RESOURCE_ID_PREFIX}{}", element.id);
-        let used = i32::try_from(graph.runtime.used_of(&resource_id)).unwrap_or(i32::MAX);
-        let short_rest = recovery == "short_rest";
-        let restores_on_rest = matches!(recovery, "short_rest" | "long_rest");
-        let recharge = if short_rest {
-            vec!["short_rest".to_string()]
-        } else if recovery == "long_rest" {
-            vec!["long_rest".to_string()]
-        } else {
-            Vec::new()
-        };
-        out.push(ResourceSnapshot {
-            id: resource_id,
-            name,
-            max: maximum,
-            current: (maximum - used).max(0),
-            source: element.name.clone(),
-            recharge,
-            short_rest_regain: short_rest.then_some(maximum),
-            long_rest_regain_all: restores_on_rest,
-            other_regain: if recovery == "never" {
-                vec!["Manual restoration".to_string()]
-            } else {
-                Vec::new()
-            },
-            rolled: None,
-        });
+        }
     }
     out
 }
@@ -713,6 +750,16 @@ pub fn resource_snapshots(
                 max,
                 current: (max - i32::try_from(graph.runtime.used_of(rid)).unwrap_or(0)).max(0),
                 source: el.name.clone(),
+                max_per_activation: c
+                    .fields
+                    .get("max_per_activation")
+                    .filter(|value| !value.is_null())
+                    .map(|value| {
+                        value
+                            .as_u64()
+                            .and_then(|n| u32::try_from(n).ok())
+                            .unwrap_or(0)
+                    }),
                 long_rest_regain_all: recharge.iter().any(|x| x == "long_rest")
                     || recharge.is_empty(),
                 recharge,
@@ -733,7 +780,11 @@ pub fn resource_snapshots(
     }
     let derived = crate::usage::usage_resources(graph, stats, &out);
     out.extend(derived);
-    out.extend(psionic_resource_snapshots(graph));
+    for pool in configured_resource_snapshots(graph) {
+        if !out.iter().any(|r| r.id == pool.id) {
+            out.push(pool);
+        }
+    }
     out
 }
 

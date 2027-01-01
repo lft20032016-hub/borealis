@@ -27,6 +27,8 @@ export interface PlayResource {
   name: string;
   max: number;
   current: number;
+  /** Maximum spend in one activation; omitted means uncapped. */
+  maxPerActivation?: number;
   source: string;
   /** short_rest, long_rest, initiative, ... */
   recharge: string[];

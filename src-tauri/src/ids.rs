@@ -80,7 +80,8 @@ pub fn ui_type(content_type: &str) -> &'static str {
         "Skill" => "skill",
         "Proficiency" => "proficiency",
         "Spell" => "spell",
-        "Psionic Ability" => "psionic-ability",
+        "Psionic Ability" | "psionic-ability" => "psionic-ability",
+        "Custom Ability" => "custom-ability",
         "Item" | "Equipment Package" => "item",
         "Weapon" => "weapon",
         "Armor" => "armor",
@@ -106,7 +107,7 @@ pub fn tab_for(content_type: &str) -> &'static str {
         "Proficiency" | "Skill" => "proficiencies",
         "Companion" => "companion",
         "Spell" => "spells",
-        "Psionic Ability" => "psionics",
+        "Psionic Ability" | "Custom Ability" => "psionics",
         _ => "class",
     }
 }

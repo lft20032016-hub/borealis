@@ -694,6 +694,7 @@ fn rolled_charges_show_their_dice_as_the_app_does() {
             name: name.into(),
             max,
             current: max,
+            max_per_activation: None,
             source: name.into(),
             recharge: vec!["dawn".into()],
             short_rest_regain: None,

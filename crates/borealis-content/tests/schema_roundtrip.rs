@@ -82,7 +82,7 @@ fn rich_element() -> Element {
                 text: "t".into(),
                 extra: extra.clone(),
             }],
-            budget: None,
+            ability_tab: Some("techniques".into()),
             setters: vec![setter.clone()],
             extra: extra.clone(),
         }),

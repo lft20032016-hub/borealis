@@ -94,6 +94,7 @@ known_types! {
     MonsterTrait => "Monster Trait": Default,
     Property => "Property": Default,
     PsionicAbility => "Psionic Ability": Default,
+    CustomAbility => "Custom Ability": Default,
     RaceVariant => "Race Variant": Default,
     /// Text-only rules or lore (no rules): the bundled 2024 glossary, and the rules sections
     /// an import keeps as text in either edition. Not 2024-specific: 2014 content has no other
@@ -123,7 +124,7 @@ mod tests {
         for t in KnownType::ALL {
             assert_eq!(KnownType::parse(t.as_str()), Some(*t));
         }
-        assert_eq!(KnownType::ALL.len(), 65);
+        assert_eq!(KnownType::ALL.len(), 66);
     }
 
     #[test]
@@ -133,6 +134,9 @@ mod tests {
         assert_eq!(KnownType::SubRace.as_str(), "Sub Race");
         assert_eq!(KnownType::Species.category(), TypeCategory::Proposed2024);
         assert_eq!(KnownType::Condition.category(), TypeCategory::Default);
-        assert_eq!(KnownType::parse("Psionic Ability"), Some(KnownType::PsionicAbility));
+        assert_eq!(
+            KnownType::parse("Psionic Ability"),
+            Some(KnownType::PsionicAbility)
+        );
     }
 }

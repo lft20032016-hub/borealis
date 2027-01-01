@@ -174,6 +174,8 @@ const withPlay = (c: MockCharacter, fn: (p: MockPlay) => MockPlay): MockCharacte
 export function spend(c: MockCharacter, id: string, uses: number): MockCharacter {
   const r = resourcesFor(c).find((x) => x.id === id);
   if (!r) throw apiError("not_found", "Unknown resource.");
+  if (!Number.isInteger(uses) || uses <= 0) throw apiError("requirement_failed", "Spend at least one use.");
+  if (r.maxPerActivation !== undefined && uses > r.maxPerActivation) throw apiError("requirement_failed", `This activation can spend at most ${r.maxPerActivation}.`);
   return withPlay(c, (p) => {
     const used = (p.used[id] ?? 0) + uses;
     if (used > r.max) throw apiError("requirement_failed", `${r.name} has ${r.max - (p.used[id] ?? 0)} of ${r.max} uses left`);
