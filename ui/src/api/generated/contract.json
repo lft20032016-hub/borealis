@@ -13691,6 +13691,70 @@
             "k": "prim"
            }
           },
+          "expression": {
+           "opt": false,
+           "t": {
+            "k": "prim"
+           }
+          },
+          "id": {
+           "opt": false,
+           "t": {
+            "k": "prim"
+           }
+          },
+          "kind": {
+           "opt": false,
+           "t": {
+            "k": "prim"
+           }
+          },
+          "label": {
+           "opt": false,
+           "t": {
+            "k": "prim"
+           }
+          },
+          "rows": {
+           "opt": false,
+           "t": {
+            "k": "array",
+            "t": {
+             "k": "object",
+             "props": {
+              "max": {
+               "opt": false,
+               "t": {
+                "k": "prim"
+               }
+              },
+              "min": {
+               "opt": false,
+               "t": {
+                "k": "prim"
+               }
+              },
+              "result": {
+               "opt": false,
+               "t": {
+                "k": "prim"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        },
+        {
+         "k": "object",
+         "props": {
+          "description": {
+           "opt": true,
+           "t": {
+            "k": "prim"
+           }
+          },
           "id": {
            "opt": false,
            "t": {

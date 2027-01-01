@@ -262,3 +262,26 @@ Legacy `gives_psionics`, `data.psionics`, `Psionic Ability` and
 `psionics:<class-id>` remain readable. The compatibility tab uses the same
 snapshot and Play rendering as new tabs; old saved manual control keys are
 retained. The DM extra-add UI is available for unlocked generic ability catalogs, filtered by catalog ID; legacy Psionics retains its old proxy identity.
+
+### Random outcome tables
+
+A custom ability can declare a roll table in `data.ability.play_controls` (or the legacy
+`data.psionics.play_controls`). The Homebrew Creator exposes it alongside the dice button,
+tracker and checkbox controls. For example:
+
+```json
+{
+  "id": "effect",
+  "kind": "roll_table",
+  "label": "Random effect",
+  "expression": "1d6",
+  "rows": [
+    { "min": 1, "max": 3, "result": "A quiet glow." },
+    { "min": 4, "max": 6, "result": "A bright flash." }
+  ]
+}
+```
+
+Ranges are inclusive and must cover all possible totals exactly once. Invalid tables show
+a validation message and cannot be rolled. The Play tab shows the result and records it in
+the existing session roll history; it does not automatically apply effects or consume a pool.

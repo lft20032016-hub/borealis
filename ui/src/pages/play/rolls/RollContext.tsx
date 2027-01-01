@@ -9,6 +9,8 @@ export interface DiceRequest {
   expr: DiceExpr;
   /** Damage dice never count below this (the attack's `dieFloor`). */
   floor?: number | null;
+  /** Optional outcome of a content-defined roll table, included in history and the result card. */
+  outcome?: (total: number) => string;
 }
 
 /** A d20 test: check, save, skill, initiative or attack roll. `damage` makes it an attack that offers its damage next. */
@@ -34,7 +36,7 @@ const Ctx = createContext<RollApi | null>(null);
 function rollDice(characterId: string, r: DiceRequest & { critical?: boolean }): { entry: RollEntry; result: DiceResult } {
   const expr = r.critical ? critical(r.expr) : r.expr;
   const result = rollExpr(expr, currentDie(), { floor: r.floor, label: r.critical ? "critical" : undefined });
-  return { entry: addRoll({ characterId, label: r.label, total: result.total, breakdown: result.breakdown }), result };
+  return { entry: addRoll({ characterId, label: r.label, total: result.total, breakdown: r.outcome ? `${result.breakdown} — ${r.outcome(result.total)}` : result.breakdown }), result };
 }
 
 /** Rolls for one character's Play tab, with the result card where the user is looking. */

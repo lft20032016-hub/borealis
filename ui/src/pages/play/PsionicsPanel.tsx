@@ -7,6 +7,7 @@ import { Tag } from "../ai/Panes";
 import { psionicAbilities, psionicText, tabsOf } from "../spells/psionicText";
 import { ElementDescription } from "./PlaySplit";
 import { usePlayMutate } from "./playQueue";
+import { rollTableResult, validateRollTable } from "../../lib/rollTable";
 import { tryParseNotation } from "../../lib/dice";
 import { useRoller } from "./rolls/RollContext";
 
@@ -182,6 +183,19 @@ function PsionicPlayControls({ s, entry }: { s: CharacterSnapshot; entry: Regist
             return <li key={control.id} className="v5-line pr-line">
               <span className="v5-row static grow"><span className="grow"><strong>{control.label}</strong>{control.description && <span className="v5-note" style={{ display: "block" }}>{control.description}</span>}</span></span>
               <span className="v5-ctrls pr-rolls"><Button small disabled={!expr} onClick={() => expr && roller.dice({ label: control.label, expr })}>Roll {control.expression}</Button></span>
+            </li>;
+          }
+          if (control.kind === "roll_table") {
+            const { expr, error } = validateRollTable(control.expression, control.rows);
+            return <li key={control.id} className="v5-line pr-line">
+              <span className="v5-row static grow"><span className="grow"><strong>{control.label}</strong>
+                {control.description && <span className="v5-note" style={{ display: "block" }}>{control.description}</span>}
+                {error && <span className="v5-note" style={{ display: "block" }} role="status">{error}</span>}
+                {!error && <details><summary>Possible results</summary><ul>{control.rows.map((row, i) =>
+                  <li key={i}>{row.min === row.max ? row.min : `${row.min}–${row.max}`}: {row.result}</li>)}</ul></details>}
+              </span></span>
+              <span className="v5-ctrls pr-rolls"><Button small disabled={!expr}
+                onClick={() => expr && roller.dice({ label: control.label, expr, outcome: total => rollTableResult(control.rows, total) })}>Roll {control.expression}</Button></span>
             </li>;
           }
           if (control.kind === "tracker") {
