@@ -9,7 +9,8 @@ export type CastChoice =
   | { kind: "slot"; level: number; pact: boolean; left: number }
   | { kind: "ritual" }
   | { kind: "free" }
-  | { kind: "freeCast"; poolId: string; left: number };
+  | { kind: "freeCast"; poolId: string; left: number }
+  | { kind: "customTracker"; trackerId: string; trackerName: string; cost: number; castLevel: number; left: number };
 
 /** The limited free cast of a spell: its use pool, the uses left and whether slots may cast it too. */
 export interface SpellFreeCast { poolId: string; left: number; alsoWithSlots: boolean }
@@ -23,12 +24,28 @@ export function freeCastOf(spell: SpellEntry, play: PlayState): SpellFreeCast | 
   return pool ? { poolId, left: pool.current, alsoWithSlots: fc.alsoWithSlots } : null;
 }
 
+/** Custom trackers that can pay the configured cost for this spell level or a higher casting level. */
+export function customTrackerChoices(level: number, play: PlayState): CastChoice[] {
+  return (play.trackers ?? []).flatMap((tracker) => {
+    if (tracker.countsUp) return [];
+    const left = tracker.max - tracker.used;
+    return Object.entries(tracker.spellCosts ?? {}).flatMap(([rawLevel, rawCost]) => {
+      const castLevel = Number(rawLevel);
+      const cost = Number(rawCost);
+      return Number.isInteger(castLevel) && castLevel >= level && castLevel <= 9
+        && Number.isInteger(cost) && cost > 0 && left >= cost
+        ? [{ kind: "customTracker", trackerId: tracker.id, trackerName: tracker.name, cost, castLevel, left } as CastChoice]
+        : [];
+    });
+  });
+}
+
 /**
- * Can Play cast a spell of Aurora's "Other Spells" (no class slots of its own)? Only when its feature lets it: without a
- * slot, or with a limited free cast.
+ * Can Play cast a spell of Aurora's "Other Spells" (no class slots of its own)? It can use a feature-granted free cast
+ * or any configured custom tracker; spell slots still require the feature's explicit permission.
  */
 export const otherSpellCastable = (spell: SpellEntry, play: PlayState): boolean =>
-  spell.level > 0 && (Boolean(spell.noSlot) || freeCastOf(spell, play) !== null);
+  spell.level > 0 && (Boolean(spell.noSlot) || freeCastOf(spell, play) !== null || customTrackerChoices(spell.level, play).length > 0);
 
 /** The slots a spell of `level` can use now: every pool of that level or higher with a slot left (GitHub #14). */
 export function slotChoices(level: number, play: PlayState): CastChoice[] {
@@ -52,6 +69,7 @@ export function castChoices(spell: SpellEntry, play: PlayState, other = false): 
     ...(spell.noSlot ? [{ kind: "free" } as CastChoice] : []),
     ...(fc && fc.left > 0 ? [{ kind: "freeCast", poolId: fc.poolId, left: fc.left } as CastChoice] : []),
     ...slots,
+    ...customTrackerChoices(spell.level, play),
     ...(spell.ritual && !other ? [{ kind: "ritual" } as CastChoice] : []),
   ];
 }
@@ -70,12 +88,13 @@ export function defaultChoice(spell: SpellEntry, choices: CastChoice[]): CastCho
   // the ordinary pools come first, so a Pact Magic slot is the default only when no ordinary slot of that level is left
   const own = choices.find((c) => c.kind === "slot" && c.level === spell.level);
   if (own) return own;
-  return choices.length === 1 && choices[0]!.kind === "slot" ? choices[0]! : null;
+  return choices.length === 1 && (choices[0]!.kind === "slot" || choices[0]!.kind === "customTracker") ? choices[0]! : null;
 }
 
 export function choiceLabel(c: CastChoice): string {
   if (c.kind === "free") return "Without a slot";
   if (c.kind === "freeCast") return `Free cast (${c.left} left)`;
   if (c.kind === "ritual") return "As a ritual (no slot)";
+  if (c.kind === "customTracker") return `Cast with ${c.trackerName} (${c.cost} points, level ${c.castLevel})`;
   return c.pact ? `Pact Magic slot, level ${c.level} (${c.left} left)` : `Level ${c.level} slot (${c.left} left)`;
 }
