@@ -136,6 +136,8 @@ pub struct TrackerSnapshot {
     pub reset: String,
     /// Shown counting up.
     pub counts_up: bool,
+    /// Configured costs by spell level (empty when this is an ordinary tracker).
+    pub spell_costs: BTreeMap<u32, u32>,
 }
 
 /// Concentration spells the character has ready: known (a known caster's spells, a spellbook,
@@ -214,6 +216,9 @@ pub fn tracker_view(
                 max: t.max,
                 used: t.used,
                 counts_up: t.counts_up,
+                spell_costs: t.extra.get("spell_costs")
+                    .and_then(|v| serde_json::from_value(v.clone()).ok())
+                    .unwrap_or_default(),
             })
             .collect(),
     }
