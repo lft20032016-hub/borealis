@@ -14,6 +14,7 @@ import { VersionMenu } from "./VersionMenu";
 import { EmptyListNote, LeftOutNote } from "./EmptyListNote";
 import { useStartOver } from "./useStartOver";
 import { useCharacter } from "../../state/CharacterContext";
+import { AbilitySplitPicker, abilityCombinations } from "./AbilitySplitPicker";
 import { openEditionFlyout } from "../manage/EditionFlyout";
 
 const SOURCES_ROUTE = "/content/sources";
@@ -121,6 +122,9 @@ export function PickerGroup({ characterId, group, isNext, open, onToggle, descri
   const ruleset = useCharacter().snapshot?.ruleset ?? "dnd2024";
   const startOver = useStartOver();
   const { options, rows, visible } = picker;
+  const compactOptions = rows.map(r => r.all[0]!).filter(Boolean);
+  const combinations = abilityCombinations(compactOptions);
+  const compact = list && compactOptions.length > 6 && combinations.length === compactOptions.length && combinations.some(c => c.picks.length > 1);
   const showDescription = slot.elementType === "class";
   // Phones read in sentence case (B-48, spec sec. 3.3: same words, only the casing changes); desktop keeps Aurora's capitals.
   const phone = usePhone();
@@ -169,13 +173,13 @@ export function PickerGroup({ characterId, group, isNext, open, onToggle, descri
           {options.data && rows.length === 0 && !slot.problem && (
             <EmptyListNote slot={slot} ruleset={ruleset} onManageSources={() => navigate(SOURCES_ROUTE)} onStartOver={(ed) => void startOver(ed)} onEditionOptions={openEditionFlyout} />
           )}
-          {picker.showBar && (
+          {!compact && picker.showBar && (
             <PickerFilterBar title={group.title} name={name} filter={picker.filter} onChange={picker.setFilter} sources={picker.sources} editions={picker.editions} cleared={picker.cleared} shown={visible.length} total={rows.length} />
           )}
-          {rows.length > 0 && visible.length === 0 && (
+          {!compact && rows.length > 0 && visible.length === 0 && (
             <p className="pick-empty pick-fempty">Nothing matches these filters. <button type="button" className="pick-fclear" onClick={() => picker.setFilter(picker.cleared)}>Clear</button></p>
           )}
-          <ul className={`pick-list ${showDescription ? "with-desc" : ""}`} aria-label={`${group.title} options`}>
+          {compact ? <AbilitySplitPicker key={slot.id} options={compactOptions} onChoose={id => onChoose(slot.id, id)} /> : <ul className={`pick-list ${showDescription ? "with-desc" : ""}`} aria-label={`${group.title} options`}>
             {/* Phones: skeleton rows in the list's own shape while the options load (spec sec. 3.4 Loading). */}
             {phone && !allLocked && options.loading && !options.data && SKELETON_ROWS.map((k) => <li key={k} className="pick-skel" aria-hidden="true" />)}
             {visible.map((row) => (
@@ -192,7 +196,7 @@ export function PickerGroup({ characterId, group, isNext, open, onToggle, descri
                 )}
               </Fragment>
             ))}
-          </ul>
+          </ul>}
           {rows.length > 0 && slot.leftOut && !slot.chosen && <LeftOutNote leftOut={slot.leftOut} ruleset={ruleset} onStartOver={(ed) => void startOver(ed)} />}
         </Expander>
         {menu && menuRow && (

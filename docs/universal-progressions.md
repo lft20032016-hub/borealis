@@ -66,9 +66,15 @@ entry when the item is unequipped and equipped again. Removing the inventory
 entry removes its saved stage choice. The item remains the same item rather
 than being silently exchanged for a new inventory entry.
 
-## Scope
+## Evolving weapons
 
-This framework adds effects through the existing ordinary rules. It does not
-automatically rewrite an item's base weapon damage, physical item properties,
-or create new class-level progressions. Manual stage selection is in the
-builder; there is not yet a separate dedicated Play progression panel.
+A stage may also declare a `weapon` object, for example
+`{"damage":"2d8","damage_type":"fire","finesse":true}`.
+Optional fields are damage dice, damage type, versatile dice, range, finesse
+and light. These override the owning inventory instance's attack calculation,
+not the shared catalog definition. Cumulative tracks inherit previous fields;
+replacement tracks use base item defaults for fields not specified.
+
+Manual stage selection is in the builder; there is not yet a dedicated Play
+progression panel. Weapon overrides affect attack calculations, not every
+inventory/equipment constraint or the base catalog description.

@@ -67,7 +67,11 @@ impl Universe {
                     el.data
                         .insert("repeatable".into(), serde_json::Value::Bool(true));
                     let start = if track.cumulative { 0 } else { index };
+                    let mut weapon = progressions::WeaponStage::default();
                     for earlier in &track.stages[start..=index] {
+                        if let Some(overrides) = &earlier.weapon {
+                            weapon.overlay(overrides);
+                        }
                         el.rules.extend(earlier.grants.iter().map(|id| {
                             Rule::Grant(GrantRule {
                                 id: id.clone(),
@@ -75,6 +79,9 @@ impl Universe {
                             })
                         }));
                         el.rules.extend(earlier.rules.iter().cloned());
+                    }
+                    if weapon != progressions::WeaponStage::default() {
+                        el.data.insert("progression_weapon".into(), serde_json::to_value(&weapon).expect("serializable weapon stage"));
                     }
                     let mut u =
                         UElem::build(el, 0, true, owner.edition.clone(), vec![support.clone()]);

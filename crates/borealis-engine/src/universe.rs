@@ -15,6 +15,7 @@ use std::sync::Arc;
 
 mod origin_markers;
 mod progressions;
+pub(crate) use progressions::STAGE_TYPE;
 pub use origin_markers::{BACKGROUND_ASI, SPECIES_LANGUAGES};
 
 /// Class levels that get Ability Score Improvement / Feat alternatives.

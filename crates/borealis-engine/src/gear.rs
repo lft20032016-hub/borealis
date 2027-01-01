@@ -219,8 +219,25 @@ pub fn attacks_with(
         if !item_facts(e).weapon || !(wielded || state.inventory.listed_attacks.contains(&it.uid)) {
             continue;
         }
+        let mut evolved = borealis_content::progressions::WeaponStage::default();
+        for (id, stage) in graph.nodes_of_type(crate::universe::STAGE_TYPE) {
+            if graph.item_uid_of(id) == Some(it.uid.as_str()) {
+                if let Some(value) = stage.e.el.data.get("progression_weapon") {
+                    if let Ok(overrides) = serde_json::from_value(value.clone()) {
+                        evolved.overlay(&overrides);
+                    }
+                }
+            }
+        }
         let versatile = it.versatile && wielded;
-        let has = |tag: &str| e.supports.iter().any(|s| s == tag);
+        let has = |tag: &str| {
+            let override_value = match tag {
+                "ID_INTERNAL_WEAPON_PROPERTY_FINESSE" => evolved.finesse,
+                "ID_INTERNAL_WEAPON_PROPERTY_LIGHT" => evolved.light,
+                _ => None,
+            };
+            override_value.unwrap_or_else(|| e.supports.iter().any(|s| s == tag))
+        };
         let ranged = has("ID_INTERNAL_WEAPON_CATEGORY_SIMPLE_RANGED")
             || has("ID_INTERNAL_WEAPON_CATEGORY_MARTIAL_RANGED")
             || has("ID_INTERNAL_WEAPON_CATEGORY_FIREARM")
@@ -269,14 +286,13 @@ pub fn attacks_with(
             + d20;
         let extra = crate::attack_rules::per_hit_extra_damage(graph, false);
         let dmg = e.el.setter("damage");
-        let mut dice = dmg.map(|d| d.value.clone()).unwrap_or_default();
-        let ty = dmg
-            .and_then(|d| d.attribute("type"))
+        let mut dice = evolved.damage.clone().or_else(|| dmg.map(|d| d.value.clone())).unwrap_or_default();
+        let ty = evolved.damage_type.as_deref().or_else(|| dmg.and_then(|d| d.attribute("type")))
             .unwrap_or("")
             .to_string();
         if versatile {
             if let Some(v) =
-                e.el.setter_value("versatile")
+                evolved.versatile.as_deref().or_else(|| e.el.setter_value("versatile"))
                     .filter(|v| !v.trim().is_empty())
             {
                 dice = v.trim().to_string();
@@ -318,7 +334,7 @@ pub fn attacks_with(
             offhand_damage,
             uid: it.uid.clone(),
             name: crate::item_name::attack_name(uni, it).unwrap_or_else(|| e.el.name.clone()),
-            range: e.el.setter_value("range").unwrap_or("").to_string(),
+            range: evolved.range.as_deref().or_else(|| e.el.setter_value("range")).unwrap_or("").to_string(),
             attack: atk_base + mods[ability],
             damage: damage_with(ability),
             ability: ids::ABILITIES[ability].to_string(),

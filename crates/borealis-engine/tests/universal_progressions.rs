@@ -7,6 +7,7 @@ use std::path::Path;
 const MANUAL: &str = "ID_TEST_MANUAL_PROGRESS";
 const AUTO: &str = "ID_TEST_AUTO_PROGRESS";
 const RING: &str = "ID_TEST_EVOLVING_RING";
+const SWORD: &str = "ID_TEST_EVOLVING_SWORD";
 const CLASS_AUTO: &str = "ID_TEST_CLASS_PROGRESS";
 
 fn engine() -> Engine {
@@ -32,6 +33,10 @@ fn engine() -> Engine {
                 "data":{"progressions":[track("character_level", false)]}},
             {"id":CLASS_AUTO,"name":"Class growth","type":"Option","source":"Internal",
                 "data":{"progressions":[class_track]}},
+            {"id":SWORD,"name":"Evolving sword","type":"Weapon","source":"Internal",
+                "supports":["ID_INTERNAL_WEAPON_CATEGORY_MARTIAL_MELEE"],
+                "setters":[{"name":"category","value":"Weapons"},{"name":"slot","value":"onehand"},{"name":"damage","value":"1d6","attributes":{"type":"slashing"}}],
+                "data":{"progressions":[{"id":"weapon","name":"Weapon growth","stages":[{"id":"base","name":"Base"},{"id":"evolved","name":"Evolved","weapon":{"damage":"2d8","damage_type":"fire","finesse":true}}]}]}},
             {"id":RING,"name":"Evolving ring","type":"Magic Item","source":"Internal",
                 "setters":[{"name":"category","value":"Rings"},{"name":"slot","value":"ring"},{"name":"type","value":"Ring"}],
                 "data":{"progressions":[track("manual", false)]}}
@@ -160,4 +165,21 @@ fn equipped_item_stage_persists_through_unequip_and_reequip() {
         .unwrap()
         .state;
     assert_eq!(e.derive(&s).abilities[0].additional, 3);
+}
+
+#[test]
+fn weapon_evolution_changes_only_the_selected_inventory_instance() {
+    let e = engine();
+    let mut s = commands::new_character(&e, Ruleset::Dnd2014);
+    s = commands::add_item(&e, &s, SWORD, 1).unwrap().state;
+    let uid = s.inventory.items.last().unwrap().uid.clone();
+    s = commands::equip(&e, &s, &uid, Some(EquipSlot::PrimaryHand)).unwrap().state;
+    let snap = e.derive(&s);
+    assert!(snap.attacks.iter().find(|a| a.uid == uid).unwrap().damage.contains("1d6"));
+    let slot = snap.slots.iter().find(|s| s.name == "Weapon growth").unwrap();
+    let choice = Choice::Element(slot.options.iter().find(|o| o.name == "Evolved").unwrap().id.clone());
+    s = commands::select(&e, &s, &slot.key, choice).unwrap().state;
+    let snap = e.derive(&s);
+    let damage = &snap.attacks.iter().find(|a| a.uid == uid).unwrap().damage;
+    assert!(damage.contains("2d8") && damage.contains("fire"), "{damage}");
 }
