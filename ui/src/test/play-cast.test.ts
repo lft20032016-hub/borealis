@@ -91,11 +91,11 @@ describe("custom spell tracker casting", () => {
     } as unknown as PlayState;
     const choices = castChoices(spell(1), p);
     expect(choices.filter((c) => c.kind === "customTracker").map(choiceLabel)).toEqual([
-      "Cast with Psi Points (1 point, level 1)",
-      "Cast with Psi Points (3 points, level 3)",
-      "Cast with Psi Points (5 points, level 5)",
-      "Cast with Mana (2 points, level 1)",
-      "Cast with Mana (12 points, level 5)",
+      "Cast with Psi Points (cost 1, level 1)",
+      "Cast with Psi Points (cost 3, level 3)",
+      "Cast with Psi Points (cost 5, level 5)",
+      "Cast with Mana (cost 2, level 1)",
+      "Cast with Mana (cost 12, level 5)",
     ]);
     expect(defaultChoice(spell(1), choices)).toBeNull();
     expect(choices.find((c) => c.kind === "customTracker" && c.trackerId === "tracker-2" && c.castLevel === 5))
