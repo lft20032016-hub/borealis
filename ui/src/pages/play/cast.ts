@@ -95,6 +95,6 @@ export function choiceLabel(c: CastChoice): string {
   if (c.kind === "free") return "Without a slot";
   if (c.kind === "freeCast") return `Free cast (${c.left} left)`;
   if (c.kind === "ritual") return "As a ritual (no slot)";
-  if (c.kind === "customTracker") return `Cast with ${c.trackerName} (${c.cost} points, level ${c.castLevel})`;
+  if (c.kind === "customTracker") return `Cast with ${c.trackerName} (${c.cost} point${c.cost === 1 ? "" : "s"}, level ${c.castLevel})`;
   return c.pact ? `Pact Magic slot, level ${c.level} (${c.left} left)` : `Level ${c.level} slot (${c.left} left)`;
 }
