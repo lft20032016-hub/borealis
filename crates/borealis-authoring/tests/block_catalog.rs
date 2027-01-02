@@ -460,6 +460,7 @@ fn typed_fields() -> [(&'static str, Vec<&'static str>); 3] {
         items: _,
         setters: _,
         extra: _,
+        budget: _,
     } = SelectRule::default();
     let StatRule {
         name: _,
@@ -511,6 +512,7 @@ fn typed_fields() -> [(&'static str, Vec<&'static str>); 3] {
                 "items",
                 "setters",
                 "extra",
+                "budget",
             ],
         ),
         (
