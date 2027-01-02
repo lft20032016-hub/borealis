@@ -75,10 +75,20 @@ fn content_kinds() -> BTreeMap<String, BTreeMap<String, usize>> {
 }
 
 /// Kinds no SRD feature needs, with the reason they exist. Each has its own engine test.
-const HOMEBREW_ONLY: [(&str, &str); 1] = [(
-    "martial_arts_extend",
-    "a homebrew subclass widens Martial Arts (tests/martial_arts_extend.rs)",
-)];
+const HOMEBREW_ONLY: [(&str, &str); 3] = [
+    (
+        "martial_arts_extend",
+        "a homebrew subclass widens Martial Arts (tests/martial_arts_extend.rs)",
+    ),
+    (
+        "selection_budget",
+        "a shared point pool for homebrew selections (tests/added_picks.rs)",
+    ),
+    (
+        "selection_cost",
+        "a homebrew option's point cost (selection_budgets.rs)",
+    ),
+];
 
 #[test]
 fn registry_matches_the_kinds_in_bundled_content() {
