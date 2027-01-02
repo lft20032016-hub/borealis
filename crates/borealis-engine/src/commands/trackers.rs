@@ -11,6 +11,7 @@ use crate::play_load::{clean_tracker_name, next_tracker_id};
 use crate::snapshot::CharacterSnapshot;
 use crate::spell_tracker::{concentration_spells, slot_pools};
 use crate::state::{CharacterState, CustomTracker, PlayState, TrackerReset};
+use std::collections::BTreeMap;
 
 /// Longest tracker name, in characters.
 pub const MAX_TRACKER_NAME: usize = 60;
@@ -42,6 +43,8 @@ pub struct TrackerInput {
     pub reset: TrackerReset,
     /// Shown counting up (used/max) instead of uses left.
     pub counts_up: bool,
+    /// Optional spell-level costs for casting through this tracker (levels 1..=9).
+    pub spell_costs: BTreeMap<u32, u32>,
 }
 
 /// `id`, cut to [`MAX_ECHOED_ID`] characters for an error message.
@@ -183,6 +186,20 @@ fn checked(input: &TrackerInput) -> Result<(String, u32), CommandError> {
             "a tracker maximum is between 1 and {MAX_TRACKER_MAX}"
         )));
     }
+    if input.counts_up && !input.spell_costs.is_empty() {
+        return Err(CommandError::Tracker(
+            "a counting-up tracker cannot be used for spellcasting".into(),
+        ));
+    }
+    if input
+        .spell_costs
+        .iter()
+        .any(|(level, cost)| !(1..=9).contains(level) || *cost == 0 || *cost > MAX_TRACKER_MAX)
+    {
+        return Err(CommandError::Tracker(
+            "spell costs must be between 1 and 999 for spell levels 1 through 9".into(),
+        ));
+    }
     Ok((name, input.max))
 }
 
@@ -215,7 +232,16 @@ pub fn add_tracker(state: &CharacterState, input: &TrackerInput) -> CmdResult {
         used: 0,
         reset: input.reset.clone(),
         counts_up: input.counts_up,
-        extra: std::collections::BTreeMap::new(),
+        extra: if input.spell_costs.is_empty() {
+            std::collections::BTreeMap::new()
+        } else {
+            let mut extra = std::collections::BTreeMap::new();
+            extra.insert(
+                "spell_costs".to_string(),
+                serde_json::to_value(&input.spell_costs).unwrap_or_default(),
+            );
+            extra
+        },
     });
     Ok(with_play(state, play))
 }
@@ -230,12 +256,22 @@ pub fn update_tracker(state: &CharacterState, id: &str, input: &TrackerInput) ->
     let (name, max) = checked(input)?;
     let mut play = state.play.clone();
     let old = &play.trackers[at];
+    let mut extra = old.extra.clone();
+    if input.spell_costs.is_empty() {
+        extra.remove("spell_costs");
+    } else {
+        extra.insert(
+            "spell_costs".to_string(),
+            serde_json::to_value(&input.spell_costs).unwrap_or_default(),
+        );
+    }
     play.trackers[at] = CustomTracker {
         name,
         max,
         used: old.used.min(max),
         reset: input.reset.clone(),
         counts_up: input.counts_up,
+        extra,
         ..old.clone()
     };
     Ok(with_play(state, play))

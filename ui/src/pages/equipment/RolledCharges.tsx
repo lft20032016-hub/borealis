@@ -14,7 +14,8 @@ export const chargesSentence = (r: RolledCharges): string =>
 /** The rolled charges of the inventory line holding resource `resourceId` (Play resources point back to their item). */
 export function rolledChargeOf(snapshot: CharacterSnapshot, resourceId: string): { item: InventoryItem; charge: RolledCharges } | null {
   for (const item of snapshot.inventory.items) {
-    const charge = item.rolledCharges?.find((r) => r.resourceId === resourceId);
+    const charge = item.rolledCharges?.find((r) => r.resourceId === resourceId ||
+      `item-resource:${item.id}:${r.resourceId}` === resourceId);
     if (charge) return { item, charge };
   }
   return null;

@@ -171,7 +171,10 @@ pub fn reroll_max(engine: &Engine, state: &CharacterState, uid: &str, resource: 
 /// [`CommandError::Inventory`] for unknown uids.
 pub fn remove_item(engine: &Engine, state: &CharacterState, uid: &str) -> CmdResult {
     let i = index_of(state, uid)?;
-    let mut next = state.clone();
+    let snap = engine.derive_with(state, false);
+    let mut next = super::play::resource_runtime(state, &snap).apply(state);
+    next.play.resources_used.retain(|key, _| crate::play_rules::item_resource_parts(key)
+        .is_none_or(|(item_uid, _)| item_uid != uid));
     next.inventory.items.remove(i);
     next.inventory.listed_attacks.retain(|u| u != uid);
     next.inventory.attack_abilities.remove(uid);

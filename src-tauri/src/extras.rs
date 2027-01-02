@@ -270,6 +270,11 @@ fn caster(
                     .then(|| borealis_engine::other_spells::source_label(s))
                     .flatten(),
                 no_slot: s.no_slot,
+                resource_payments: snap.spell_resource_casts.iter()
+                    .filter(|payment| payment.caster == c.name && payment.spell == s.id)
+                    .map(|payment| crate::dto::SpellResourcePayment {
+                        resource_id: payment.resource.clone(), cast_level: payment.level, cost: payment.cost,
+                    }).collect(),
             }
         })
         .collect();

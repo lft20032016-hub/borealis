@@ -211,6 +211,8 @@ export interface PlayTracker {
   reset: PlayTrackerReset;
   /** Shown counting up: used/max with the used pips filled (doom marks gained). */
   countsUp: boolean;
+  /** Optional resource cost by spell level; absent/empty means this is not a spell-casting tracker. */
+  spellCosts?: Record<string, number>;
 }
 
 /** The hit dice of one class: what one die heals when spent (the die plus the Constitution modifier). */

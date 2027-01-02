@@ -113,13 +113,32 @@ function TrackerDialog({ tracker, onClose }: { tracker: PlayTracker | null; onCl
   const [max, setMax] = useState(String(tracker?.max ?? 1));
   const [reset, setReset] = useState<PlayTrackerReset>(tracker?.reset ?? "long_rest");
   const [countsUp, setCountsUp] = useState(tracker?.countsUp ?? false);
+  const [castingEnabled, setCastingEnabled] = useState(Boolean(tracker?.spellCosts && Object.keys(tracker.spellCosts).length));
+  const [spellCosts, setSpellCosts] = useState<Record<string, string>>(
+    Object.fromEntries(Array.from({ length: 9 }, (_, i) => [String(i + 1), String(tracker?.spellCosts?.[String(i + 1)] ?? "")])),
+  );
+  const [costError, setCostError] = useState<string | null>(null);
   const [error, setError] = useState<TrackerProblem | null>(null);
   const save = async (e?: FormEvent) => {
     e?.preventDefault();
     const problem = trackerError(name, max);
     setError(problem);
     if (problem) return;
-    const fields = { name: cleanTrackerName(name), max: Number(max), reset, countsUp };
+    const costs: Record<string, number> = {};
+    if (castingEnabled) {
+      for (let level = 1; level <= 9; level += 1) {
+        const raw = spellCosts[String(level)]?.trim() ?? "";
+        if (!raw) continue;
+        const value = Number(raw);
+        if (!/^\d+$/.test(raw) || value < 1 || value > MAX_TRACKER_MAX) {
+          setCostError("Spell costs must be whole numbers from 1 to 999.");
+          return;
+        }
+        costs[String(level)] = value;
+      }
+    }
+    setCostError(null);
+    const fields = { name: cleanTrackerName(name), max: Number(max), reset, countsUp, spellCosts: costs };
     const done = await mutate((api, id) => (tracker
       ? api.updateTracker({ characterId: id, trackerId: tracker.id, ...fields })
       : api.addTracker({ characterId: id, ...fields })));
@@ -141,7 +160,19 @@ function TrackerDialog({ tracker, onClose }: { tracker: PlayTracker | null; onCl
         <TextField label="Maximum" type="number" inputMode="numeric" min={1} max={MAX_TRACKER_MAX} value={max} error={errorOf("max")} onChange={(e) => setMax(e.target.value)} />
         <SelectField label="Resets on" value={reset} onChange={(v) => setReset(v as PlayTrackerReset)} options={RESET_OPTIONS} />
         <Check label="Counts up" description="Show how many are marked (such as doom marks gained) instead of how many are left."
-          checked={countsUp} onChange={(e) => setCountsUp(e.target.checked)} />
+          checked={countsUp} disabled={castingEnabled} onChange={(e) => setCountsUp(e.target.checked)} />
+        <Check label="Use for spellcasting" description="Offer this tracker as a casting method, with a cost for each spell level."
+          checked={castingEnabled} disabled={countsUp} onChange={(e) => setCastingEnabled(e.target.checked)} />
+        {castingEnabled && <fieldset className="st-spell-costs">
+          <legend>Spell-level costs</legend>
+          <p className="meta">Leave a level blank if this tracker cannot cast spells at that level. Higher-level costs also enable upcasting.</p>
+          {Array.from({ length: 9 }, (_, i) => {
+            const level = String(i + 1);
+            return <TextField key={level} label={`Level ${level} cost`} type="number" inputMode="numeric" min={1} max={MAX_TRACKER_MAX}
+              value={spellCosts[level] ?? ""} onChange={(e) => setSpellCosts((old) => ({ ...old, [level]: e.target.value }))} />;
+          })}
+          {costError && <p role="alert" className="field-error">{costError}</p>}
+        </fieldset>}
         <button type="submit" hidden aria-hidden="true" tabIndex={-1} />
       </form>
     </Dialog>

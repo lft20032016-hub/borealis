@@ -11,6 +11,7 @@ use crate::error::ApiResult;
 use crate::state::AppState;
 use borealis_engine::commands::{self, SlotPool, TrackerInput};
 use borealis_engine::state::TrackerReset;
+use std::collections::BTreeMap;
 
 fn pool(level: u32, pact: bool) -> SlotPool {
     if pact {
@@ -30,6 +31,8 @@ pub struct TrackerFields<'a> {
     pub reset: TrackerReset,
     /// Shown counting up.
     pub counts_up: bool,
+    /// Optional casting cost for each spell level.
+    pub spell_costs: BTreeMap<u32, u32>,
 }
 
 impl TrackerFields<'_> {
@@ -39,6 +42,7 @@ impl TrackerFields<'_> {
             max: self.max,
             reset: self.reset.clone(),
             counts_up: self.counts_up,
+            spell_costs: self.spell_costs.clone(),
         }
     }
 }

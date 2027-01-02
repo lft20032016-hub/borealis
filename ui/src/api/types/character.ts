@@ -306,6 +306,8 @@ export interface SpellEntry {
   grantedFrom?: string;
   /** The feature that grants it lets the character cast it without expending a spell slot (2024 Pact of the Chain's Find Familiar). */
   noSlot?: boolean;
+  /** Content-defined resource costs for this spell and casting level. */
+  resourcePayments?: { resourceId: string; castLevel: number; cost: number }[];
 }
 
 export interface ClassSpellcasting {

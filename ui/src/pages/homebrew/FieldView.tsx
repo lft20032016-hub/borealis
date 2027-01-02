@@ -6,6 +6,7 @@ import type {
 import { ComboBox, EditableComboBox, Icon, NumericUpDown, TextBox, ToggleSwitch } from "../../components";
 import { DescCheck } from "./fields/DescCheck";
 import { PsionicControlsField } from "./fields/PsionicControlsField";
+import { SpellResourceCastingField } from "./fields/SpellResourceCastingField";
 import { AbilityTabsField, AbilityDefinitionField } from "./fields/AbilityTabsField";
 import { PsionicsTrackingField } from "./fields/PsionicsTrackingField";
 import { BlockList, REPEAT_KINDS } from "./blocks/BlockList";
@@ -147,6 +148,7 @@ function Control({ field, value, onChange, id, labelledBy, describedBy, invalid,
   const env = useCreatorEnv();
   const label = field.label;
   const builderProblems = relativeProblems(problems, `fields.${field.key}`);
+  if (field.control === "spellResourceCasting") return <SpellResourceCastingField id={id} value={value} onChange={(v) => onChange(v, false)} />;
   if (field.control === "abilityTabs") return <AbilityTabsField id={id} value={value} onChange={(v) => onChange(v, false)} />;
   if (field.control === "abilityDefinition") return <AbilityDefinitionField id={id} value={value} onChange={(v) => onChange(v, false)} />;
   if (field.control === "psionicsTracking") return <PsionicsTrackingField id={id} value={value} onChange={(v) => onChange(v, false)} />;

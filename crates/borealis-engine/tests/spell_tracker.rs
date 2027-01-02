@@ -10,6 +10,7 @@ use borealis_engine::spell_tracker::{normalized, slot_pools, tracker_view, Track
 use borealis_engine::state::{CharacterState, TrackerReset};
 use borealis_engine::Engine;
 use common::{class, Hero, Variant, ACOLYTE, RACE_HUMAN};
+use std::collections::BTreeMap;
 
 const BLESS: &str = "ID_PHB_SPELL_BLESS";
 const SHIELD_OF_FAITH: &str = "ID_PHB_SPELL_SHIELD_OF_FAITH";
@@ -262,6 +263,7 @@ fn input(name: &str, max: u32, reset: TrackerReset) -> TrackerInput {
         max,
         reset,
         counts_up: false,
+        spell_costs: BTreeMap::new(),
     }
 }
 
@@ -354,6 +356,33 @@ fn custom_trackers_are_added_edited_tracked_and_reset_by_their_own_rule() {
         .state;
     let new_id = &again.play.trackers[2].id;
     assert!(!removed.play.trackers.iter().any(|t| &t.id == new_id));
+}
+
+#[test]
+fn custom_trackers_store_spell_level_costs_and_reject_invalid_costs() {
+    let Some(e) = engine() else { return };
+    let s = hero(e, "Fighter", 1);
+    let mut costs = input("Psi Points", 20, TrackerReset::LongRest);
+    costs.spell_costs = BTreeMap::from([(1, 1), (3, 3), (5, 5), (9, 9)]);
+    let s = commands::add_tracker(&s, &costs).expect("add casting tracker").state;
+    let shown = view(e, &s);
+    assert_eq!(shown.trackers[0].spell_costs, costs.spell_costs);
+
+    let id = s.play.trackers[0].id.clone();
+    let mut edited = input("Mana", 30, TrackerReset::ShortRest);
+    edited.spell_costs = BTreeMap::from([(1, 2), (5, 12)]);
+    let s = commands::update_tracker(&s, &id, &edited).expect("edit costs").state;
+    let shown = view(e, &s);
+    assert_eq!(shown.trackers[0].spell_costs, edited.spell_costs);
+
+    let mut invalid = input("Bad", 10, TrackerReset::Never);
+    invalid.spell_costs = BTreeMap::from([(10, 1)]);
+    assert!(matches!(
+        commands::add_tracker(&s, &invalid),
+        Err(CommandError::Tracker(_))
+    ));
+    invalid.spell_costs = BTreeMap::from([(5, 0)]);
+    assert!(matches!(commands::add_tracker(&s, &invalid), Err(CommandError::Tracker(_))));
 }
 
 #[test]

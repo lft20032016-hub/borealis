@@ -706,6 +706,7 @@ impl<'u> Evaluation<'u> {
             &free_casts,
         ));
         let resource_costs = crate::play_rules::resource_costs(&self.graph);
+        let spell_resource_casts = crate::play_rules::spell_resource_casts(&self.graph, &spellcasting, &resources);
         let toggles = crate::play_rules::toggle_snapshots(&self.graph, &self.stats);
         let exhaustion = crate::play_rules::exhaustion_snapshot(&self.graph, &self.stats);
         let defenses = crate::combat::defenses(&self.graph, &toggles);
@@ -836,6 +837,7 @@ impl<'u> Evaluation<'u> {
             save_dcs,
             resources,
             resource_costs,
+            spell_resource_casts,
             toggles,
             exhaustion,
             conditions: crate::conditions::snapshots(&self.graph, &state.play.conditions),

@@ -27,8 +27,24 @@ pub fn spend_resource(
     character_id: String,
     resource_id: String,
     uses: Option<u32>,
+    spell_id: Option<String>,
+    cast_level: Option<u32>,
 ) -> ApiResult<CharacterSnapshot> {
-    state.spend_resource(&character_id, &resource_id, uses.unwrap_or(1))
+    match (spell_id, cast_level) {
+        (Some(spell), Some(level)) => state.spend_spell_resource(
+            &character_id,
+            &resource_id,
+            &spell,
+            level,
+            uses.unwrap_or(1),
+        ),
+        (None, None) => state.spend_resource(&character_id, &resource_id, uses.unwrap_or(1)),
+        _ => Err(crate::error::ApiError::from(
+            borealis_engine::commands::CommandError::Spell(
+                "A resource cast needs both a spell and casting level.".into(),
+            ),
+        )),
+    }
 }
 
 #[tauri::command(async)]
