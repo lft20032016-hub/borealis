@@ -997,6 +997,12 @@ impl<'u> Graph<'u> {
         cand: &UElem,
         existing: bool,
     ) -> bool {
+        // Gestalt class selection has no multiclass prerequisite to override.
+        if cand.el.ty == "Multiclass"
+            && self.nodes[owner].e.el.id.starts_with(ids::GESTALT_LEVEL_PREFIX)
+        {
+            return false;
+        }
         let Some(kind) = PrereqKind::of(cand) else {
             return false;
         };
@@ -1022,6 +1028,12 @@ impl<'u> Graph<'u> {
         rule_index: usize,
         cand: &UElem,
     ) -> bool {
+        // Gestalt class selection has no multiclass prerequisite to override.
+        if cand.el.ty == "Multiclass"
+            && self.nodes[owner].e.el.id.starts_with(ids::GESTALT_LEVEL_PREFIX)
+        {
+            return false;
+        }
         let Some(kind) = PrereqKind::of(cand) else {
             return false;
         };
@@ -1503,9 +1515,21 @@ impl<'u> Graph<'u> {
         }
         // a Weapon Mastery slot masters a kind of weapon: a carried weapon of that kind is no
         // duplicate, a weapon another mastery slot holds is (A8)
-        if s.ty == "Multiclass" && !existing && self.nodes.iter().any(|node|
-            node.alive && matches!(node.e.el.ty.as_str(), "Class" | "Multiclass")
-            && node.e.el.name.eq_ignore_ascii_case(&cand.el.name)) {
+        let gestalt_pick = s.ty == "Multiclass"
+            && n.e.el.id.starts_with(ids::GESTALT_LEVEL_PREFIX);
+        // A gestalt class is distinct from every primary, multiclass or parallel class.
+        // When replaying a stored choice, exclude only the choice belonging to this slot.
+        if s.ty == "Multiclass" && (!existing || gestalt_pick)
+            && self.nodes.iter().any(|node| {
+                let own_pick = existing
+                    && node.parent == Some(owner)
+                    && matches!(node.origin, Origin::Selected(si) if n.slots.get(si).is_some_and(|slot| slot.rule == rule_index))
+                    && node.e.el.id == cand.el.id;
+                node.alive && !own_pick
+                    && matches!(node.e.el.ty.as_str(), "Class" | "Multiclass")
+                    && node.e.el.name.eq_ignore_ascii_case(&cand.el.name)
+            })
+        {
             return false;
         }
         let mastery = crate::custom_rules::kind_of(s) == Some("mastery");
@@ -1526,7 +1550,9 @@ impl<'u> Graph<'u> {
                 return false;
             }
         }
-        if relax.requirements {
+        // Gestalt is a parallel class selection, not conventional multiclassing.
+        // Edition, source, support and duplicate filters above still apply.
+        if relax.requirements || gestalt_pick {
             return true;
         }
         let ignored = PrereqKind::of(cand).filter(|k| self.ignores(*k, relax.prerequisites));

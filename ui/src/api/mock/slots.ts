@@ -63,15 +63,16 @@ function classSlots(c: MockCharacter, index: number): SlotDef[] {
   const cs = c.classes[index]!;
   const out: SlotDef[] = [];
   const isMain = index === 0;
-  const group = isMain ? {} : { groupId: cs.slotId, groupLabel: `Multiclass ${index}` };
+  const isGestalt = cs.slotId.startsWith("gestalt-");
+  const group = isMain ? {} : { groupId: cs.slotId, groupLabel: isGestalt ? `Gestalt ${index}` : `Multiclass ${index}` };
   if (isMain) {
     const classes = isClassless(c.ruleset) ? [] : byRuleset(c, ELEMENTS.filter((e) => e.type === "class"));
     out.push(make({ id: `${cs.slotId}:class`, tab: "class", title: "Class", elementType: "class", candidates: classes }));
   } else {
     const taken = new Set(c.classes.map((x, i) => (i === index ? "" : (c.choices[`${x.slotId}:${i === 0 ? "class" : "multiclass"}`] ?? "").replace("multi-", ""))));
     out.push(make({
-      id: `${cs.slotId}:multiclass`, tab: "class", title: "Multiclass", elementType: "multiclass", ...group,
-      hint: "Only classes whose ability prerequisite you meet are listed.",
+      id: `${cs.slotId}:multiclass`, tab: "class", title: isGestalt ? "Gestalt class" : "Multiclass", elementType: "multiclass", ...group,
+      hint: isGestalt ? "Choose another available class. No multiclass prerequisites apply." : "Only classes whose ability prerequisite you meet are listed.",
       candidates: ELEMENTS.filter((e) => e.type === "multiclass" && !taken.has(e.id.slice(6))),
     }));
   }

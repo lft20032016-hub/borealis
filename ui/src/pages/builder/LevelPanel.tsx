@@ -114,7 +114,7 @@ export function LevelPanel({ embedded = false }: { embedded?: boolean }) {
   const toClassTab = () => { setLevelUpOpen(false); nav("/builder/class"); };
   const gestalt = snapshot.options.custom["ID_BOREALIS_OPTION_GESTALT_LEVELING"];
   const gestaltLevel = lv.classes.filter(c => c.slotId.startsWith("gestalt-")).reduce((n, c) => n + c.level, 0);
-  const canGestalt = gestalt && gestaltLevel < lv.total && !lv.classes.some(c => c.slotId.startsWith("gestalt-") && !c.name);
+  const canGestalt = gestalt && gestaltLevel < lv.total && !lv.classes.some(c => (c.isMain || c.slotId.startsWith("gestalt-")) && !c.name);
   const mainLevel = lv.classes.find((c) => c.isMain)?.level ?? 0;
   const span = lv.nextLevelXp !== null ? lv.nextLevelXp - lv.currentLevelXp : 1;
   return (
@@ -139,7 +139,7 @@ export function LevelPanel({ embedded = false }: { embedded?: boolean }) {
             <button type="button" className="lvl-link up" aria-label={`Level up ${c.name ?? "class"}`} disabled={(c.slotId.startsWith("gestalt-") ? !canGestalt : !lv.canLevelUp) || c.level >= 20 || (!c.name && !c.isMain)}
               onClick={() => { haptic("levelUp"); void mutate((api, id) => api.levelUp({ characterId: id, classSlotId: c.slotId })); }}>Level up <BarArrow dir="up" /></button>
           </header>
-          <p className="lvl-sub">{c.name ? ((c.classId && blurbs[c.classId]) || `d${c.hitDie} hit die${c.subclass ? ` - ${c.subclass.name}` : ""}`) : "Select a multiclass from the Multiclass (Level N) selection picker."}</p>
+          <p className="lvl-sub">{c.name ? ((c.classId && blurbs[c.classId]) || `d${c.hitDie} hit die${c.subclass ? ` - ${c.subclass.name}` : ""}`) : c.slotId.startsWith("gestalt-") ? "Choose any available class in Build → Class. Gestalt has no multiclass prerequisites." : "Select a multiclass from the Multiclass (Level N) selection picker."}</p>
           {!c.isMain && !c.slotId.startsWith("gestalt-") && (
             <div className="lvl-class-actions">
               <button type="button" className="lvl-link move" aria-label={`Move levels to or from ${c.name ?? "the empty multiclass"}`} disabled={mainLevel + c.level < 3}

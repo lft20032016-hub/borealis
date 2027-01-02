@@ -260,7 +260,7 @@ fn class_info(input: &MapInput<'_>, snap: &Engine, c: &ClassSnapshot) -> ClassLe
         subclass: c.archetypes.first().map(engine_ref),
         hp_rolls,
         hp_average,
-        multiclass_prerequisite: prerequisite,
+        multiclass_prerequisite: if matches!(c.slot, ClassSlot::Gestalt { .. }) { None } else { prerequisite },
         prerequisites_unmet: multiclass_prerequisites_unmet(snap, c),
     }
 }
