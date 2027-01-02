@@ -52,7 +52,6 @@ export function AbilitySplitPicker({ options, chosenId, onChoose }: { options: O
   // Equal increases are interchangeable. Require different abilities, but allow any order for equal amounts.
   const matches = (c: Combination, values: AbilityKey[]) => values.every((key, i) => c.picks.some((k,j) => key === k && c.amounts[j] === amounts[i]));
   const pool = combos.filter(c => c.amounts.join(",") === shape);
-  const selected = picks.length === amounts.length && amounts.length > 0 ? pool.find(c => matches(c,picks)) : undefined;
   const toggle = (index: number, open: boolean) => setOpened(open ? index : null);
   if (!shapes.length) return <p className="pick-empty">No eligible ability score improvements.</p>;
   return <div className="asi-split">
@@ -67,13 +66,19 @@ export function AbilitySplitPicker({ options, chosenId, onChoose }: { options: O
         const repeated = amounts.filter(a => a === amount).length > 1;
         return <AbilityStep key={i} title={`Ability score +${amount}${repeated ? ` (${i + 1})` : ""}`} choices={choices}
           value={picks[i]} open={opened === i} onToggle={open => toggle(i, open)} onPick={id => {
-            const next = picks[i] === id ? picks : [...picks.slice(0,i), id as AbilityKey];
+            const prefix = [...picks.slice(0,i), id as AbilityKey];
+            const retained = [...prefix, ...picks.slice(i + 1)];
+            const next = new Set(retained).size === retained.length && pool.some(c => matches(c,retained)) ? retained : prefix;
             setPicks(next);
-            setOpened(i + 1 < amounts.length ? i + 1 : null);
+            const complete = next.length === amounts.length ? pool.find(c => matches(c,next)) : undefined;
+            if (complete) {
+              setOpened(null);
+              if (complete.option.id !== chosenId) onChoose(complete.option.id);
+            } else {
+              setOpened(next.length);
+            }
           }} />;
       })}
     </div>}
-    <button type="button" className="btn btn-sm asi-apply" disabled={!selected || selected.option.id === chosenId}
-      onClick={() => { if (selected && selected.option.id !== chosenId) onChoose(selected.option.id); }}>Apply improvement</button>
   </div>;
 }

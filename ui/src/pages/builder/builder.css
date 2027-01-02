@@ -302,4 +302,3 @@ html:not(.phone) .abil-suggest-scores { display: flex; flex-wrap: wrap; gap: 4px
 .asi-split .pick-main { cursor: pointer; }
 .asi-split .pick-main:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
 .asi-split .aur-expander-body, .asi-split .aur-expander-footer { padding: 0; }
-.asi-apply { justify-self: start; }
