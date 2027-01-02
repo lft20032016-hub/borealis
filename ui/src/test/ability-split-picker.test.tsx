@@ -9,7 +9,7 @@ const options = [
   { id: "equal", name: "Wisdom +1, Charisma +1" },
   { id: "disabled", name: "Strength +2, Intelligence +1", disabledReason: "At maximum" },
 ];
-const click = (name: string) => fireEvent.click(screen.getByRole("button", { name, exact: true }));
+const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 
 describe("compact ASI expanders", () => {
   it("narrows to valid individual ability choices and commits the existing engine ID", () => {
