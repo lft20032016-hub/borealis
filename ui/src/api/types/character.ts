@@ -515,7 +515,7 @@ export interface AttackAbilityLine {
   damage: string;
 }
 
-export type CompanionRecovery = "manual" | "short_rest" | "long_rest";
+export type CompanionRecovery = "manual" | "short_rest" | "long_rest" | "recharge";
 export interface CompanionResource {
   id: string;
   name: string;
@@ -523,6 +523,8 @@ export interface CompanionResource {
   used: number;
   recovery: CompanionRecovery;
   slotLevel?: number;
+  source?: string;
+  rechargeMin?: number;
 }
 export interface CompanionSpellPayment { resourceId: string; cost: number; castLevel: number }
 export interface CompanionSpell {
@@ -533,9 +535,12 @@ export interface CompanionSpell {
   usesSlots: boolean;
   concentration: boolean;
   payments: CompanionSpellPayment[];
+  source?: string;
 }
 export interface CompanionCast { spellId: string; resourceId?: string; castLevel: number }
 
+export interface CompanionImprovementOption { id: string; name: string; cost: number; selected: boolean; eligible: boolean }
+export interface CompanionImprovementGroup { id: string; name: string; maximum: number; spent: number; options: CompanionImprovementOption[] }
 export interface CompanionPlay {
   damageTaken: number;
   temporaryHp: number;
@@ -545,6 +550,9 @@ export interface CompanionPlay {
   concentration?: string | null;
   spellSaveDc?: number | null;
   spellAttackBonus?: number | null;
+  sharedRest?: boolean;
+  improvementChoices?: Record<string, string[]>;
+  improvementGroups?: CompanionImprovementGroup[];
 }
 
 export interface CompanionState {
@@ -604,6 +612,8 @@ export interface CompanionState {
 
 /** `updateCompanion` patch. Limits: names 60 characters, at most 30 traits (text 2000), notes 4000, bonuses -99..99. */
 export interface CompanionPatch {
+  selectImprovement?: { groupId: string; optionId: string; selected: boolean };
+  rechargeResource?: { resourceId: string; roll: number };
   spendResource?: { resourceId: string; cost: number };
   castSpell?: CompanionCast;
   play?: CompanionPlay;
