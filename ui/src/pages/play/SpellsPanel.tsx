@@ -2,7 +2,7 @@ import type { CharacterSnapshot, ClassSpellcasting, PlayState, SpellEntry } from
 import { AddedMark, EmptyState, useToast } from "../../components";
 import { Expander } from "../../components/controls";
 import { Tag } from "../ai/Panes";
-import { type CastChoice, castChoices, choiceKey, choiceLabel, defaultChoice, otherSpellCastable } from "./cast";
+import { type CastChoice, castChoices, choiceLabel, defaultChoice, otherSpellCastable } from "./cast";
 import { ElementDescription } from "./PlaySplit";
 import { usePlayMutate } from "./playQueue";
 import { D20Button, PressButton } from "./rolls/RollButton";
