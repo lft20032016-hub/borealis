@@ -604,6 +604,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         "expert": true
       },
       {
+        "key": "progressions",
+        "label": "Stage progressions",
+        "tab": "general",
+        "control": "progressions",
+        "required": false,
+        "bindings": [
+          "data.progressions"
+        ],
+        "help": "Add manual milestone, character-level or named class-level stages. Each stage can grant existing content.",
+        "default": []
+      },
+      {
         "key": "abilityTabs",
         "label": "Custom ability tabs",
         "tab": "general",
@@ -1302,6 +1314,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         "default": []
       },
       {
+        "key": "progressions",
+        "label": "Stage progressions",
+        "tab": "general",
+        "control": "progressions",
+        "required": false,
+        "bindings": [
+          "data.progressions"
+        ],
+        "help": "Add manual milestone, character-level or named class-level stages. Each stage can grant existing content.",
+        "default": []
+      },
+      {
         "key": "abilityTabs",
         "label": "Custom ability tabs",
         "tab": "general",
@@ -1536,6 +1560,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "progressions",
+        "label": "Stage progressions",
+        "tab": "general",
+        "control": "progressions",
+        "required": false,
+        "bindings": [
+          "data.progressions"
+        ],
+        "help": "Add manual milestone, character-level or named class-level stages. Each stage can grant existing content.",
+        "default": []
       },
       {
         "key": "abilityTabs",
@@ -2102,6 +2138,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         "expert": true
       },
       {
+        "key": "progressions",
+        "label": "Stage progressions",
+        "tab": "general",
+        "control": "progressions",
+        "required": false,
+        "bindings": [
+          "data.progressions"
+        ],
+        "help": "Add manual milestone, character-level or named class-level stages. Each stage can grant existing content.",
+        "default": []
+      },
+      {
         "key": "abilityTabs",
         "label": "Custom ability tabs",
         "tab": "general",
@@ -2131,8 +2179,8 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
     "id": "classFeature",
     "label": "Class feature",
     "pluralLabel": "Class features",
-    "description": "A feature a class gives at a level, edited inside the class.",
-    "group": "child",
+    "description": "A reusable feature that a class, progression, or other element can grant.",
+    "group": "small",
     "elementTypes": [
       "Class Feature"
     ],
@@ -2776,6 +2824,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         "expert": true
       },
       {
+        "key": "progressions",
+        "label": "Stage progressions",
+        "tab": "general",
+        "control": "progressions",
+        "required": false,
+        "bindings": [
+          "data.progressions"
+        ],
+        "help": "Add manual milestone, character-level or named class-level stages. Each stage can grant existing content.",
+        "default": []
+      },
+      {
         "key": "abilityTabs",
         "label": "Custom ability tabs",
         "tab": "general",
@@ -3089,6 +3149,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "progressions",
+        "label": "Stage progressions",
+        "tab": "general",
+        "control": "progressions",
+        "required": false,
+        "bindings": [
+          "data.progressions"
+        ],
+        "help": "Add manual milestone, character-level or named class-level stages. Each stage can grant existing content.",
+        "default": []
       },
       {
         "key": "abilityTabs",
@@ -3740,6 +3812,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         "expert": true
       },
       {
+        "key": "progressions",
+        "label": "Stage progressions",
+        "tab": "general",
+        "control": "progressions",
+        "required": false,
+        "bindings": [
+          "data.progressions"
+        ],
+        "help": "Add manual milestone, character-level or named class-level stages. Each stage can grant existing content.",
+        "default": []
+      },
+      {
         "key": "abilityTabs",
         "label": "Custom ability tabs",
         "tab": "general",
@@ -4158,6 +4242,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "progressions",
+        "label": "Stage progressions",
+        "tab": "general",
+        "control": "progressions",
+        "required": false,
+        "bindings": [
+          "data.progressions"
+        ],
+        "help": "Add manual milestone, character-level or named class-level stages. Each stage can grant existing content.",
+        "default": []
       },
       {
         "key": "abilityTabs",
@@ -4658,6 +4754,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "progressions",
+        "label": "Stage progressions",
+        "tab": "general",
+        "control": "progressions",
+        "required": false,
+        "bindings": [
+          "data.progressions"
+        ],
+        "help": "Add manual milestone, character-level or named class-level stages. Each stage can grant existing content.",
+        "default": []
       },
       {
         "key": "abilityTabs",
@@ -5341,6 +5449,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         "expert": true
       },
       {
+        "key": "progressions",
+        "label": "Stage progressions",
+        "tab": "general",
+        "control": "progressions",
+        "required": false,
+        "bindings": [
+          "data.progressions"
+        ],
+        "help": "Add manual milestone, character-level or named class-level stages. Each stage can grant existing content.",
+        "default": []
+      },
+      {
         "key": "abilityTabs",
         "label": "Custom ability tabs",
         "tab": "general",
@@ -5847,6 +5967,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "progressions",
+        "label": "Stage progressions",
+        "tab": "general",
+        "control": "progressions",
+        "required": false,
+        "bindings": [
+          "data.progressions"
+        ],
+        "help": "Add manual milestone, character-level or named class-level stages. Each stage can grant existing content.",
+        "default": []
       },
       {
         "key": "abilityTabs",
@@ -6357,6 +6489,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         "expert": true
       },
       {
+        "key": "progressions",
+        "label": "Stage progressions",
+        "tab": "general",
+        "control": "progressions",
+        "required": false,
+        "bindings": [
+          "data.progressions"
+        ],
+        "help": "Add manual milestone, character-level or named class-level stages. Each stage can grant existing content.",
+        "default": []
+      },
+      {
         "key": "abilityTabs",
         "label": "Custom ability tabs",
         "tab": "general",
@@ -6705,6 +6849,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         "expert": true
       },
       {
+        "key": "progressions",
+        "label": "Stage progressions",
+        "tab": "general",
+        "control": "progressions",
+        "required": false,
+        "bindings": [
+          "data.progressions"
+        ],
+        "help": "Add manual milestone, character-level or named class-level stages. Each stage can grant existing content.",
+        "default": []
+      },
+      {
         "key": "abilityTabs",
         "label": "Custom ability tabs",
         "tab": "general",
@@ -7006,6 +7162,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "progressions",
+        "label": "Stage progressions",
+        "tab": "general",
+        "control": "progressions",
+        "required": false,
+        "bindings": [
+          "data.progressions"
+        ],
+        "help": "Add manual milestone, character-level or named class-level stages. Each stage can grant existing content.",
+        "default": []
       },
       {
         "key": "abilityTabs",
@@ -7545,6 +7713,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         "expert": true
       },
       {
+        "key": "progressions",
+        "label": "Stage progressions",
+        "tab": "general",
+        "control": "progressions",
+        "required": false,
+        "bindings": [
+          "data.progressions"
+        ],
+        "help": "Add manual milestone, character-level or named class-level stages. Each stage can grant existing content.",
+        "default": []
+      },
+      {
         "key": "abilityTabs",
         "label": "Custom ability tabs",
         "tab": "general",
@@ -7780,6 +7960,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "progressions",
+        "label": "Stage progressions",
+        "tab": "general",
+        "control": "progressions",
+        "required": false,
+        "bindings": [
+          "data.progressions"
+        ],
+        "help": "Add manual milestone, character-level or named class-level stages. Each stage can grant existing content.",
+        "default": []
       },
       {
         "key": "abilityTabs",
@@ -8033,6 +8225,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "progressions",
+        "label": "Stage progressions",
+        "tab": "general",
+        "control": "progressions",
+        "required": false,
+        "bindings": [
+          "data.progressions"
+        ],
+        "help": "Add manual milestone, character-level or named class-level stages. Each stage can grant existing content.",
+        "default": []
       },
       {
         "key": "abilityTabs",
@@ -8333,6 +8537,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "progressions",
+        "label": "Stage progressions",
+        "tab": "general",
+        "control": "progressions",
+        "required": false,
+        "bindings": [
+          "data.progressions"
+        ],
+        "help": "Add manual milestone, character-level or named class-level stages. Each stage can grant existing content.",
+        "default": []
       },
       {
         "key": "abilityTabs",
@@ -9591,6 +9807,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         "expert": true
       },
       {
+        "key": "progressions",
+        "label": "Stage progressions",
+        "tab": "general",
+        "control": "progressions",
+        "required": false,
+        "bindings": [
+          "data.progressions"
+        ],
+        "help": "Add manual milestone, character-level or named class-level stages. Each stage can grant existing content.",
+        "default": []
+      },
+      {
         "key": "abilityTabs",
         "label": "Custom ability tabs",
         "tab": "general",
@@ -9874,6 +10102,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         "expert": true
       },
       {
+        "key": "progressions",
+        "label": "Stage progressions",
+        "tab": "general",
+        "control": "progressions",
+        "required": false,
+        "bindings": [
+          "data.progressions"
+        ],
+        "help": "Add manual milestone, character-level or named class-level stages. Each stage can grant existing content.",
+        "default": []
+      },
+      {
         "key": "abilityTabs",
         "label": "Custom ability tabs",
         "tab": "general",
@@ -10125,6 +10365,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         "expert": true
       },
       {
+        "key": "progressions",
+        "label": "Stage progressions",
+        "tab": "general",
+        "control": "progressions",
+        "required": false,
+        "bindings": [
+          "data.progressions"
+        ],
+        "help": "Add manual milestone, character-level or named class-level stages. Each stage can grant existing content.",
+        "default": []
+      },
+      {
         "key": "abilityTabs",
         "label": "Custom ability tabs",
         "tab": "general",
@@ -10373,6 +10625,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         "expert": true
       },
       {
+        "key": "progressions",
+        "label": "Stage progressions",
+        "tab": "general",
+        "control": "progressions",
+        "required": false,
+        "bindings": [
+          "data.progressions"
+        ],
+        "help": "Add manual milestone, character-level or named class-level stages. Each stage can grant existing content.",
+        "default": []
+      },
+      {
         "key": "abilityTabs",
         "label": "Custom ability tabs",
         "tab": "general",
@@ -10605,6 +10869,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "progressions",
+        "label": "Stage progressions",
+        "tab": "general",
+        "control": "progressions",
+        "required": false,
+        "bindings": [
+          "data.progressions"
+        ],
+        "help": "Add manual milestone, character-level or named class-level stages. Each stage can grant existing content.",
+        "default": []
       },
       {
         "key": "abilityTabs",
@@ -10880,6 +11156,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "progressions",
+        "label": "Stage progressions",
+        "tab": "general",
+        "control": "progressions",
+        "required": false,
+        "bindings": [
+          "data.progressions"
+        ],
+        "help": "Add manual milestone, character-level or named class-level stages. Each stage can grant existing content.",
+        "default": []
       },
       {
         "key": "abilityTabs",
@@ -11188,6 +11476,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         "expert": true
       },
       {
+        "key": "progressions",
+        "label": "Stage progressions",
+        "tab": "general",
+        "control": "progressions",
+        "required": false,
+        "bindings": [
+          "data.progressions"
+        ],
+        "help": "Add manual milestone, character-level or named class-level stages. Each stage can grant existing content.",
+        "default": []
+      },
+      {
         "key": "abilityTabs",
         "label": "Custom ability tabs",
         "tab": "general",
@@ -11422,6 +11722,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         "expert": true
       },
       {
+        "key": "progressions",
+        "label": "Stage progressions",
+        "tab": "general",
+        "control": "progressions",
+        "required": false,
+        "bindings": [
+          "data.progressions"
+        ],
+        "help": "Add manual milestone, character-level or named class-level stages. Each stage can grant existing content.",
+        "default": []
+      },
+      {
         "key": "abilityTabs",
         "label": "Custom ability tabs",
         "tab": "general",
@@ -11654,6 +11966,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "progressions",
+        "label": "Stage progressions",
+        "tab": "general",
+        "control": "progressions",
+        "required": false,
+        "bindings": [
+          "data.progressions"
+        ],
+        "help": "Add manual milestone, character-level or named class-level stages. Each stage can grant existing content.",
+        "default": []
       },
       {
         "key": "abilityTabs",
@@ -11898,6 +12222,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "progressions",
+        "label": "Stage progressions",
+        "tab": "general",
+        "control": "progressions",
+        "required": false,
+        "bindings": [
+          "data.progressions"
+        ],
+        "help": "Add manual milestone, character-level or named class-level stages. Each stage can grant existing content.",
+        "default": []
       },
       {
         "key": "abilityTabs",
@@ -12146,6 +12482,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         "expert": true
       },
       {
+        "key": "progressions",
+        "label": "Stage progressions",
+        "tab": "general",
+        "control": "progressions",
+        "required": false,
+        "bindings": [
+          "data.progressions"
+        ],
+        "help": "Add manual milestone, character-level or named class-level stages. Each stage can grant existing content.",
+        "default": []
+      },
+      {
         "key": "abilityTabs",
         "label": "Custom ability tabs",
         "tab": "general",
@@ -12378,6 +12726,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "progressions",
+        "label": "Stage progressions",
+        "tab": "general",
+        "control": "progressions",
+        "required": false,
+        "bindings": [
+          "data.progressions"
+        ],
+        "help": "Add manual milestone, character-level or named class-level stages. Each stage can grant existing content.",
+        "default": []
       },
       {
         "key": "abilityTabs",
@@ -12614,6 +12974,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         "expert": true
       },
       {
+        "key": "progressions",
+        "label": "Stage progressions",
+        "tab": "general",
+        "control": "progressions",
+        "required": false,
+        "bindings": [
+          "data.progressions"
+        ],
+        "help": "Add manual milestone, character-level or named class-level stages. Each stage can grant existing content.",
+        "default": []
+      },
+      {
         "key": "abilityTabs",
         "label": "Custom ability tabs",
         "tab": "general",
@@ -12846,6 +13218,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "progressions",
+        "label": "Stage progressions",
+        "tab": "general",
+        "control": "progressions",
+        "required": false,
+        "bindings": [
+          "data.progressions"
+        ],
+        "help": "Add manual milestone, character-level or named class-level stages. Each stage can grant existing content.",
+        "default": []
       },
       {
         "key": "abilityTabs",
@@ -13107,6 +13491,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         "expert": true
       },
       {
+        "key": "progressions",
+        "label": "Stage progressions",
+        "tab": "general",
+        "control": "progressions",
+        "required": false,
+        "bindings": [
+          "data.progressions"
+        ],
+        "help": "Add manual milestone, character-level or named class-level stages. Each stage can grant existing content.",
+        "default": []
+      },
+      {
         "key": "abilityTabs",
         "label": "Custom ability tabs",
         "tab": "general",
@@ -13341,6 +13737,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         "expert": true
       },
       {
+        "key": "progressions",
+        "label": "Stage progressions",
+        "tab": "general",
+        "control": "progressions",
+        "required": false,
+        "bindings": [
+          "data.progressions"
+        ],
+        "help": "Add manual milestone, character-level or named class-level stages. Each stage can grant existing content.",
+        "default": []
+      },
+      {
         "key": "abilityTabs",
         "label": "Custom ability tabs",
         "tab": "general",
@@ -13573,6 +13981,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "progressions",
+        "label": "Stage progressions",
+        "tab": "general",
+        "control": "progressions",
+        "required": false,
+        "bindings": [
+          "data.progressions"
+        ],
+        "help": "Add manual milestone, character-level or named class-level stages. Each stage can grant existing content.",
+        "default": []
       },
       {
         "key": "abilityTabs",
@@ -13841,6 +14261,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "progressions",
+        "label": "Stage progressions",
+        "tab": "general",
+        "control": "progressions",
+        "required": false,
+        "bindings": [
+          "data.progressions"
+        ],
+        "help": "Add manual milestone, character-level or named class-level stages. Each stage can grant existing content.",
+        "default": []
       },
       {
         "key": "abilityTabs",
@@ -14454,6 +14886,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "progressions",
+        "label": "Stage progressions",
+        "tab": "general",
+        "control": "progressions",
+        "required": false,
+        "bindings": [
+          "data.progressions"
+        ],
+        "help": "Add manual milestone, character-level or named class-level stages. Each stage can grant existing content.",
+        "default": []
       },
       {
         "key": "abilityTabs",
@@ -15091,6 +15535,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         "expert": true
       },
       {
+        "key": "progressions",
+        "label": "Stage progressions",
+        "tab": "general",
+        "control": "progressions",
+        "required": false,
+        "bindings": [
+          "data.progressions"
+        ],
+        "help": "Add manual milestone, character-level or named class-level stages. Each stage can grant existing content.",
+        "default": []
+      },
+      {
         "key": "abilityTabs",
         "label": "Custom ability tabs",
         "tab": "general",
@@ -15684,6 +16140,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "progressions",
+        "label": "Stage progressions",
+        "tab": "general",
+        "control": "progressions",
+        "required": false,
+        "bindings": [
+          "data.progressions"
+        ],
+        "help": "Add manual milestone, character-level or named class-level stages. Each stage can grant existing content.",
+        "default": []
       },
       {
         "key": "abilityTabs",
@@ -16355,6 +16823,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         "expert": true
       },
       {
+        "key": "progressions",
+        "label": "Stage progressions",
+        "tab": "general",
+        "control": "progressions",
+        "required": false,
+        "bindings": [
+          "data.progressions"
+        ],
+        "help": "Add manual milestone, character-level or named class-level stages. Each stage can grant existing content.",
+        "default": []
+      },
+      {
         "key": "abilityTabs",
         "label": "Custom ability tabs",
         "tab": "general",
@@ -16776,6 +17256,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         "expert": true
       },
       {
+        "key": "progressions",
+        "label": "Stage progressions",
+        "tab": "general",
+        "control": "progressions",
+        "required": false,
+        "bindings": [
+          "data.progressions"
+        ],
+        "help": "Add manual milestone, character-level or named class-level stages. Each stage can grant existing content.",
+        "default": []
+      },
+      {
         "key": "abilityTabs",
         "label": "Custom ability tabs",
         "tab": "general",
@@ -17049,6 +17541,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "progressions",
+        "label": "Stage progressions",
+        "tab": "general",
+        "control": "progressions",
+        "required": false,
+        "bindings": [
+          "data.progressions"
+        ],
+        "help": "Add manual milestone, character-level or named class-level stages. Each stage can grant existing content.",
+        "default": []
       },
       {
         "key": "abilityTabs",
@@ -17386,6 +17890,18 @@ export const MOCK_KIND_DESCRIPTORS: HomebrewKindDescriptor[] = [
         ],
         "help": "The same element in the other edition, used when content of one edition is adapted to the other.",
         "expert": true
+      },
+      {
+        "key": "progressions",
+        "label": "Stage progressions",
+        "tab": "general",
+        "control": "progressions",
+        "required": false,
+        "bindings": [
+          "data.progressions"
+        ],
+        "help": "Add manual milestone, character-level or named class-level stages. Each stage can grant existing content.",
+        "default": []
       },
       {
         "key": "abilityTabs",

@@ -250,16 +250,16 @@ impl AppState {
                 &d.character.build.inventory.items[i],
             )
             .map(|b| b.el.as_ref());
-            if request == EquipRequest::Versatile
-                && !el.is_some_and(|e| {
-                    e.setter_value("versatile")
-                        .is_some_and(|v| !v.trim().is_empty())
-                })
-            {
-                return Err(ApiError::requirement("That weapon is not versatile."));
-            }
             let slot = requested_slot(el, request);
             let out = commands::equip(&ctx.hub.engine, &d.character.build, uid, slot)?;
+            if request == EquipRequest::Versatile {
+                let staged = ctx.hub.engine.derive_with(&out.state, false).inventory;
+                let stage = staged.items.iter().find(|line| line.uid == uid).map(|line| &line.weapon_stage);
+                let base_versatile = el.is_some_and(|e| e.setter_value("versatile").is_some_and(|v| !v.trim().is_empty()));
+                if !base_versatile && !stage.is_some_and(|s| s.versatile.is_some()) {
+                    return Err(ApiError::requirement("That weapon is not versatile."));
+                }
+            }
             apply(d, out);
             if request == EquipRequest::Versatile {
                 hold_with_both_hands(d, uid);

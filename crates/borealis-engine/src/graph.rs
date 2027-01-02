@@ -627,7 +627,11 @@ impl<'u> Graph<'u> {
         match target.el.ty.as_str() {
             "Class" => Mgr::MainClass,
             "Multiclass" => Mgr::Multi(p.e.level_number().unwrap_or(1)),
-            "Class Feature" | "Archetype" | "Archetype Feature" if p.mgr != Mgr::Main => p.mgr,
+            "Class Feature" | "Archetype" | "Archetype Feature" | "Progression Stage"
+                if p.mgr != Mgr::Main =>
+            {
+                p.mgr
+            }
             _ => Mgr::Main,
         }
     }
@@ -668,7 +672,7 @@ impl<'u> Graph<'u> {
             Origin::Granted(ri) => format!("{}:g{ri}", p.e.el.id),
             Origin::Root | Origin::Manual => p.e.el.id.clone(),
         };
-        match &p.instance {
+        match p.item_uid.as_ref().or(p.instance.as_ref()) {
             Some(i) => format!("{base}@{i}"),
             None => base,
         }

@@ -30,7 +30,8 @@ pub(super) fn find_slot<'g, 'u>(
 /// A new state without selections that no longer belong to an active slot or are not allowed.
 #[must_use]
 pub fn prune(engine: &Engine, state: &CharacterState) -> CharacterState {
-    let active = engine.with_evaluation(state, |ev| ev.active_slot_keys());
+    let (active, normalized) = engine.with_evaluation(state, |ev| (ev.active_slot_keys(), super::gear::normalize_evolved_hands(&ev.graph, state)));
+    if let Some(normalized) = normalized { return prune(engine, &normalized); }
     retain_active(state, |k| active.contains(k))
 }
 
@@ -60,6 +61,9 @@ pub(super) fn pruned(engine: &Engine, next: &CharacterState, derive: bool) -> Co
         engine.settings(),
         false,
     );
+    if let Some(normalized) = super::gear::normalize_evolved_hands(&ev.graph, next) {
+        return CommandOutcome::new(prune(engine, &normalized));
+    }
     let active = ev.active_slot_keys();
     let state = retain_active(next, |k| active.contains(k));
     let mut out = CommandOutcome::new(state);
@@ -71,7 +75,10 @@ pub(super) fn pruned(engine: &Engine, next: &CharacterState, derive: bool) -> Co
 
 fn retain_active(state: &CharacterState, active: impl Fn(&SlotKey) -> bool) -> CharacterState {
     let mut next = state.clone();
-    next.selections.retain(|s| active(&s.slot));
+    next.selections.retain(|s| {
+        active(&s.slot) || (matches!(&s.choice, Choice::Element(id) if id.starts_with("ID_BOREALIS_PROGRESSION_STAGE_"))
+            && s.slot.instance.as_ref().is_some_and(|uid| state.inventory.items.iter().any(|item| &item.uid == uid)))
+    });
     next.slot_history.retain(|h| active(&h.slot));
     next
 }

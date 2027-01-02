@@ -120,7 +120,7 @@ export function NewElementFlyout({ kinds, initialKind, initialStart = "blank", o
           <div className="aur-expander-head"><h2 className="aur-expander-toggle" id="hb-kinds-title"><span className="aur-expander-title">Kind</span></h2></div>
           <div className="aur-expander-body">
             {/* HC10 Q5: a description line under KIND and START FROM, as under the creator's fields */}
-            <p className="hb-field-help" id="hb-kinds-help">What to make. Features and traits go inside their element.</p>
+            <p className="hb-field-help" id="hb-kinds-help">Choose a content type. Reusable class features can also be created independently.</p>
             <RadioCards labelledBy="hb-kinds-title" describedBy="hb-kinds-help" options={offered} value={kindId} onChange={setKindId} onPicked={toName} />
           </div>
         </section>

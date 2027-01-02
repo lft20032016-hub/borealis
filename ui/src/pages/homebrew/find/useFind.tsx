@@ -156,7 +156,7 @@ export function useFind(host: FindHost): Find {
     setParams({}, { replace: true });
     if (!place) return;
     if (place.group === "action") void go({ to: "action", place });
-    else if (place.group === "kind" && kindOf(place.key)?.group !== "child") void go({ to: "newKind", place });
+    else if (place.group === "kind" && place.key !== "classFeature" && kindOf(place.key)?.group !== "child") void go({ to: "newKind", place });
     else { setAsking({ place, query }); setOn(true); }
   }, [wanted, finder]); // eslint-disable-line react-hooks/exhaustive-deps
 

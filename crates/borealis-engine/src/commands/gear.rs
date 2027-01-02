@@ -263,6 +263,23 @@ pub fn set_adorner(
     Ok(CommandOutcome::new(prune(engine, &next)))
 }
 
+/// Enforce a stage's new two-handed requirement on a held weapon. The evolved weapon
+/// remains equipped, freeing the other hand. Existing ordinary equipment is unchanged.
+pub(super) fn normalize_evolved_hands(graph: &crate::graph::Graph<'_>, state: &CharacterState) -> Option<CharacterState> {
+    let held = state.inventory.items.iter().find(|it| {
+        matches!(it.equipped, Some(EquipSlot::PrimaryHand | EquipSlot::SecondaryHand))
+            && crate::gear::weapon_stage(graph, &it.uid).two_handed == Some(true)
+    })?;
+    let conflict = held.equipped != Some(EquipSlot::PrimaryHand) || state.inventory.items.iter().any(|it| it.uid != held.uid && it.equipped == Some(EquipSlot::SecondaryHand));
+    if !conflict { return None; }
+    let mut next = state.clone();
+    for it in &mut next.inventory.items {
+        if it.uid == held.uid { it.equipped = Some(EquipSlot::PrimaryHand); }
+        else if matches!(it.equipped, Some(EquipSlot::PrimaryHand | EquipSlot::SecondaryHand)) { clear_equipped(it); }
+    }
+    Some(next)
+}
+
 /// Equip an item, handling hands and armor. An attunable item is attuned when the limit allows;
 /// otherwise it is equipped unattuned and a warning is returned. A stored item is taken out of
 /// storage first (GitHub #128): an item cannot be both equipped and put away.
@@ -284,7 +301,15 @@ pub fn equip(
             .filter_map(|it| {
                 ev.uni
                     .get(&it.item)
-                    .map(|e| (it.uid.clone(), crate::item_base::effective_facts(ev.uni, e)))
+                    .map(|e| {
+                        let mut facts = crate::item_base::effective_facts(ev.uni, e);
+                        let stage = crate::gear::weapon_stage(&ev.graph, &it.uid);
+                        if facts.weapon {
+                            if let Some(two) = stage.two_handed { facts.two_handed = two; }
+                            if stage.versatile.is_some() { facts.versatile = true; }
+                        }
+                        (it.uid.clone(), facts)
+                    })
             })
             .collect();
         let adorner = state.inventory.items[i]

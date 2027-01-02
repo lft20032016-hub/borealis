@@ -16,6 +16,7 @@ fn hidden_lines_are_left_out_of_the_gear_list() {
     let (mut c, mut snap) = common::wizard_2014();
     for (uid, name, hidden) in [("t-hidden", HIDDEN, true), ("t-shown", SHOWN, false)] {
         snap.inventory.items.push(ItemSnapshot {
+            weapon_stage: Default::default(),
             uid: uid.into(),
             item: ElementRef {
                 id: "ID_TEST_ITEM".into(),

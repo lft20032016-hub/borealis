@@ -72,6 +72,8 @@ pub enum IssueCode {
     SchemaViolation,
     /// A Monster element's `data` is unreadable or internally inconsistent.
     InvalidMonsterData,
+    /// The configuration of a stage progression is invalid.
+    InvalidProgression,
     /// A Monster's XP differs from the standard XP of its challenge rating (kept as printed).
     NonStandardMonsterXp,
 }
