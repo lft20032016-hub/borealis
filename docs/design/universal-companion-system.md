@@ -1,10 +1,10 @@
 # Universal Companion System
 
-This design extends Borealis's existing Companion model. It must preserve generic pets, mounts, familiars, hirelings, and feature-granted companions while supporting class-specific progression such as Heliana's Tamer.
+This design extends Borealis's existing Companion model. It must preserve generic pets, mounts, familiars, hirelings, and feature-granted companions while supporting arbitrary content-defined companion progression.
 
 ## Current implementation status
 
-The first backward-compatible trait metadata slice is in progress on PR #132:
+The companion framework includes backward-compatible trait metadata:
 
 - Saved companion traits now support an optional source identifier and structured effect payloads.
 - The lenient character loader preserves unknown trait fields for forward compatibility.
@@ -86,12 +86,15 @@ The Play tab and character sheet should consume the same derived companion snaps
 - Generic manually added companions must remain supported.
 - Existing creature stat-block traits must remain distinguishable from user edits.
 - Class progression and companion caps must be feature-defined, not hardcoded globally.
-- Multiple companions must have stable identities and independent selections where the rules require it.
+- Multiple feature-granted companions must use stable selection-slot identities and independent persistent play state and edits. Clearing a selection must not transfer its edits to another companion.
 - Removing or replacing a granting feature must recalculate derived grants without deleting unrelated user-authored notes or traits.
 
-## Heliana's Tamer acceptance target
+## Generic acceptance targets
 
-Use the universal model to implement Pocket Familiar, Monster Trainer improvements, Soul Bond, Tame Creature and vessels, Bolster, Psychic Bond, Spell Swap, Malleable Presence, Alpha Strike, Wilful Blows, Battlefield Harvester, Adrenal Overload, Summon the Horde, and applicable bespoke familiar rules/errata. Verify each against the source book and errata; do not treat this list as proof of implementation.
+Test with original or SRD-only content: a feature offering several companion selections,
+independent companion improvement choices with a shared budget, class-level scaled stats,
+resources and spells, action costs, and an optional shared rest. Companion display must include
+every filled selection slot and preserve each slot's independent edits after save/reload.
 
 ## Implementation sequence
 
@@ -100,5 +103,5 @@ Use the universal model to implement Pocket Familiar, Monster Trainer improvemen
 3. Add Homebrew Creator authoring for companion features, traits, improvements, and progression.
 4. Connect improvement choices to shared selection budgets.
 5. Integrate derived data into Companion tab, Play tab, and character sheet.
-6. Implement Heliana's Tamer as a data-driven ruleset.
+6. Verify generic companion content and SRD-only test fixtures.
 7. Add migration, persistence, progression, and rules-conformance tests.
