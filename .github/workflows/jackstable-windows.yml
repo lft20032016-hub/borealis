@@ -63,6 +63,11 @@ jobs:
           cargo test --release -p borealis-engine --lib psionic
           cargo test --release -p borealis-engine --test psionic_resources
 
+      - name: Verify expanded leveling and ability selectors
+        run: |
+          npm --prefix ui test -- src/test/expanded-leveling.test.tsx src/test/ability-split-picker.test.tsx
+          cargo test --release -p borealis-engine --test extended_leveling expanded_levels_can_be_removed_with_or_without_a_class_pick
+
       - name: Build the Borealis desktop binary
         run: cargo build --release -p borealis
 
