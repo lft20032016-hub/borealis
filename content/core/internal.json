@@ -354,7 +354,7 @@
     }
    ]
   },
-  {"id": "ID_BOREALIS_OPTION_GESTALT_LEVELING", "name": "Gestalt Leveling", "type": "Option", "source": "Internal", "setters": [{"name": "default", "value": "false"}, {"name": "short", "value": "Add a parallel class progression, with one parallel class level per character level."}]},
+  {"id": "ID_BOREALIS_OPTION_GESTALT_LEVELING", "name": "Gestalt Leveling", "type": "Option", "source": "Internal", "setters": [{"name": "default", "value": "false"}, {"name": "short", "value": "Add a parallel class progression, with one parallel class level per character level. Choose a distinct available class without multiclass prerequisites."}]},
   {"id": "ID_BOREALIS_OPTION_CROSS_EDITION_MULTICLASS", "name": "Cross-edition Multiclassing", "type": "Option", "source": "Internal", "setters": [{"name": "default", "value": "false"}, {"name": "short", "value": "Allow multiclass choices from the other installed ruleset."}]}
  ]
 }

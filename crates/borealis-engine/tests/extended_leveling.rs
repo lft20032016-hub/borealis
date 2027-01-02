@@ -151,3 +151,29 @@ fn removing_a_parallel_class_keeps_other_gestalt_choices_and_primary_level() {
     h.s = commands::set_gestalt_levels(e, &h.s, 2, 0).unwrap().state;
     assert!(commands::set_option(e, &h.s, ids::OPT_GESTALT_LEVELING, false).is_ok());
 }
+
+#[test]
+fn gestalt_has_no_multiclass_prerequisites_but_ordinary_multiclass_keeps_them() {
+    let e = engine(Variant::Bundled).expect("bundled content");
+    let mut h = Hero::new(e, true);
+    h.base([16, 10, 14, 8, 8, 8]).race_class(RACE_HUMAN, &class("Fighter"));
+    h.s = commands::set_option(e, &h.s, ids::OPT_GESTALT_LEVELING, true).unwrap().state;
+
+    let ordinary = commands::level_up_new_multiclass(e, &h.s, None).unwrap().state;
+    let ordinary_snap = e.derive(&ordinary);
+    let ordinary_slot = commands::slot_key(&ordinary_snap, "ID_LEVEL_2", "Multiclass (Level 2)", 1).unwrap();
+    assert!(!ordinary_snap.slots.iter().find(|s| s.key == ordinary_slot).unwrap()
+        .options.iter().any(|o| o.name == "Wizard"));
+
+    h.s = commands::level_up_gestalt(e, &h.s, None).unwrap().state;
+    let snap = h.snap();
+    let key = commands::slot_key(&snap, "ID_BOREALIS_GESTALT_LEVEL_1", "Gestalt (Level 1)", 1).unwrap();
+    let slot = snap.slots.iter().find(|s| s.key == key).unwrap();
+    assert!(slot.options.iter().any(|o| o.name == "Wizard"));
+    assert!(!slot.options.iter().any(|o| o.name == "Fighter"));
+    h.pick_key(&key, "ID_WOTC_PHB_MULTICLASS_WIZARD");
+    let after = h.snap();
+    assert_eq!(after.level, 1);
+    assert_eq!(after.classes[1].class.as_ref().unwrap().name, "Wizard");
+    assert!(!after.slots.iter().find(|s| s.key == key).unwrap().prerequisites_unmet);
+}
