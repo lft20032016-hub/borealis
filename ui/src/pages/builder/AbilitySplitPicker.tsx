@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Expander, Icon } from "../../components";
 import { ABILITY_KEYS, type AbilityKey } from "../../api/contract";
 import { ABILITY_LABEL } from "../../lib/format";
 import { parseAbilityOption } from "./abilityOption";
@@ -16,25 +17,63 @@ export function abilityCombinations(options: Option[]): Combination[] {
   });
 }
 
-export function AbilitySplitPicker({ options, onChoose }: { options: Option[]; onChoose: (id: string) => void }) {
+type Choice = { id: string; label: string };
+const distributionLabel = (amounts: number[]) => `Ability Score Increase ${amounts.map(n => `+${n}`).join(", ")}`;
+
+function AbilityStep({ title, choices, value, open, onToggle, onPick }: {
+  title: string; choices: Choice[]; value?: string; open: boolean;
+  onToggle: (open: boolean) => void; onPick: (id: string) => void;
+}) {
+  const selected = choices.find(c => c.id === value);
+  return <Expander title={title} open={open} onToggle={onToggle} footerWhenCollapsed
+    footer={selected && <div className="pick-chosen">
+      <Icon name="check-box" /><span className="pick-chosen-name">{selected.label}</span>
+      <span className="pick-chosen-src">Internal</span>
+    </div>}>
+    <ul className="pick-list" aria-label={title + " options"}>
+      {choices.map(c => <li key={c.id} className={`pick-row ${c.id === value ? "selected" : ""}`}>
+        <button type="button" className="pick-main" aria-label={c.label} aria-pressed={c.id === value} onClick={() => onPick(c.id)}>
+          <span className="pick-name">{c.label}</span><span className="pick-src"><span className="pick-src-name">Internal</span></span>
+        </button>
+      </li>)}
+    </ul>
+  </Expander>;
+}
+
+export function AbilitySplitPicker({ options, chosenId, onChoose }: { options: Option[]; chosenId?: string | null; onChoose: (id: string) => void }) {
   const combos = abilityCombinations(options).filter(c => !c.option.disabledReason);
   const shapes = [...new Map(combos.map(c => [c.amounts.join(","), c.amounts])).entries()];
-  const [shape, setShape] = useState("");
-  const [picks, setPicks] = useState<AbilityKey[]>([]);
+  const initial = combos.find(c => c.option.id === chosenId);
+  const [shape, setShape] = useState(initial?.amounts.join(",") ?? "");
+  const [picks, setPicks] = useState<AbilityKey[]>(initial?.picks ?? []);
+  // -1 is the distribution, nonnegative indices are individual ability choices, null is all collapsed.
+  const [opened, setOpened] = useState<number | null>(initial ? null : -1);
   const amounts = shapes.find(([key]) => key === shape)?.[1] ?? [];
-  // Equal increases are interchangeable. Permit any order of abilities in their equal-value group.
+  // Equal increases are interchangeable. Require different abilities, but allow any order for equal amounts.
   const matches = (c: Combination, values: AbilityKey[]) => values.every((key, i) => c.picks.some((k,j) => key === k && c.amounts[j] === amounts[i]));
   const pool = combos.filter(c => c.amounts.join(",") === shape);
   const selected = picks.length === amounts.length && amounts.length > 0 ? pool.find(c => matches(c,picks)) : undefined;
-  return <div className="pick-hint">
-    <label>Ability score improvement <select value={shape} onChange={e => { setShape(e.target.value); setPicks([]); }}>
-      <option value="">Choose point distribution</option>
-      {shapes.map(([key, values]) => <option key={key} value={key}>{values.map(n => `+${n} ability`).join(" / ")}</option>)}
-    </select></label>
-    {amounts.map((amount,i) => <label key={i}>+{amount} ability {i+1} <select value={picks[i] ?? ""} disabled={i > picks.length} onChange={e => setPicks([...picks.slice(0,i), ...(e.target.value ? [e.target.value as AbilityKey] : [])])}>
-      <option value="">Choose ability</option>
-      {ABILITY_KEYS.filter(k => !picks.slice(0,i).includes(k) && pool.some(c => matches(c,[...picks.slice(0,i),k]))).map(k => <option key={k} value={k}>{ABILITY_LABEL[k]}</option>)}
-    </select></label>)}
-    <button type="button" className="btn btn-sm" disabled={!selected} onClick={() => { if(selected) onChoose(selected.option.id); }}>Apply improvement</button>
+  const toggle = (index: number, open: boolean) => setOpened(open ? index : null);
+  if (!shapes.length) return <p className="pick-empty">No eligible ability score improvements.</p>;
+  return <div className="asi-split">
+    <AbilityStep title="Ability score improvement" choices={shapes.map(([key, values]) => ({ id: key, label: distributionLabel(values) }))}
+      value={shape} open={opened === -1} onToggle={open => toggle(-1, open)}
+      onPick={key => { if (key !== shape) { setShape(key); setPicks([]); setOpened(0); } else setOpened(picks.length < amounts.length ? picks.length : null); }} />
+    {amounts.length > 0 && <div className="asi-steps">
+      {amounts.map((amount, i) => {
+        if (i > picks.length) return null;
+        const choices = ABILITY_KEYS.filter(k => !picks.slice(0,i).includes(k) && pool.some(c => matches(c,[...picks.slice(0,i),k])))
+          .map(k => ({ id: k, label: `${ABILITY_LABEL[k]} +${amount}` }));
+        const repeated = amounts.filter(a => a === amount).length > 1;
+        return <AbilityStep key={i} title={`Ability score +${amount}${repeated ? ` (${i + 1})` : ""}`} choices={choices}
+          value={picks[i]} open={opened === i} onToggle={open => toggle(i, open)} onPick={id => {
+            const next = picks[i] === id ? picks : [...picks.slice(0,i), id as AbilityKey];
+            setPicks(next);
+            setOpened(i + 1 < amounts.length ? i + 1 : null);
+          }} />;
+      })}
+    </div>}
+    <button type="button" className="btn btn-sm asi-apply" disabled={!selected || selected.option.id === chosenId}
+      onClick={() => { if (selected && selected.option.id !== chosenId) onChoose(selected.option.id); }}>Apply improvement</button>
   </div>;
 }

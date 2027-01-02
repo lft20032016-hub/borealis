@@ -295,3 +295,11 @@ html:not(.phone) .abil-suggest-title { margin: 0; font-size: 10px; font-weight: 
 html:not(.phone) .abil-suggest-scores { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); }
 /* HC20: "Changed by <pack>" with Revert, above the source (spec 22.6) */
 .desc-changed .desc-revert { font-style: normal; }
+
+/* Compact feat ASI selection uses the same rows and expanders as other builder selections. */
+.asi-split { display: grid; gap: 8px; padding: 8px 0; }
+.asi-steps { display: grid; gap: 8px; border-left: 3px solid var(--bp-rule); padding-left: 10px; }
+.asi-split .pick-main { cursor: pointer; }
+.asi-split .pick-main:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
+.asi-split .aur-expander-body, .asi-split .aur-expander-footer { padding: 0; }
+.asi-apply { justify-self: start; }
