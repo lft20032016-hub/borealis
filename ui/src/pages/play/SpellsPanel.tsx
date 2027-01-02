@@ -1,4 +1,3 @@
-import { useState } from "react";
 import type { CharacterSnapshot, ClassSpellcasting, PlayState, SpellEntry } from "../../api/contract";
 import { AddedMark, EmptyState, useToast } from "../../components";
 import { Expander } from "../../components/controls";
@@ -41,26 +40,15 @@ function useCast(play: PlayState) {
 function CastButton({ spell, play, other }: { spell: SpellEntry; play: PlayState; other: boolean }) {
   const cast = useCast(play);
   const choices = castChoices(spell, play, other);
-  const [selectedKey, setSelectedKey] = useState("");
-  const preferred = selectedKey
-    ? choices.find((c) => choiceKey(c) === selectedKey) ?? null
-    : defaultChoice(spell, choices);
-  const currentKey = preferred ? choiceKey(preferred) : "";
+  const preferred = defaultChoice(spell, choices);
   const what = preferred ? choiceLabel(preferred).replace(/ \(\d+ left\)$/, "").toLowerCase() : "choose a slot";
   const none = "no available casting method";
   return (
-    <>
-    {choices.length > 1 && <select className="pr-cast-method" aria-label={`Casting method for ${spell.name}`} value={currentKey}
-      onChange={(event) => setSelectedKey(event.target.value)}>
-      <option value="">Choose casting method</option>
-      {choices.map((choice) => <option key={choiceKey(choice)} value={choiceKey(choice)}>{choiceLabel(choice)}</option>)}
-    </select>}
     <PressButton icon={false} disabled={choices.length === 0} label={choices.length === 0 ? `Cast ${spell.name}: ${none}` : `Cast ${spell.name}, ${what}`}
       menuLabel={`Cast ${spell.name}`} items={choices.map((c) => ({ label: choiceLabel(c), run: () => void cast(spell, c) }))}
       onTap={(openMenu) => (preferred ? void cast(spell, preferred) : openMenu())}>
       Cast
     </PressButton>
-    </>
   );
 }
 
