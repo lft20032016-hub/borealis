@@ -1,4 +1,5 @@
 import { type AbilityMethod, type Attack, type CharacterOptions, type NewCharacterRequest } from "../types";
+import { apiError } from "./errors";
 import { SAMPLE_COMPANIONS } from "./companions";
 import { EMPTY_DETAILS, type MockCharacter, noAssign, uniformScores } from "./state";
 import { makeItem } from "./ops-equipment";
@@ -17,6 +18,7 @@ export function baseScoresFor(method: AbilityMethod) {
 }
 
 export function createCharacter(req: NewCharacterRequest, defaults: { playerName: string }): MockCharacter {
+  if (req.options.custom?.ID_BOREALIS_OPTION_EXTENDED_LEVELING) throw apiError("requirement_failed", "Enable Extended Leveling after reaching character level 20.");
   const level = Math.min(20, Math.max(1, Math.round(req.startingLevel)));
   const c: MockCharacter = {
     id: newId(), name: req.name.trim() || "Unnamed Hero", ruleset: req.ruleset, group: req.group ?? "Characters", favorite: false,

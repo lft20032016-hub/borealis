@@ -2,7 +2,7 @@ import { gestaltPending } from "./derive-stats";
 import { ELEMENTS, getClass } from "./content";
 import { apiError } from "./errors";
 import { classIdOf } from "./slots";
-import { type MockCharacter, XP_THRESHOLDS, levelOf, totalLevel, levelLimit } from "./state";
+import { type MockCharacter, XP_THRESHOLDS, levelOf, totalLevel, levelLimit, EXTENDED_LEVELING } from "./state";
 
 export function levelUp(c: MockCharacter, classSlotId: string): MockCharacter {
   if (classSlotId.startsWith("gestalt-")) {
@@ -35,7 +35,8 @@ export function levelDown(c: MockCharacter): MockCharacter {
   }
   const classes = c.classes.filter(x => levelOrder.includes(x.slotId)).map(x => ({...x, hpRolls: x.hpRolls.slice(0, levelOrder.filter(s => s === x.slotId).length)}));
   const choices = Object.fromEntries(Object.entries(c.choices).filter(([k]) => !c.classes.some(x => !levelOrder.includes(x.slotId) && k.startsWith(`${x.slotId}:`))));
-  return { ...c, classes, levelOrder, choices, xp: XP_THRESHOLDS[Math.min(totalLevel(c) - 1, 20) - 1] ?? 0 };
+  const options = totalLevel(c) - 1 < 20 ? { ...c.options, custom: { ...c.options.custom, [EXTENDED_LEVELING]: false } } : c.options;
+  return { ...c, options, classes, levelOrder, choices, xp: XP_THRESHOLDS[Math.min(totalLevel(c) - 1, 20) - 1] ?? 0 };
 }
 
 export function addMulticlass(c: MockCharacter): MockCharacter {

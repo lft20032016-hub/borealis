@@ -146,10 +146,10 @@ export function NewCharacterDialog({ onCreate, onClose }: { onCreate: (f: NewCha
             {contentOptions.map((d) => (
               <div className="v4-opt" key={d.id}>
                 <label>
-                  <CheckBox checked={f.custom[d.id] ?? d.defaultOn} onChange={(e) => set("custom", { ...f.custom, [d.id]: e.target.checked })} />
+                  <CheckBox checked={d.id === "ID_BOREALIS_OPTION_EXTENDED_LEVELING" ? false : f.custom[d.id] ?? d.defaultOn} disabled={d.id === "ID_BOREALIS_OPTION_EXTENDED_LEVELING"} onChange={(e) => set("custom", { ...f.custom, [d.id]: e.target.checked })} />
                   {d.name}<span className="mg-tag">custom</span>
                 </label>
-                <p>{d.description}</p>
+                <p>{d.id === "ID_BOREALIS_OPTION_EXTENDED_LEVELING" ? "Enable in Character Options after reaching character level 20. " : ""}{d.description}</p>
               </div>
             ))}
             <div className="v4-opt">
