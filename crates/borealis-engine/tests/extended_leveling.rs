@@ -233,3 +233,32 @@ fn gestalt_ranger_wizard_keeps_each_class_spell_progression() {
     assert_eq!(&snap.spellcasting.iter().find(|c| c.name == "Ranger").unwrap().slots[..3], &[4, 2, 0]);
     assert_eq!(&snap.spellcasting.iter().find(|c| c.name == "Wizard").unwrap().slots[..3], &[4, 3, 2]);
 }
+
+#[test]
+fn expanded_levels_can_be_removed_with_or_without_a_class_pick() {
+    let e = engine(Variant::Bundled).unwrap();
+    let mut h = Hero::new(e, true);
+    h.base([16; 6]).race_class(RACE_HUMAN, &class("Wizard"));
+    h.level_to(20);
+    h.s = commands::set_option(e, &h.s, ids::OPT_EXTENDED_LEVELING, true).unwrap().state;
+    let before = h.snap();
+    h.s = commands::level_up_new_multiclass(e, &h.s, None).unwrap().state;
+    assert_eq!(h.snap().level, 21);
+    h.s = commands::level_down(e, &h.s).unwrap().state;
+    assert_eq!(h.snap().level, 20);
+    assert_eq!(h.snap().classes.len(), 1);
+    h.s = commands::level_up_new_multiclass(e, &h.s, None).unwrap().state;
+    let key = commands::slot_key(&h.snap(), "ID_LEVEL_21", "Multiclass (Level 21)", 1).unwrap();
+    h.pick_key(&key, "ID_WOTC_PHB_MULTICLASS_CLERIC");
+    h.s = commands::level_up_multiclass(e, &h.s, 21, None).unwrap().state;
+    assert_eq!(h.snap().level, 22);
+    h.s = commands::level_down(e, &h.s).unwrap().state;
+    assert_eq!(h.snap().classes[1].level, 1);
+    h.s = commands::level_down(e, &h.s).unwrap().state;
+    let after = h.snap();
+    assert_eq!(after.level, 20);
+    assert_eq!(after.classes.len(), 1);
+    assert_eq!(after.hit_points, before.hit_points);
+    assert_eq!(after.proficiency_bonus, before.proficiency_bonus);
+    assert!(!after.slots.iter().any(|s| s.key == key));
+}
