@@ -122,7 +122,6 @@ export function CompanionTab() {
         </div>
       </MgSection>
       <div className="cmp-manage-grid"><div className="cmp-manage-column">
-      <label><input type="checkbox" checked={playOf(c).sharedRest??false} disabled={busy} onChange={e=>update({play:{...playOf(c),sharedRest:e.target.checked}})}/> Share owner rests</label>
       {(playOf(c).improvementGroups??[]).map(g=><section key={g.id} className="mg-section">
         <h3>{g.name} ({g.spent}/{g.maximum} points)</h3>
         {g.options.map(o=><label key={o.id} style={{display:"block"}}><input type="checkbox" checked={o.selected} disabled={busy||(!o.selected&&(!o.eligible||o.cost>g.maximum-g.spent))} onChange={e=>update({selectImprovement:{groupId:g.id,optionId:o.id,selected:e.target.checked}})}/>{o.name} ({o.cost} points){!o.eligible?" — requirements not met":""}</label>)}

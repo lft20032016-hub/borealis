@@ -222,6 +222,6 @@ export const SAMPLE_COMPANIONS: MockCompanions = {
 export function restCompanions(c:MockCharacter,long:boolean):MockCharacter {
   const k=c.companions;
   if(!k)return c;
-  const rest=<T extends MockCompanionEdits>(a:T):T=>a.play?.sharedRest?{...a,play:companionRest(a.play,long)}:a;
+  const rest=<T extends MockCompanionEdits>(a:T):T=>a.play?{...a,play:companionRest(a.play,long)}:a;
   return {...c,companions:{...k,granted:rest(k.granted),added:k.added.map(rest)}};
 }

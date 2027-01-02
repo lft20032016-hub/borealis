@@ -127,3 +127,38 @@ The core application should provide generic data structures and reusable runtime
 5. Integrate derived data into the Companion tab, Play tab, and character sheet.
 6. Keep publisher-specific implementations in separate, user-importable content packs rather than in core content or documentation.
 7. Add migration, persistence, progression, and rules-conformance tests using SRD-compatible examples and synthetic test data.
+
+## Individual and group targeting
+
+All existing companion trait, resource, spell and improvement-budget rules accept the same
+`target` selector. The original `all`, `granted`, and `added` values retain their meanings.
+
+| Selector | Meaning |
+| --- | --- |
+| `slot:ID_EXAMPLE_BOND:0:1` | First companion selection from rule index 0 of the Bond element. |
+| `group:ID_EXAMPLE_BOND` | Every companion selected through that element's companion slots. |
+| `group:ID_EXAMPLE_BOND:0` | Only slots from rule index 0 of that element. |
+| `creature:ID_EXAMPLE_WISP` | All companions using that creature's definition. |
+| `id:companion-1` | One persistent manually added companion. |
+| `selected` | Only the companion purchasing the improvement; use on improvement option rules. |
+
+Rule indices are zero-based; selection ordinals are one-based. The encoded Build slot key may
+also include an inventory instance suffix. Do not target by companion display name or list
+position. Explicitly target a slot for independently granted features; use a group for
+independent purchases from the same budget definition. Each companion has its own balance,
+stage/option choices, and resource usage even when the same definition applies to several.
+The rule's existing level gate and scaling expression provide content-defined progression.
+
+For example, an original two-companion bond can grant a `companion_improvements` budget
+with target `group:ID_EXAMPLE_BOND` and maximum `class_level`. Its option can grant a
+`companion_trait` with target `selected`, name "Stone Ward", and effect
+`{"stat":"armor_class","value":1}`. Purchasing Stone Ward on one companion never purchases
+it on another. A direct trait with target `slot:ID_EXAMPLE_BOND:0:2` applies only to the
+second selection, including when its creature is replaced.
+
+The Homebrew Creator's Apply to combo accepts these selectors. Existing saved edits remain
+attached to their slot or added companion ID; replacing a creature retains the companion
+identity and improvement choices. Existing creature-replacement handling resets transient
+combat state for manually replaced creatures. Owner rests always recover each active companion
+according to its individual resource recovery rules; the old saved shared-rest flag is retained
+for compatibility but is no longer consulted.

@@ -27,8 +27,11 @@ describe("companion play",()=>{
     const conditions=screen.getByRole("button",{name:"Add"});
     await user.click(conditions);
     await waitFor(async()=>expect((await api.getSnapshot({characterId})).companions[2]!.play?.conditions).toEqual(["Prone"]));
-    await user.click(screen.getByRole("button",{name:"Companion Short Rest"}));
+    expect(screen.queryByRole("button",{name:"Companion Short Rest"})).toBeNull();
+    await user.click(screen.getByRole("tab",{name:"Play"}));
+    await user.click(screen.getByRole("button",{name:"Short Rest"}));
     await waitFor(async()=>expect((await api.getSnapshot({characterId})).companions[2]!.play?.resources[0]?.used).toBe(0));
+    await user.click(screen.getByRole("tab",{name:"Companions"}));
     await user.selectOptions(screen.getByLabelText("Active companion"),"companion-1");
     expect(screen.queryByText("Focus")).toBeNull();
     const s=await api.getSnapshot({characterId});
@@ -61,8 +64,11 @@ describe("companion play",()=>{
     expect(after.companions[1]!.play).toEqual(before.companions[1]!.play);
     expect(after.play.resources).toEqual(before.play.resources);
     await expect(api.updateCompanion({characterId,companionId:"companion-2",patch:{spendResource:{resourceId:"focus",cost:1}}})).rejects.toBeDefined();
-    await user.click(screen.getByRole("button",{name:"Companion Short Rest"}));
+    expect(screen.queryByRole("button",{name:"Companion Short Rest"})).toBeNull();
+    await user.click(screen.getByRole("tab",{name:"Play"}));
+    await user.click(screen.getByRole("button",{name:"Short Rest"}));
     await waitFor(async()=>expect((await api.getSnapshot({characterId})).companions[2]!.play?.resources[0]?.used).toBe(0));
+    await user.click(screen.getByRole("tab",{name:"Companions"}));
   });
   it("calculates HP and recognizable printed attacks without guessing missing values",async()=>{
     const api=new MockApi({sampleCompanions:true});

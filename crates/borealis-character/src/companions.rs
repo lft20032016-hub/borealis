@@ -558,7 +558,12 @@ impl Companions {
             return Err(CompanionError::TooMany);
         }
         let name = validated_name(name)?;
-        let id = next_id(&self.added);
+        let next = next_id(&self.added);
+        let floor = self.extra.get("next_added_id").and_then(Value::as_u64).unwrap_or(1);
+        let number = next.strip_prefix(ADDED_ID_PREFIX).and_then(|n| n.parse::<u64>().ok()).unwrap_or(1).max(floor);
+        let id = format!("{ADDED_ID_PREFIX}{number}");
+        let mut extra = self.extra.clone();
+        extra.insert("next_added_id".into(), Value::from(number.saturating_add(1)));
         let companion = AddedCompanion {
             id: id.clone(),
             creature: creature.trim().to_string(),
@@ -570,6 +575,7 @@ impl Companions {
         Ok((
             Self {
                 added,
+                extra,
                 ..self.clone()
             },
             id,
@@ -684,6 +690,9 @@ mod tests {
         let (c, again) = c.with_added("", "").unwrap();
         assert_eq!(again, "companion-3");
         assert_eq!(c.added.len(), 2);
+        let c = c.without("companion-3").unwrap();
+        let (_, next) = c.with_added("", "").unwrap();
+        assert_eq!(next, "companion-4");
     }
 
     #[test]
@@ -721,7 +730,7 @@ mod tests {
         let trait_ = CompanionTrait {
             name: "  Toughen Up  ".into(),
             text: "Durability upgrade.  ".into(),
-            source: Some("  class:tamer  ".into()),
+            source: Some("  class:trainer  ".into()),
             effects: vec![serde_json::json!({
                 "kind": "bonus",
                 "target": "hit_points",
@@ -738,7 +747,7 @@ mod tests {
         let saved = &edits.traits[0];
         assert_eq!(saved.name, "Toughen Up");
         assert_eq!(saved.text, "Durability upgrade.");
-        assert_eq!(saved.source.as_deref(), Some("class:tamer"));
+        assert_eq!(saved.source.as_deref(), Some("class:trainer"));
         assert_eq!(saved.effects[0]["value"], 5);
         assert_eq!(saved.extra["future"]["v"], 1);
     }

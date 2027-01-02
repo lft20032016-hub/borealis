@@ -3,11 +3,11 @@ import { useState } from "react";
 import type { CharacterSnapshot, CompanionFeature, CompanionState } from "../../api/contract";
 import type { CompanionPatch, CompanionPlay } from "../../api/types/character";
 import { Button, IconButton } from "../../components";
+import { Portrait } from "../../components/Portrait";
 import { Expander } from "../../components/controls";
 import { useCharacter } from "../../state/CharacterContext";
-import { CompanionOverview } from "../manage/CompanionOverview";
 import { AmountControl } from "./AmountControl";
-import { companionAttack, companionDamage, companionHeal, companionHp, companionRest, playOf } from "./companionPlay";
+import { companionAttack, companionDamage, companionHeal, companionHp, playOf } from "./companionPlay";
 import { canSpend, traitCost } from "./companionCasting";
 import { CompanionSpellPanel } from "./CompanionSpellPanel";
 import { usePlayMutate } from "./playQueue";
@@ -59,7 +59,12 @@ function CompanionSession({c,s}: {c:CompanionState;s:CharacterSnapshot}) {
   const availableConditions=[...new Set([...conditionNames,...s.play.conditions.map(t=>t.name)])].filter(name=>!p.conditions.includes(name));
   return <div className="pr-cols cmp-play-grid">
     <div className="cmp-play-column">
-      <CompanionOverview c={c}/>
+      <Expander title={c.name || c.creature?.name || "Companion"}>
+        <div className="v5-line pr-line"><Portrait src={c.portrait} name={c.name || "Companion"} className="cmp-portrait" /><span className="v5-row static grow">{c.build || "Choose a creature to see its statistics."}</span></div>
+        <ul className="v5-list">
+          {[["Armor Class",c.armorClassNote ?? c.armorClass],["Speed",c.speed+" ft"],["Proficiency",c.proficiency],["Passive Perception",c.passivePerception]].map(([label,value])=><li key={label} className="v5-line pr-line"><span className="v5-row static grow">{label}</span><span className="v5-ctrls pr-rolls">{value}</span></li>)}
+        </ul>
+      </Expander>
       <Expander title="Hit Points">
         {knownHp ? <div className="v5-inline">
           <div className="v5-foot hp-foot">
@@ -74,11 +79,6 @@ function CompanionSession({c,s}: {c:CompanionState;s:CharacterSnapshot}) {
           ]}/></div>
           <span className="v5-note">Temporary HP: {p.temporaryHp}</span>
         </div>:<p className="v5-note">Hit points are defined by a formula: {c.hpNote}. This creature needs a numeric HP value to track damage.</p>}
-      </Expander>
-      <Expander title="Recovery">
-        <div className="v5-inline"><Button small disabled={blocked} onClick={()=>save(companionRest(p,false))}>Companion Short Rest</Button>
-          <Button small disabled={blocked} onClick={()=>save(companionRest(p,true))}>Companion Long Rest</Button></div>
-        <p className="v5-note">{p.sharedRest?"This companion also rests with its owner.":"Rests affect this companion only."} A long rest restores its HP and temporary HP ends.</p>
       </Expander>
       <Expander title="Resources">
         {p.resources.length===0?<p className="v5-note">Add resource pools in Manage → Companion.</p>:<ul className="v5-list">
@@ -99,9 +99,9 @@ function CompanionSession({c,s}: {c:CompanionState;s:CharacterSnapshot}) {
     <div className="cmp-play-column">
       <Expander title="Combat">
         <div className="v5-line"><span className="grow">Initiative</span><D20Button what={`${c.name} initiative`} modifier={c.initiative}/></div>
-        <div className="cmp-play-checks">{Object.entries(c.abilities).map(([key,score])=><div key={key} className="cmp-stat">
-          <span>{key.toUpperCase()}</span><strong>{score}</strong><D20Button what={`${c.name} ${abilities[key as keyof typeof abilities]} check`} modifier={Math.floor((score-10)/2)}/>
-        </div>)}</div>
+        <ul className="v5-list">{Object.entries(c.abilities).map(([key,score])=><li key={key} className="v5-line pr-line">
+          <span className="v5-row static grow">{abilities[key as keyof typeof abilities]}</span><span className="meta">{score}</span><D20Button what={`${c.name} ${abilities[key as keyof typeof abilities]} check`} modifier={Math.floor((score-10)/2)}/>
+        </li>)}</ul>
       </Expander>
       <FeatureList title="Actions" features={c.actions} companion={c} rolls blocked={blocked} activate={(resourceId,cost)=>patch({spendResource:{resourceId,cost}})}/>
       <FeatureList title="Bonus Actions" features={c.bonusActions??[]} companion={c} rolls blocked={blocked} activate={(resourceId,cost)=>patch({spendResource:{resourceId,cost}})}/>

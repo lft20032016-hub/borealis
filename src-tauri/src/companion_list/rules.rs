@@ -53,9 +53,35 @@ fn requirement(snap: &Engine, level: u32, parsed: Result<Option<borealis_content
     let abilities = ["strength","dexterity","constitution","intelligence","wisdom","charisma"].map(|n| snap.abilities.iter().find(|a| a.name == n).map_or(0, |a| a.score));
     requirement_holds(&cond, &ReqEnv { ids: &ids, exclude: None, abilities, total_level: snap.level as i32, class_levels: &classes, stats: &stats, rule_class_level: Some(level as i32), stat_used: None, types: Some(&types), names: Some(&names), spell_blocks: !snap.spellcasting.is_empty() })
 }
-fn active(rule: &CustomRule, snap: &Engine, level: u32, target: &str) -> bool {
+/// A target identifies the persistent companion, not the selected creature or list position.
+#[derive(Clone, Copy)]
+struct Target<'a> {
+    id: &'a str,
+    slot: Option<&'a str>,
+    creature: Option<&'a str>,
+}
+impl Target<'_> {
+    fn matches(self, selector: &str, selected: bool) -> bool {
+        match selector {
+            "all" => true,
+            "granted" => self.id == super::GRANTED_ID || self.id.starts_with(super::GRANTED_PREFIX),
+            "added" => self.id.starts_with("companion-"),
+            "selected" => selected,
+            _ => {
+                if let Some(id) = selector.strip_prefix("id:") { return self.id == id; }
+                if let Some(slot) = selector.strip_prefix("slot:") { return self.slot == Some(slot); }
+                if let Some(owner) = selector.strip_prefix("group:") {
+                    return self.slot.and_then(|slot| crate::ids::decode_slot(slot).ok()).is_some_and(|key| key.owner == owner || format!("{}:{}", key.owner, key.rule) == owner);
+                }
+                if let Some(creature) = selector.strip_prefix("creature:") { return self.creature == Some(creature); }
+                false
+            }
+        }
+    }
+}
+fn active(rule: &CustomRule, snap: &Engine, level: u32, target: Target<'_>, selected: bool) -> bool {
     let f = &rule.fields;
-    f.get("target").and_then(Value::as_str).is_some_and(|s| s == "all" || s == target)
+    f.get("target").and_then(Value::as_str).is_some_and(|s| target.matches(s, selected))
         && f.get("level").and_then(Value::as_u64).is_none_or(|n| n <= u64::from(level))
         && f.get("requirements").and_then(Value::as_str).is_none_or(|r| requirement(snap, level, borealis_content::expr::RequirementsExpr::parse(r)))
 }
@@ -69,15 +95,15 @@ fn option_cost(option: &Element, budget: &str) -> u32 {
 struct Projection<'a> {
     hub: &'a ContentHub,
     snap: &'a Engine,
-    target: &'a str,
+    target: Target<'a>,
     saved: &'a CompanionPlay,
     play: CompanionPlay,
     traits: Vec<CompanionTrait>,
     seen: BTreeSet<(String, usize)>,
 }
 impl Projection<'_> {
-    fn grant(&mut self, owner: &Element, level: u32, index: usize, rule: &CustomRule) {
-        if !active(rule, self.snap, level, self.target) || !self.seen.insert((owner.id.clone(), index)) { return; }
+    fn grant(&mut self, owner: &Element, level: u32, index: usize, rule: &CustomRule, selected: bool) {
+        if !active(rule, self.snap, level, self.target, selected) || !self.seen.insert((owner.id.clone(), index)) { return; }
         let v = Value::Object(rule.fields.clone());
         let source = format!("{}#{}", owner.id,index);
         match rule.kind.as_str() {
@@ -140,7 +166,7 @@ impl Projection<'_> {
         }
     }
     fn group(&mut self, owner: &Element, level: u32, index: usize, rule: &CustomRule) {
-        if !active(rule,self.snap,level,self.target) { return; }
+        if !active(rule,self.snap,level,self.target,false) { return; }
         let v = Value::Object(rule.fields.clone());
         let Some(name) = string(&v,"name") else { return; };
         let Some(max) = scaled(&v,"maximum",self.snap,level) else { return; };
@@ -161,7 +187,7 @@ impl Projection<'_> {
             if picked && eligible && cost <= maximum.saturating_sub(g.spent) {
                 g.spent += cost;
                 for (i,r) in e.rules.iter().enumerate() {
-                    if let Rule::Custom(r) = r { self.grant(e,level,i,r); }
+                    if let Rule::Custom(r) = r { self.grant(e,level,i,r,true); }
                 }
             }
             g.options.push(CompanionImprovementOption {id:option.into(),name:e.name.clone(),cost,selected:picked,eligible});
@@ -178,16 +204,18 @@ fn owner_level(snap: &Engine, e: &borealis_engine::snapshot::RegisteredElement) 
     }
     snap.level
 }
-pub(crate) fn project(hub: &ContentHub, snap: &Engine, target: &str, saved: &CompanionPlay) -> (CompanionPlay,Vec<CompanionTrait>) {
+pub(crate) fn project(hub: &ContentHub, snap: &Engine, id: &str, slot: Option<&str>, creature: Option<&str>, saved: &CompanionPlay) -> (CompanionPlay,Vec<CompanionTrait>) {
     let mut play = saved.clone();
     play.resources.retain(|r| r.source.is_none());
     play.spells.retain(|s| s.source.is_none());
     play.improvement_groups.clear();
+    let target = Target { id, slot, creature };
     let mut p = Projection {hub,snap,target,saved,play,traits:Vec::new(),seen:BTreeSet::new()};
     for e in &snap.elements {
         if let Some(owner) = hub.element(&e.element.id) {
+            if owner.ty.eq_ignore_ascii_case("Companion") && creature != Some(owner.id.as_str()) { continue; }
             for (i,r) in owner.rules.iter().enumerate() {
-                if let Rule::Custom(r) = r { p.grant(owner,owner_level(snap,e),i,r); }
+                if let Rule::Custom(r) = r { p.grant(owner,owner_level(snap,e),i,r,false); }
             }
         }
     }
@@ -201,4 +229,30 @@ pub(crate) fn project(hub: &ContentHub, snap: &Engine, target: &str, saved: &Com
         }
     }
     (p.play,p.traits)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Target;
+    #[test]
+    fn targets_do_not_leak_between_companions_of_the_same_creature() {
+        let first = Target { id: "granted", slot: Some("ID_TEST_BOND:0:1"), creature: Some("ID_TEST_WISP") };
+        let second = Target { id: "granted:ID_TEST_BOND:0:2", slot: Some("ID_TEST_BOND:0:2"), creature: Some("ID_TEST_WISP") };
+        let added = Target { id: "companion-1", slot: None, creature: Some("ID_TEST_WISP") };
+        assert!(first.matches("slot:ID_TEST_BOND:0:1", false));
+        assert!(!second.matches("slot:ID_TEST_BOND:0:1", false));
+        assert!(!added.matches("slot:ID_TEST_BOND:0:1", false));
+        assert!(first.matches("group:ID_TEST_BOND", false) && second.matches("group:ID_TEST_BOND", false));
+        assert!(!added.matches("group:ID_TEST_BOND", false));
+        assert!(first.matches("group:ID_TEST_BOND:0", false));
+        assert!(!first.matches("group:ID_TEST_BOND:1", false));
+        assert!(first.matches("granted", false) && second.matches("granted", false));
+        assert!(added.matches("added", false) && added.matches("all", false));
+        assert!(!first.matches("id:companion-1", false));
+        assert!(added.matches("id:companion-1", false));
+        assert!(first.matches("creature:ID_TEST_WISP", false) && added.matches("creature:ID_TEST_WISP", false));
+        assert!(!first.matches("selected", false));
+        assert!(first.matches("selected", true));
+        assert!(!second.matches("unknown", false));
+    }
 }

@@ -8,13 +8,10 @@ import {ElementDescription} from "./PlaySplit";
 
 function SpellRow({spell,play,blocked,patch,onDetails}:{spell:CompanionSpell;play:CompanionPlay;blocked:boolean;patch:(p:CompanionPatch)=>void;onDetails:()=>void}) {
   const choices=companionCastChoices(spell,play);
-  const key=(c:typeof choices[number])=>JSON.stringify([c.resourceId??null,c.castLevel]);
-  const [selected,setSelected]=useState("");
-  const preferred=choices.find(c=>key(c)===selected)??(choices.length===1?choices[0]:undefined);
+  const preferred=choices.length===1?choices[0]:undefined;
   const cast=(c:typeof choices[number])=>patch({castSpell:{spellId:c.spellId,resourceId:c.resourceId,castLevel:c.castLevel}});
   return <li className="cmp-feature"><button type="button" className="v5-row" onClick={onDetails}><strong>{spell.name}</strong> · Level {spell.level}{spell.concentration?" · Concentration":""}</button>
     <div className="v5-inline">
-      {choices.length>1&&<select aria-label={`Casting method for ${spell.name}`} value={preferred?key(preferred):""} onChange={e=>setSelected(e.target.value)}><option value="">Choose casting method</option>{choices.map(c=><option key={key(c)} value={key(c)}>{c.label}</option>)}</select>}
       {choices.length===1&&<span className="v5-note">{choices[0]!.label}</span>}
       <PressButton icon={false} disabled={blocked||!choices.length} label={`Cast ${spell.name}`} menuLabel={`Cast ${spell.name}`} items={choices.map(c=>({label:c.label,run:()=>cast(c)}))} onTap={open=>preferred?cast(preferred):open()}>Cast</PressButton>
       {!choices.length&&<span className="v5-note">No available casting method</span>}
