@@ -65,12 +65,18 @@ jobs:
 
       - name: Verify expanded leveling and ability selectors
         run: |
-          npm --prefix ui test -- src/test/expanded-leveling.test.tsx src/test/ability-split-picker.test.tsx
+          npm --prefix ui test -- src/test/expanded-leveling.test.tsx src/test/ability-split-picker.test.tsx src/test/companion-play.test.tsx src/test/play-other-spells.test.tsx
           cargo test --release -p borealis-engine --test extended_leveling
           cargo test --release -p borealis-engine --test universal_progressions multiple_manual_progressions_run_independently_and_persist
 
       - name: Build the Borealis desktop binary
         run: cargo build --release -p borealis
+
+      - name: Verify individual companion targeting and owner rests
+        run: |
+          cargo test --release -p borealis --test companions
+          cargo test --release -p borealis-content --lib companion_trait_rules_validate_targets_and_stat_names
+          cargo test --release -p borealis-character --lib ids_count_up_and_are_not_reused_while_held
 
       - name: Stage llama.cpp runtime libraries
         shell: bash

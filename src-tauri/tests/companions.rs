@@ -298,3 +298,107 @@ fn play_state_is_saved_per_companion_and_invalid_balances_are_refused() {
     assert_eq!(s.companions[0].play.damage_taken, 0);
     assert_eq!(s.companions[0].play.resources[0].used, 0);
 }
+
+#[test]
+fn owner_rests_recover_independent_companion_pools_without_opt_in() {
+    let app = App::new();
+    let id = app.hero().id;
+    app.add(&id, Some(WOLF), Some("Ash"));
+    app.add(&id, Some(OWL), Some("Hoot"));
+    for companion in ["companion-1", "companion-2"] {
+        app.update(&id, Some(companion), json!({"play":{
+            "damageTaken":2,"temporaryHp":1,"sharedRest":false,
+            "resources":[
+                {"id":"focus","name":"Focus","maximum":4,"used":2,"recovery":"short_rest"},
+                {"id":"ward","name":"Ward","maximum":3,"used":1,"recovery":"long_rest"},
+                {"id":"manual","name":"Manual","maximum":2,"used":1,"recovery":"manual"}
+            ]
+        }}));
+    }
+    let short = app.state.short_rest(&id).expect("short rest");
+    for c in &short.companions {
+        assert_eq!(c.play.resources.iter().map(|r| r.used).collect::<Vec<_>>(), [0,1,1]);
+        assert_eq!(c.play.damage_taken, 2);
+    }
+    let long = app.state.long_rest(&id).expect("long rest");
+    for c in &long.companions {
+        assert_eq!(c.play.resources.iter().map(|r| r.used).collect::<Vec<_>>(), [0,0,1]);
+        assert_eq!(c.play.damage_taken, 0);
+        assert_eq!(c.play.temporary_hp, 0);
+    }
+}
+
+#[test]
+fn authored_slot_targets_and_purchased_improvements_are_independent() {
+    use base64::Engine as _;
+    use borealis_engine::added_picks::AddedKind;
+    use borealis_lib::content_dto::ImportPackRequest;
+    use borealis_lib::content_packs::NullSink;
+    let app = App::new();
+    let pack = json!({"format":"borealis-content/1","ruleset":"any","elements":[
+        {"id":"ID_EXAMPLE_BOND","name":"Twin Bond","type":"Feat","source":"Original test",
+         "rules":[
+            {"kind":"select","type":"Companion","name":"Bond companion","number":2,"supports":"Original Bond"},
+            {"kind":"companion_trait","target":"slot:ID_EXAMPLE_BOND:0:1","name":"First Ward","effect":{"stat":"armor_class","value":2}},
+            {"kind":"companion_resource","target":"group:ID_EXAMPLE_BOND","id":"focus","name":"Focus","maximum":"level","recovery":"short_rest"},
+            {"kind":"companion_improvements","target":"group:ID_EXAMPLE_BOND","name":"Training","maximum":2,"options":["ID_EXAMPLE_TRAINING"]}
+         ]},
+        {"id":"ID_EXAMPLE_TRAINING","name":"Stone Ward","type":"Class Feature","source":"Original test",
+         "rules":[
+            {"kind":"companion_trait","target":"selected","name":"Stone Ward","effect":{"stat":"hit_points","value":4}},
+            {"kind":"companion_trait","target":"selected","name":"Guard","action":{"kind":"action","damage":"1d4","attack_bonus":2}},
+            {"kind":"companion_resource","target":"selected","id":"ward","name":"Ward","maximum":2,"recovery":"long_rest"},
+            {"kind":"companion_spell","target":"selected","spell":"ID_EXAMPLE_WARD_SPELL","method":"at_will"}
+         ]},
+        {"id":"ID_EXAMPLE_WARD_SPELL","name":"Ward Light","type":"Spell","source":"Original test","setters":[{"name":"level","value":"1"}]},
+        {"id":"ID_EXAMPLE_WISP","name":"Wisp","type":"Companion","source":"Original test","supports":["Original Bond"],
+         "setters":[{"name":"ac","value":"12"},{"name":"hp","value":"10"},{"name":"speed","value":"30 ft."}]},
+        {"id":"ID_EXAMPLE_SPRITE","name":"Sprite","type":"Companion","source":"Original test","supports":["Original Bond"],
+         "setters":[{"name":"ac","value":"12"},{"name":"hp","value":"10"},{"name":"speed","value":"30 ft."}]},
+        {"id":"ID_EXAMPLE_GOLEM","name":"Pebble Golem","type":"Companion","source":"Original test","supports":["Original Bond"],
+         "setters":[{"name":"ac","value":"12"},{"name":"hp","value":"10"},{"name":"speed","value":"20 ft."}]}
+    ]});
+    app.state.import_pack(&ImportPackRequest {
+        file_name:"original-bond.json".into(), content_base64:base64::engine::general_purpose::STANDARD.encode(pack.to_string()), format:None
+    }, &NullSink).expect("import");
+    let s = app.hero();
+    let id = s.id.clone();
+    let class = s.slots.iter().find(|s| s.title == "Class").unwrap().id.clone();
+    app.state.apply_selection(&id, &class, "ID_WOTC_PHB_CLASS_FIGHTER").expect("class");
+    let s = app.state.add_pick(&id, AddedKind::Feat, "ID_EXAMPLE_BOND", None).expect("bond");
+    let slots: Vec<_> = s.slots.iter().filter(|s| s.element_type == "companion").map(|s| s.id.clone()).collect();
+    assert_eq!(slots.len(), 2);
+    app.state.apply_selection(&id, &slots[0], "ID_EXAMPLE_WISP").expect("first");
+    let s = app.state.apply_selection(&id, &slots[1], "ID_EXAMPLE_SPRITE").expect("second");
+    assert_eq!(s.companions.len(), 2);
+    assert!(s.companions[0].granted_traits.iter().any(|t| t.name == "First Ward"));
+    assert!(!s.companions[1].granted_traits.iter().any(|t| t.name == "First Ward"));
+    let first = s.companions[0].id.clone();
+    let second = s.companions[1].id.clone();
+    let group = s.companions[1].play.improvement_groups[0].id.clone();
+    let s = app.update(&id, Some(&second), json!({"selectImprovement":{"groupId":group,"optionId":"ID_EXAMPLE_TRAINING","selected":true}}));
+    assert_eq!(s.companions[0].play.improvement_groups[0].spent, 0);
+    assert_eq!(s.companions[1].play.improvement_groups[0].spent, 1);
+    assert!(!s.companions[0].granted_traits.iter().any(|t| t.name == "Stone Ward"));
+    assert!(s.companions[1].granted_traits.iter().any(|t| t.name == "Stone Ward"));
+    assert!(s.companions[1].actions.iter().any(|t| t.name == "Guard"));
+    assert!(!s.companions[0].actions.iter().any(|t| t.name == "Guard"));
+    assert!(s.companions[1].play.resources.iter().any(|r| r.id == "ward"));
+    assert!(!s.companions[0].play.resources.iter().any(|r| r.id == "ward"));
+    assert!(s.companions[1].play.spells.iter().any(|spell| spell.id == "ID_EXAMPLE_WARD_SPELL"));
+    assert!(!s.companions[0].play.spells.iter().any(|spell| spell.id == "ID_EXAMPLE_WARD_SPELL"));
+    let s = app.update(&id, Some(&second), json!({"spendResource":{"resourceId":"focus","cost":1}}));
+    assert_eq!(s.companions[0].play.resources.iter().find(|r| r.id=="focus").unwrap().used, 0);
+    assert_eq!(s.companions[1].play.resources.iter().find(|r| r.id=="focus").unwrap().used, 1);
+    let s = app.state.level_up(&id,"main").expect("level");
+    assert_eq!(s.companions[1].play.resources.iter().find(|r| r.id=="focus").unwrap().maximum,2);
+    let s = app.state.apply_selection(&id, &slots[1], "ID_EXAMPLE_GOLEM").expect("replace second creature");
+    assert_eq!(ids(&s), [first.as_str(),second.as_str()]);
+    assert_eq!(s.companions[1].play.improvement_groups[0].spent,1);
+    app.saved(&id);
+    app.state.close_character(&id,false).expect("close");
+    let s = app.state.load_character(&id).expect("reload");
+    assert_eq!(ids(&s), [first.as_str(), second.as_str()]);
+    assert_eq!(s.companions[1].play.improvement_groups[0].spent,1);
+    assert_eq!(s.companions[0].play.improvement_groups[0].spent,0);
+}

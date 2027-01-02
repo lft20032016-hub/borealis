@@ -449,7 +449,7 @@ fn granted(input: &MapInput<'_>, snap: &Engine) -> Vec<CompanionState> {
             id: chosen.id.clone(), name: chosen.name.clone(),
             ty: "companion".to_string(), source: chosen.source.clone(),
         });
-        let (play, granted_traits) = project_companion(input.hub, snap, "granted", &edits.play);
+        let (play, granted_traits) = project_companion(input.hub, snap, &id, Some(&key), Some(&chosen.id), &edits.play);
         out.push(state_of(input, Parts {
             id, granted: true, play, granted_traits,
             element: input.hub.element(&chosen.id), creature, name, portrait, edits,
@@ -460,7 +460,7 @@ fn granted(input: &MapInput<'_>, snap: &Engine) -> Vec<CompanionState> {
     // bound. Once its selection is cleared, its edits remain dormant, never transferred.
     if out.is_empty() && primary.is_none()
         && (portrait.is_some() || !legacy_name.is_empty() || !c.companions.granted.is_empty()) {
-        let (play, granted_traits) = project_companion(input.hub, snap, "granted", &c.companions.granted.play);
+        let (play, granted_traits) = project_companion(input.hub, snap, GRANTED_ID, None, None, &c.companions.granted.play);
         out.push(state_of(input, Parts {
             id: GRANTED_ID.to_string(), granted: true, play, granted_traits,
             element: None, creature: None, name: legacy_name.clone(), portrait,
@@ -481,7 +481,7 @@ fn added(input: &MapInput<'_>, snap: &Engine, a: &AddedCompanion) -> CompanionSt
         ty: "companion".to_string(),
         source: element.map(|e| e.source.clone()).unwrap_or_default(),
     });
-    let (play, granted_traits) = project_companion(input.hub, snap, "added", &a.edits.play);
+    let (play, granted_traits) = project_companion(input.hub, snap, &a.id, None, Some(&a.creature), &a.edits.play);
     state_of(
         input,
         Parts {
@@ -552,7 +552,7 @@ mod tests {
     #[test]
     fn companion_trait_rules_create_source_aware_trait_data() {
         let owner = Element::new(
-            "ID_TAMER_FEATURE",
+            "ID_EXAMPLE_BOND_FEATURE",
             "Monster Trainer",
             "Class Feature",
             "Test",
@@ -586,7 +586,7 @@ mod tests {
         let trait_ = CompanionTrait {
             name: "Toughen Up".into(),
             text: String::new(),
-            source: Some("class:tamer".into()),
+            source: Some("class:trainer".into()),
             effects: vec![
                 serde_json::json!({"kind": "stat_bonus", "stat": "hit_points", "value": 5}),
                 serde_json::json!({"kind": "stat_bonus", "stat": "strength", "value": 2}),
@@ -615,7 +615,7 @@ mod tests {
             traits: vec![CompanionTrait {
                 name: "Toughen Up".into(),
                 text: "Improves durability.".into(),
-                source: Some("class:tamer".into()),
+                source: Some("class:trainer".into()),
                 effects: vec![serde_json::json!({
                     "kind": "stat_bonus",
                     "stat": "hit_points",
@@ -626,7 +626,7 @@ mod tests {
             ..CompanionEdits::default()
         };
         let projected = features(&edits.traits);
-        assert_eq!(projected[0].source.as_deref(), Some("class:tamer"));
+        assert_eq!(projected[0].source.as_deref(), Some("class:trainer"));
         assert_eq!(projected[0].effects[0]["value"], 5);
     }
 

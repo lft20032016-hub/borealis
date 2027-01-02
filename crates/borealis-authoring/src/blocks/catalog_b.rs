@@ -99,6 +99,7 @@ const COMPANION_TARGETS: &[Choice] = &[
         value: "added",
         label: "Manually added companions",
     },
+    Choice { value: "selected", label: "Companion purchasing this improvement" },
 ];
 const COMPANION_STATS: &[Choice] = &[
     Choice {
@@ -143,7 +144,7 @@ const COMPANION_SCALE: F = f("scale", "Add scaling (optional)", C::Group(&[
         f("source", "Scaling source", C::Text).req(),
         f("multiplier", "Multiplier", C::Number { min: -99, max: 99 }),
     ]));
-const COMPANION_TARGET: F = f("target", "Apply to", C::Combo { choices: COMPANION_TARGETS, custom: false }).req();
+const COMPANION_TARGET: F = f("target", "Apply to", C::Combo { choices: COMPANION_TARGETS, custom: true }).req().help("Use slot:OWNER:RULE:ORDINAL for one selection, group:OWNER for all slots granted by that element, creature:ID for that creature, or id:COMPANION_ID.");
 
 pub(super) const CUSTOM: &[BlockSpec] = &[
     plain("companion_improvement_cost", "Companion improvement point cost", G::Basic, &[
@@ -184,15 +185,7 @@ pub(super) const CUSTOM: &[BlockSpec] = &[
         &[
             f("name", "Trait name", C::Text).req(),
             f("text", "Description", C::Multiline),
-            f(
-                "target",
-                "Apply to",
-                C::Combo {
-                    choices: COMPANION_TARGETS,
-                    custom: false,
-                },
-            )
-            .req(),
+            COMPANION_TARGET,
             f(
                 "effect",
                 "Mechanical effect (optional)",

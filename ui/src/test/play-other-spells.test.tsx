@@ -1,12 +1,13 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { ClassSpellcasting, PlayState, SpellEntry } from "../api/contract";
-import { CasterCard } from "../pages/play/SpellsPanel";
+import { CasterCard, SpellRow } from "../pages/play/SpellsPanel";
 
 const spendResource = vi.fn(async () => ({}));
+const spendSpellSlot = vi.fn(async () => ({}));
 vi.mock("../pages/play/playQueue", () => ({
   usePlayMutate: () => async (fn: (api: unknown, characterId: string) => Promise<unknown>) => {
-    await fn({ spendResource }, "c1");
+    await fn({ spendResource, spendSpellSlot }, "c1");
     return true;
   },
 }));
@@ -67,5 +68,17 @@ describe("Play: Other Spells", () => {
     expect(spendResource).toHaveBeenCalledWith({ characterId: "c1", resourceId: "free_cast:ID_T_TRAIT:ID_T_FIRE", uses: 1 });
     // the cantrip is cast at will: no button
     expect(screen.queryByRole("button", { name: /^Cast Dancing Lights/ })).toBeNull();
+  });
+});
+
+describe("Cast button is the only casting method selector", () => {
+  it("offers upcasting through the original Cast menu without a redundant select", async () => {
+    const upcastPlay = { ...play, spellSlots: [{ level: 1, max: 2, used: 0 }, { level: 2, max: 1, used: 0 }] };
+    render(<ul><SpellRow spell={spell("ID_T_WARD", "Ward", 1, "Original")} play={upcastPlay} selected={false} onSelect={() => undefined} other={false} /></ul>);
+    expect(screen.queryByRole("combobox", { name: "Casting method for Ward" })).toBeNull();
+    expect(screen.getByRole("button", { name: /^Cast Ward,/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "More: Cast Ward" }));
+    fireEvent.click(await screen.findByText(/Level 2 slot \(1 left\)/));
+    expect(spendSpellSlot).toHaveBeenCalledWith({ characterId: "c1", level: 2, pact: false });
   });
 });

@@ -1511,11 +1511,14 @@ export const MOCK_BLOCK_CATALOG: HomebrewBlockSpec[] = [
           {
             "value": "added",
             "label": "Manually added companions"
-          }
+          },
+          { "value": "selected", "label": "Companion purchasing this improvement" }
         ],
+        "allowCustom": true,
         "bindings": [
           "target"
-        ]
+        ],
+        "help": "Use slot:OWNER:RULE:ORDINAL for one selection, group:OWNER for all slots granted by that element, creature:ID for that creature, or id:COMPANION_ID."
       },
       {
         "key": "budget",
@@ -1640,11 +1643,14 @@ export const MOCK_BLOCK_CATALOG: HomebrewBlockSpec[] = [
           {
             "value": "added",
             "label": "Manually added companions"
-          }
+          },
+          { "value": "selected", "label": "Companion purchasing this improvement" }
         ],
+        "allowCustom": true,
         "bindings": [
           "target"
-        ]
+        ],
+        "help": "Use slot:OWNER:RULE:ORDINAL for one selection, group:OWNER for all slots granted by that element, creature:ID for that creature, or id:COMPANION_ID."
       },
       {
         "key": "maximum",
@@ -1755,11 +1761,14 @@ export const MOCK_BLOCK_CATALOG: HomebrewBlockSpec[] = [
           {
             "value": "added",
             "label": "Manually added companions"
-          }
+          },
+          { "value": "selected", "label": "Companion purchasing this improvement" }
         ],
+        "allowCustom": true,
         "bindings": [
           "target"
-        ]
+        ],
+        "help": "Use slot:OWNER:RULE:ORDINAL for one selection, group:OWNER for all slots granted by that element, creature:ID for that creature, or id:COMPANION_ID."
       },
       {
         "key": "spell",
@@ -1903,11 +1912,14 @@ export const MOCK_BLOCK_CATALOG: HomebrewBlockSpec[] = [
           {
             "value": "added",
             "label": "Manually added companions"
-          }
+          },
+          { "value": "selected", "label": "Companion purchasing this improvement" }
         ],
+        "allowCustom": true,
         "bindings": [
           "target"
-        ]
+        ],
+        "help": "Use slot:OWNER:RULE:ORDINAL for one selection, group:OWNER for all slots granted by that element, creature:ID for that creature, or id:COMPANION_ID."
       },
       {
         "key": "effect",

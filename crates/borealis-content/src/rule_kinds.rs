@@ -110,7 +110,7 @@ impl KindSpec {
             .map(|f| format!("has no `{f}`"))
             .collect();
         for (path, allowed) in self.enums {
-            let ok = |v: &Value| v.as_str().is_some_and(|t| allowed.contains(&t));
+            let ok = |v: &Value| v.as_str().is_some_and(|t| allowed.contains(&t) || (*path == "target" && *allowed == COMPANION_TARGETS && companion_target_selector(t)));
             if let Some(list) = path.strip_suffix("[]") {
                 if let Some(v) = fields.get(list) {
                     if !v.as_array().is_some_and(|a| a.iter().all(ok)) {
@@ -194,7 +194,21 @@ pub const REST_TIMING: &str = "rest/level timing of a re-pick or a recovery is n
 pub const IMPLIED: &str = "implied by another field or by the engine model";
 
 /// Every custom rule kind read by the engine or companion projection, sorted by kind.
-const COMPANION_TARGETS: &[&str] = &["all", "granted", "added"];
+const COMPANION_TARGETS: &[&str] = &["all", "granted", "added", "selected"];
+fn companion_target_selector(value: &str) -> bool {
+    let Some((kind, key)) = value.split_once(':') else { return false; };
+    if key.trim().is_empty() { return false; }
+    match kind {
+        "group" | "creature" | "id" => true,
+        "slot" => {
+            let mut parts = key.split('@').next().unwrap_or_default().rsplitn(3, ':');
+            parts.next().and_then(|n| n.parse::<u32>().ok()).is_some_and(|n| n > 0)
+                && parts.next().and_then(|n| n.parse::<u32>().ok()).is_some()
+                && parts.next().is_some_and(|id| !id.is_empty())
+        }
+        _ => false
+    }
+}
 const COMPANION_STATS: &[&str] = &[
     "armor_class",
     "hit_points",
@@ -896,6 +910,10 @@ mod tests {
             .shape_problems(&valid.fields)
             .is_empty());
 
+        for target in ["selected", "slot:ID_TEST_BOND:0:1", "group:ID_TEST_BOND", "id:companion-1", "creature:ID_TEST_WISP"] {
+            let rule = custom("companion_trait", json!({"name":"Ward","target":target}));
+            assert!(spec("companion_trait").unwrap().shape_problems(&rule.fields).is_empty(), "{target}");
+        }
         let invalid = custom(
             "companion_trait",
             json!({"name": "Toughen Up", "target": "nearby", "effect": {"stat": "luck", "value": 5}}),
