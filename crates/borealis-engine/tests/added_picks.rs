@@ -60,9 +60,16 @@ fn engine() -> &'static Engine {
                    "rules": [
                      {"kind": "select", "type": "Feat", "name": "Unknown Picks", "budget": "missing_pool"}
                    ]}),
+            json!({"id": "ID_TB_FEAT_BUDGET_DYNAMIC", "name": "Budget Dynamic", "type": "Feat", "source": BOOK,
+                   "rules": [
+                     {"kind": "selection_budget", "name": "dynamic", "maximum": 2},
+                     {"kind": "selection_budget", "name": "dynamic", "maximum": "class:Fighter"},
+                     {"kind": "selection_budget", "name": "dynamic", "maximum": "stat:original_test_bonus"},
+                     {"kind": "select", "type": "Feat", "name": "Dynamic Picks", "budget": "dynamic"}
+                   ]}),
             json!({"id": "ID_TB_FEAT_BUDGET_INVALID", "name": "Budget Invalid", "type": "Feat", "source": BOOK,
                    "rules": [
-                     {"kind": "selection_budget", "name": "invalid_pool", "maximum": "class:No Such Class"},
+                     {"kind": "selection_budget", "name": "invalid_pool", "maximum": "not a readable maximum"},
                      {"kind": "select", "type": "Feat", "name": "Invalid Picks", "budget": "invalid_pool"}
                    ]}),
         ];
@@ -514,4 +521,15 @@ fn selection_budget_completion_matches_full_and_light_snapshots() {
     assert_required(&s, false);
     s = commands::clear(e, &s, &first.key).unwrap().state;
     assert_required(&s, true);
+}
+
+#[test]
+fn absent_class_and_stat_contributions_are_zero() {
+    let hero = wizard(1, 10);
+    let state = add(&hero, AddedKind::Feat, "ID_TB_FEAT_BUDGET_DYNAMIC", None);
+    let snap = engine().derive(&state);
+    let slot = snap.slots.iter().find(|slot| slot.name == "Dynamic Picks").unwrap();
+    assert_eq!(slot.selection_budget.as_ref().unwrap().maximum, 2);
+    assert!(slot.problem.is_none());
+    assert!(slot.options.iter().any(|option| option.id == PLAIN));
 }
