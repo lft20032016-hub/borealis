@@ -45,10 +45,10 @@ fn maximum_value(graph: &Graph<'_>, owner: NodeId, rule: &CustomRule) -> Option<
         return Some(i32::try_from(graph.total_level()).unwrap_or(i32::MAX));
     }
     if let Some(class) = source.strip_prefix("class:") {
-        return graph.class_levels.get(&class.trim().to_lowercase()).copied().map(|n| n.max(0));
+        return (!class.trim().is_empty()).then(|| graph.class_levels.get(&class.trim().to_lowercase()).copied().unwrap_or(0).max(0));
     }
     if let Some(stat) = source.strip_prefix("stat:") {
-        return graph.stat_sums.get(&stat.trim().to_lowercase()).copied().map(|n| n.max(0));
+        return (!stat.trim().is_empty()).then(|| graph.stat_sums.get(&stat.trim().to_lowercase()).copied().unwrap_or(0).max(0));
     }
     let key = source.to_lowercase();
     graph.class_levels.get(&key).copied()
