@@ -179,7 +179,7 @@ export function PickerGroup({ characterId, group, isNext, open, onToggle, descri
           {!compact && rows.length > 0 && visible.length === 0 && (
             <p className="pick-empty pick-fempty">Nothing matches these filters. <button type="button" className="pick-fclear" onClick={() => picker.setFilter(picker.cleared)}>Clear</button></p>
           )}
-          {compact ? <AbilitySplitPicker key={slot.id} options={compactOptions} onChoose={id => onChoose(slot.id, id)} /> : <ul className={`pick-list ${showDescription ? "with-desc" : ""}`} aria-label={`${group.title} options`}>
+          {compact ? <AbilitySplitPicker key={`${slot.id}:${slot.chosen?.id ?? ""}`} options={compactOptions} chosenId={slot.chosen?.id} onChoose={id => onChoose(slot.id, id)} /> : <ul className={`pick-list ${showDescription ? "with-desc" : ""}`} aria-label={`${group.title} options`}>
             {/* Phones: skeleton rows in the list's own shape while the options load (spec sec. 3.4 Loading). */}
             {phone && !allLocked && options.loading && !options.data && SKELETON_ROWS.map((k) => <li key={k} className="pick-skel" aria-hidden="true" />)}
             {visible.map((row) => (
