@@ -272,7 +272,7 @@ fn check_with(
 ) -> Vec<Violation> {
     let mut out = Vec::new();
     diagnostics(snap, &mut out);
-    levels(snap, &mut out);
+    levels(state, snap, &mut out);
     if with_options {
         selects(snap, &mut out);
     }
@@ -316,12 +316,16 @@ fn diagnostics(snap: &CharacterSnapshot, out: &mut Vec<Violation>) {
     }
 }
 
-fn levels(snap: &CharacterSnapshot, out: &mut Vec<Violation>) {
-    if !(1..=20).contains(&snap.level) {
+fn levels(state: &CharacterState, snap: &CharacterSnapshot, out: &mut Vec<Violation>) {
+    if !(1..=state.level_limit()).contains(&snap.level) {
         out.push(violation(
             kind::LEVEL,
             None,
-            format!("character level {} is outside 1..=20", snap.level),
+            format!(
+                "character level {} is outside 1..={}",
+                snap.level,
+                state.level_limit()
+            ),
         ));
     }
     let classed: Vec<_> = snap.classes.iter().filter(|c| c.class.is_some()).collect();
@@ -330,7 +334,11 @@ fn levels(snap: &CharacterSnapshot, out: &mut Vec<Violation>) {
     }
     // a multiclass level whose class is not chosen yet still counts
     let sum: u32 = snap.classes.iter().map(|c| c.level).sum();
-    if sum != snap.level || classed.iter().any(|c| c.level == 0) {
+    if sum != snap.level + state.gestalt_levels.len() as u32
+        || classed
+            .iter()
+            .any(|c| c.level == 0 || c.level > crate::ids::STANDARD_CLASS_LEVEL_LIMIT)
+    {
         let parts: Vec<String> = snap
             .classes
             .iter()

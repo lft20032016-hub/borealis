@@ -2,7 +2,7 @@ import { ABILITY_KEYS, type AbilityKey, type AbilityRecord, type AbilityState } 
 import { ABILITY_NAMES, getClass, getElement, getRace, SUBRACE_BONUS } from "./content";
 import { backgroundAbilityList, optionIncreases } from "./background-options";
 import {
-  type MockCharacter, type RuleSettings, POINT_BUY_COSTS, STANDARD_ARRAY, d20Tests, mod, pointBuySpent,
+  type MockCharacter, type RuleSettings, POINT_BUY_COSTS, STANDARD_ARRAY, d20Tests, mod, pointBuySpent, EXTENDED_LEVELING,
 } from "./state";
 import { classIdOf } from "./slots";
 
@@ -39,7 +39,7 @@ export function abilityBonuses(c: MockCharacter): { bonus: AbilityRecord<number>
 
 export function deriveAbilities(c: MockCharacter, rules: RuleSettings): AbilityState {
   const { bonus, sources } = abilityBonuses(c);
-  const cap = rules.capEnabled ? 20 : 30;
+  const cap = rules.capEnabled && !c.options.custom[EXTENDED_LEVELING] ? 20 : 30;
   const final = zero();
   const modifier = zero();
   const overCap: AbilityKey[] = [];
@@ -50,7 +50,7 @@ export function deriveAbilities(c: MockCharacter, rules: RuleSettings): AbilityS
     modifier[k] = mod(final[k]);
   }
   const mainClass = getClass(classIdOf(c, c.classes[0]?.slotId ?? ""));
-  const prof = 2 + Math.floor((c.levelOrder.length - 1) / 4);
+  const prof = 2 + Math.floor((Math.min(20, c.levelOrder.length) - 1) / 4);
   const save = {} as AbilityState["save"];
   for (const k of ABILITY_KEYS) {
     const proficient = mainClass?.saves.includes(k) ?? false;

@@ -102,6 +102,7 @@ fn taken_order(slot: &ClassSlot) -> u32 {
     match slot {
         ClassSlot::Main => 0,
         ClassSlot::Multi { starting_level } => starting_level.saturating_add(1),
+        ClassSlot::Gestalt { starting_level } => starting_level.saturating_add(100),
     }
 }
 

@@ -29,6 +29,7 @@ pub enum Mgr {
     MainClass,
     /// Levels of the multiclass started at this character level.
     Multi(u32),
+    Gestalt(u32),
 }
 
 /// How a node entered the graph.
@@ -220,6 +221,7 @@ pub struct Graph<'u> {
     pub(crate) ruleset_hooks: &'static dyn crate::profile::RulesetProfile,
     /// Foreign-edition content may be offered for new picks (resolved from state and profile).
     pub(crate) allow_cross_edition: bool,
+    cross_edition_multiclass: bool,
     /// Play-time state (toggles, exhaustion).
     pub(crate) runtime: crate::runtime::Runtime,
     /// Inventory uids whose grants bypass the granted elements' own requirements (U12, and B3
@@ -270,6 +272,11 @@ impl<'u> Graph<'u> {
                 mgr_levels.insert(Mgr::Multi(*starting_level), state.class_level(l));
             }
         }
+        for l in &state.gestalt_levels {
+            if let ClassSlot::Gestalt { starting_level } = l {
+                mgr_levels.insert(Mgr::Gestalt(*starting_level), state.class_level(l));
+            }
+        }
         let selections = state
             .selections
             .iter()
@@ -304,6 +311,7 @@ impl<'u> Graph<'u> {
             option_cache: RefCell::new(HashMap::new()),
             diags: DiagSink::default(),
             ruleset_hooks: crate::profile::profile_for(state.ruleset),
+            cross_edition_multiclass: state.has_option(ids::OPT_CROSS_EDITION_MULTICLASS),
             allow_cross_edition: state.allow_cross_edition.unwrap_or_else(|| {
                 crate::profile::profile_for(state.ruleset).default_allow_cross_edition()
             }),
@@ -374,6 +382,16 @@ impl<'u> Graph<'u> {
             if is_start {
                 if let Some(m) = uni.get(&format!("{}{n}", ids::MULTICLASS_LEVEL_PREFIX)) {
                     g.add_child(node, m, Origin::Manual, Mgr::Main);
+                }
+            }
+        }
+        if state.has_option(ids::OPT_GESTALT_LEVELING) {
+            let mut seen = std::collections::BTreeSet::new();
+            for slot in &state.gestalt_levels {
+                if let ClassSlot::Gestalt { starting_level: n } = slot {
+                    if seen.insert(*n) {
+                        if let Some(e) = uni.get(&format!("{}{n}", ids::GESTALT_LEVEL_PREFIX)) { g.add_root(e, None); }
+                    }
                 }
             }
         }
@@ -626,6 +644,7 @@ impl<'u> Graph<'u> {
         let p = &self.nodes[parent];
         match target.el.ty.as_str() {
             "Class" => Mgr::MainClass,
+            "Multiclass" if p.e.el.id.starts_with(ids::GESTALT_LEVEL_PREFIX) => Mgr::Gestalt(p.e.level_number().unwrap_or(1)),
             "Multiclass" => Mgr::Multi(p.e.level_number().unwrap_or(1)),
             "Class Feature" | "Archetype" | "Archetype Feature" if p.mgr != Mgr::Main => p.mgr,
             _ => Mgr::Main,
@@ -964,6 +983,11 @@ impl<'u> Graph<'u> {
             })
     }
 
+    /// The first active root represents the initial class of the parallel track.
+    fn first_gestalt_owner(&self) -> Option<NodeId> {
+        self.nodes.iter().position(|n| n.alive && n.e.el.id.starts_with(ids::GESTALT_LEVEL_PREFIX))
+    }
+
     /// HR3: is `cand` in the select `rule_index` of `owner` allowed only because a prerequisite
     /// house rule is on? (`existing`: it is the slot's current pick.) Feats and multiclasses
     /// only; a pick the house rule does not need is never marked.
@@ -974,13 +998,19 @@ impl<'u> Graph<'u> {
         cand: &UElem,
         existing: bool,
     ) -> bool {
+        // The first parallel class is not a multiclass choice.
+        if cand.el.ty == "Multiclass" && self.first_gestalt_owner() == Some(owner) {
+            return false;
+        }
         let Some(kind) = PrereqKind::of(cand) else {
             return false;
         };
         if !self.ignores(kind, PrereqMode::HouseRules) {
             return false;
         }
-        if kind == PrereqKind::Multiclass && self.multiclass_gate_overridden() {
+        if kind == PrereqKind::Multiclass
+            && !self.nodes[owner].e.el.id.starts_with(ids::GESTALT_LEVEL_PREFIX)
+            && self.multiclass_gate_overridden() {
             return true;
         }
         let dyns = SpellDynamics::new(self, owner, rule_index);
@@ -999,6 +1029,10 @@ impl<'u> Graph<'u> {
         rule_index: usize,
         cand: &UElem,
     ) -> bool {
+        // The first parallel class is not a multiclass choice.
+        if cand.el.ty == "Multiclass" && self.first_gestalt_owner() == Some(owner) {
+            return false;
+        }
         let Some(kind) = PrereqKind::of(cand) else {
             return false;
         };
@@ -1363,7 +1397,18 @@ impl<'u> Graph<'u> {
             return false;
         };
         let alternative = crate::custom_rules::alternatives_of(s).contains(&cand.el.id.as_str());
-        let inherited = self.inherits_owner_acceptance(owner, cand);
+        let mixed = self.cross_edition_multiclass && cand.edition.is_foreign() && (
+            s.ty == "Multiclass" || {
+                let mut at = Some(owner);
+                let mut found = false;
+                while let Some(i) = at {
+                    let node = &self.nodes[i];
+                    if node.e.el.ty == "Multiclass" && node.e.edition.is_foreign() { found = true; break; }
+                    at = node.parent;
+                }
+                found
+            });
+        let inherited = self.inherits_owner_acceptance(owner, cand) || mixed;
         let type_ok = alternative
             || crate::universe::type_fits(&s.ty, &cand.el.ty)
             || cand.el.legacy_alias.as_deref() == Some(s.ty.as_str())
@@ -1436,6 +1481,8 @@ impl<'u> Graph<'u> {
             // character of its own edition uses: the relaxed check counts it
             let offered = if relax.edition {
                 true
+            } else if mixed {
+                true
             } else if inherited {
                 !cand.superseded
             } else {
@@ -1467,6 +1514,23 @@ impl<'u> Graph<'u> {
         }
         // a Weapon Mastery slot masters a kind of weapon: a carried weapon of that kind is no
         // duplicate, a weapon another mastery slot holds is (A8)
+        let gestalt_pick = s.ty == "Multiclass"
+            && n.e.el.id.starts_with(ids::GESTALT_LEVEL_PREFIX);
+        // A gestalt class is distinct from every primary, multiclass or parallel class.
+        // When replaying a stored choice, exclude only the choice belonging to this slot.
+        if s.ty == "Multiclass" && (!existing || gestalt_pick)
+            && self.nodes.iter().any(|node| {
+                let own_pick = existing
+                    && node.parent == Some(owner)
+                    && matches!(node.origin, Origin::Selected(si) if n.slots.get(si).is_some_and(|slot| slot.rule == rule_index))
+                    && node.e.el.id == cand.el.id;
+                node.alive && !own_pick
+                    && matches!(node.e.el.ty.as_str(), "Class" | "Multiclass")
+                    && node.e.el.name.eq_ignore_ascii_case(&cand.el.name)
+            })
+        {
+            return false;
+        }
         let mastery = crate::custom_rules::kind_of(s) == Some("mastery");
         if !existing
             && !mastery
@@ -1485,8 +1549,23 @@ impl<'u> Graph<'u> {
                 return false;
             }
         }
-        if relax.requirements {
+        // The initial gestalt class needs no multiclass prerequisites. Further
+        // classes on that track are ordinary multiclass choices relative to its first class.
+        if relax.requirements || (gestalt_pick && self.first_gestalt_owner() == Some(owner)) {
             return true;
+        }
+        if gestalt_pick {
+            if !self.has(ids::OPT_MULTICLASSING) { return false; }
+            let Some(first) = self.first_gestalt_owner() else { return false; };
+            let Some(first_class) = self.nodes[first].slots.iter().find_map(|slot| slot.chosen) else { return false; };
+            let req = &self.nodes[first_class].e.req;
+            let env = self.env();
+            let first_qualifies = if self.ignores(PrereqKind::Multiclass, relax.prerequisites) {
+                requirement_holds_without_abilities(req, &env)
+            } else {
+                requirement_holds(req, &env)
+            };
+            if !first_qualifies { return false; }
         }
         let ignored = PrereqKind::of(cand).filter(|k| self.ignores(*k, relax.prerequisites));
         // HR3: an ignored feat's requirements and prerequisites are skipped (an unreadable

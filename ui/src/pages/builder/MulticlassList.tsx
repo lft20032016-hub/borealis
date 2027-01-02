@@ -59,12 +59,13 @@ function useMulticlassRows(snapshot: CharacterSnapshot): Row[] {
 interface MulticlassExpanderProps {
   snapshot: CharacterSnapshot;
   onAdded?: () => void;
+  expandedLeveling?: boolean;
   /** B2a: MOVE LEVELS, a multiclass of the row's class made from the main class's levels (the total level stays). */
   onSplit?: (row: SplitRow) => void;
 }
 
 /** Bottom expander of the Level up & multiclassing flyout: one block per eligible class, name, prerequisite in green italics, MOVE LEVELS and NEW MULTICLASS. */
-export function MulticlassExpander({ snapshot, onAdded, onSplit }: MulticlassExpanderProps) {
+export function MulticlassExpander({ snapshot, onAdded, onSplit, expandedLeveling = false }: MulticlassExpanderProps) {
   const { mutate } = useCharacter();
   const rows = useMulticlassRows(snapshot);
   const lv = snapshot.level;
@@ -82,6 +83,7 @@ export function MulticlassExpander({ snapshot, onAdded, onSplit }: MulticlassExp
         <p className="lvl-multi-text">
           Multiclassing allows you to gain levels in multiple classes. In order to qualify for a new class, you must meet the ability score prerequisites for both your current class and your new one.
         </p>
+        {expandedLeveling && <p className="lvl-multi-text">To gain another character level, use Expanded Leveling above.</p>}
         {lv.multiclassBlockedReason && <p className="lvl-multi-text blocked" role="status">{lv.multiclassBlockedReason}</p>}
         {rows.map((r) => {
           const met = meetsPrerequisite(r.prerequisites, snapshot.abilities.final);
@@ -99,8 +101,8 @@ export function MulticlassExpander({ snapshot, onAdded, onSplit }: MulticlassExp
                     title={met || overridden ? `Make some of your levels ${r.name} levels. Your level stays the same.` : "You do not meet the prerequisite."}
                     onClick={() => onSplit({ name: r.name, multiId: r.multiId })}>Move levels</Button>
                 )}
-                <Button disabled={!lv.canMulticlass || !(met || overridden)} aria-label={`New multiclass ${r.name}`} title={met || overridden ? undefined : "You do not meet the prerequisite."}
-                  onClick={() => void add()}>New multiclass</Button>
+                {!expandedLeveling && <Button disabled={!lv.canLevelUp || !lv.canMulticlass || !(met || overridden)} aria-label={`New multiclass ${r.name}`} title={met || overridden ? undefined : "You do not meet the prerequisite."}
+                  onClick={() => void add()}>New multiclass</Button>}
               </div>
             </div>
           );

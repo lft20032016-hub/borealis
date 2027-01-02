@@ -43,7 +43,7 @@ import type { MockElement } from "./data-types";
 import { DEFAULT_PAGE, groupRows, queryRows, switchVersionChoices, toVersion } from "./slot-options";
 import { OPTION_DEFS, buildName, buildSnapshot, setMockDeities } from "./snapshot";
 import { NO_COMPANIONS, addCompanion, removeCompanion, updateCompanionOf } from "./companions";
-import { type MockCharacter, type RuleSettings, levelOf } from "./state";
+import { type MockCharacter, type RuleSettings, levelOf, totalLevel, EXTENDED_LEVELING } from "./state";
 import { findByWireId, toWireSlotId } from "./slot-ids";
 import { MOCK_INDEX_STATUS, mockPassage, mockSearch } from "./search";
 import { FEAT_PARAMETER_PICKER } from "./homebrew-background";
@@ -452,7 +452,12 @@ export class MockApi implements Api {
   /* ---------- options, restrictions, ruleset ---------- */
 
   async setCharacterOptions(a: { characterId: string; options: Partial<MockCharacter["options"]> }) {
-    return this.mutate(a.characterId, (c) => ({ ...c, options: { ...c.options, ...a.options, custom: { ...c.options.custom, ...(a.options.custom ?? {}) } } }));
+    return this.mutate(a.characterId, (c) => {
+      const expanded = a.options.custom?.[EXTENDED_LEVELING];
+      if (expanded === true && !c.options.custom[EXTENDED_LEVELING] && totalLevel(c) < 20) throw apiError("requirement_failed", "Extended Leveling requires character level 20.");
+      if (expanded === false && totalLevel(c) > 20) throw apiError("requirement_failed", "Remove levels above 20 before disabling extended leveling.");
+      return { ...c, options: { ...c.options, ...a.options, custom: { ...c.options.custom, ...(a.options.custom ?? {}) } } };
+    });
   }
 
   async previewSourceRestrictions(a: { characterId: string; enabledSources: string[] | null }): Promise<RestrictionPreview> {

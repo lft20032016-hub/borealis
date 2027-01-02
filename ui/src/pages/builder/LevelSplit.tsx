@@ -17,7 +17,9 @@ export interface LevelSplit {
 }
 
 /** Most levels the multiclass can hold: the main class keeps one. */
-export const maxLevels = (s: LevelSplit): number => s.current + s.mainLevel - 1;
+export const maxLevels = (s: LevelSplit): number => Math.min(20, s.current + s.mainLevel - 1);
+/** The main class must not receive more than 20 levels. */
+export const minLevels = (s: LevelSplit): number => Math.max(1, s.current + s.mainLevel - 20);
 
 const levelRange = (name: string, from: number, to: number): string =>
   from === to ? `${name} level ${from}` : `${name} levels ${from} to ${to}`;
@@ -46,7 +48,7 @@ interface LevelSplitDialogProps {
 
 /** Choose how many levels the multiclass holds; the main class keeps the rest, so the character's level stays. */
 export function LevelSplitDialog({ split, title, onConfirm, onClose }: LevelSplitDialogProps) {
-  const [next, setNext] = useState(Math.max(1, split.current));
+  const [next, setNext] = useState(Math.max(1, split.current, minLevels(split)));
   const total = split.mainLevel + split.current;
   const note = droppedNote(split, next);
   return (
@@ -59,7 +61,7 @@ export function LevelSplitDialog({ split, title, onConfirm, onClose }: LevelSpli
         <p className="lvl-split-text">Your character stays level {total}. {split.className} takes levels from {split.mainName}, which keeps at least one.</p>
         <div className="lvl-split-row">
           <span>{split.className} levels</span>
-          <ScoreInput label={`${split.className} levels`} value={next} min={1} max={maxLevels(split)} onChange={setNext} />
+          <ScoreInput label={`${split.className} levels`} value={next} min={minLevels(split)} max={maxLevels(split)} onChange={setNext} />
         </div>
         <p className="lvl-split-result" aria-live="polite">{splitResult(split, next)}</p>
         {note && <p className="lvl-split-text muted">{note}</p>}

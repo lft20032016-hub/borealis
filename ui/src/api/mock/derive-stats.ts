@@ -1,9 +1,9 @@
 import type { AbilityState, CharacterStats, ClassLevelInfo, LevelState, SkillEntry } from "../types";
 import { SKILLS, getBackground, getClass, getElement, getItem, getRace, titleCase } from "./content";
 import { classIdOf } from "./slots";
-import { type MockCharacter, XP_THRESHOLDS, levelOf, totalLevel } from "./state";
+import { type MockCharacter, XP_THRESHOLDS, levelOf, totalLevel, levelLimit } from "./state";
 
-export const profBonus = (level: number): number => 2 + Math.floor((Math.max(1, level) - 1) / 4);
+export const profBonus = (level: number): number => 2 + Math.floor((Math.min(20, Math.max(1, level)) - 1) / 4);
 
 const isRolled = (v: number | undefined, die: number): v is number => v !== undefined && v >= 1 && v <= die;
 
@@ -46,21 +46,49 @@ export function deriveLevel(c: MockCharacter): LevelState {
   const next = total >= 20 ? null : XP_THRESHOLDS[total]!;
   const hasMainClass = !!classIdOf(c, c.classes[0]!.slotId);
   const emptyMulti = c.classes.some((cs, i) => i > 0 && !classIdOf(c, cs.slotId));
-  const canMulticlass = c.options.multiclassing && total < 20 && hasMainClass && !emptyMulti;
-  const reason = !c.options.multiclassing ? "Multiclassing is disabled in the character options."
-    : total >= 20 ? "Maximum level reached." : !hasMainClass ? "Choose a main class first."
+  const canMulticlass = c.options.multiclassing && total < levelLimit(c) && hasMainClass && !emptyMulti && !gestaltPending(c);
+  const reason = gestaltPending(c) ? "Complete the parallel gestalt track first." : !c.options.multiclassing ? "Multiclassing is disabled in the character options."
+    : total >= levelLimit(c) ? "Maximum level reached." : !hasMainClass ? "Choose a main class first."
     : emptyMulti ? "Choose a class for your empty multiclass slot first." : null;
   return {
-    total, xp: c.xp, nextLevelXp: next, currentLevelXp: XP_THRESHOLDS[total - 1] ?? 0,
-    levelUpAvailable: next !== null && c.xp >= next, canLevelUp: total < 20, canLevelDown: total > 1,
+    total, xp: c.xp, nextLevelXp: next, currentLevelXp: XP_THRESHOLDS[Math.min(total, 20) - 1] ?? 0,
+    levelUpAvailable: next !== null && c.xp >= next, canLevelUp: total < levelLimit(c) && !gestaltPending(c), canLevelDown: total > 1,
     canMulticlass, multiclassBlockedReason: reason, classes: deriveClasses(c),
   };
+}
+
+/** One winning hit die per primary/parallel pair, keeping the primary class on ties. */
+export function gestaltHitDice(c: MockCharacter): {slotId:string; die:number; hp:number}[] {
+  const primary=c.levelOrder.filter(id=>!id.startsWith("gestalt-"));
+  const parallel=c.levelOrder.filter(id=>id.startsWith("gestalt-"));
+  const ordinals=new Map<string,number>();
+  return primary.flatMap((id,i)=>{
+    const pair=[id,parallel[i]].filter((s):s is string=>!!s).flatMap(slotId=>{
+      const ordinal=ordinals.get(slotId)??0;
+      ordinals.set(slotId,ordinal+1);
+      const cs=c.classes.find(x=>x.slotId===slotId);
+      const cls=getClass(classIdOf(c,slotId));
+      if(!cs||!cls)return [];
+      const die=cls.hitDie;
+      const roll=cs.hpRolls[ordinal];
+      return [{slotId,die,hp:i===0?die:c.options.averageHp||!isRolled(roll,die)?Math.floor(die/2)+1:roll}];
+    });
+    const best=pair.reduce<typeof pair[number]|undefined>((best,v)=>!best||v.die>best.die?v:best,undefined);
+    return best?[best]:[];
+  });
+}
+export function gestaltPending(c:MockCharacter):boolean {
+  return !!c.options.custom["ID_BOREALIS_OPTION_GESTALT_LEVELING"] && (
+    c.levelOrder.filter(s=>s.startsWith("gestalt-")).length < totalLevel(c)
+    || c.classes.some(s=>s.slotId.startsWith("gestalt-")&&!classIdOf(c,s.slotId)));
 }
 
 export function hitPoints(c: MockCharacter, abilities: AbilityState): number {
   const conMod = abilities.modifier.con;
   let hp = 0;
-  c.classes.forEach((cs, i) => {
+  if(c.levelOrder.some(s=>s.startsWith("gestalt-"))) {
+    hp=gestaltHitDice(c).reduce((sum,d)=>sum+Math.max(1,d.hp+conMod),0);
+  } else c.classes.forEach((cs, i) => {
     const cls = getClass(classIdOf(c, cs.slotId));
     if (!cls) return;
     const avg = Math.floor(cls.hitDie / 2) + 1;

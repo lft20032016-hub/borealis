@@ -60,6 +60,13 @@ fn class_managers(graph: &Graph<'_>, state: &CharacterState) -> Vec<ClassMgr> {
             }
         }
     }
+    for l in &state.gestalt_levels {
+        if let ClassSlot::Gestalt { starting_level } = l {
+            if !out.iter().any(|c| c.slot == *l) {
+                out.push(ClassMgr { slot: l.clone(), mgr: Mgr::Gestalt(*starting_level), node: None, level: state.class_level(l) });
+            }
+        }
+    }
     for c in &mut out {
         let ty = if c.mgr == Mgr::MainClass {
             "Class"
@@ -89,6 +96,44 @@ fn companion_proficiency(el: &borealis_content::Element) -> i32 {
         })
 }
 
+/// Allocate exactly one base hit die per character level. The higher die wins the pair;
+// ties keep the primary class. Stored rolls and fixed averages belong to the winning class.
+fn gestalt_hp_awards(
+    graph: &Graph<'_>,
+    state: &CharacterState,
+    classes: &[ClassMgr],
+) -> HashMap<ClassSlot, (i32, u32)> {
+    let mut awards = HashMap::new();
+    let mut ordinals: HashMap<ClassSlot, usize> = HashMap::new();
+    let average = state.has_option(ids::OPT_AVERAGE_HP);
+    for (index, primary) in state.levels.iter().enumerate() {
+        let mut winner = None;
+        for slot in std::iter::once(primary).chain(state.gestalt_levels.get(index)) {
+            let ordinal = ordinals.entry(slot.clone()).or_default();
+            let level_index = *ordinal;
+            *ordinal += 1;
+            let Some(c) = classes.iter().find(|c| &c.slot == slot) else { continue };
+            let Some(node) = c.node else { continue };
+            let el = graph.nodes[node].e;
+            let die = el.hit_die().unwrap_or(8);
+            if winner.as_ref().is_none_or(|(best, _, _, _)| die > *best) {
+                winner = Some((die, slot, level_index, el));
+            }
+        }
+        if let Some((die, slot, ordinal, el)) = winner {
+            let avg = graph.tables().fixed_hp(&el.el.name).unwrap_or_else(|| levels::average_die(die));
+            let hp = if index == 0 { die } else if average { avg } else {
+                levels::stored_roll(levels::rolls_for(&state.hp_rolls, slot), ordinal)
+                    .map_or(avg, |v| v.min(die.max(1)))
+            };
+            let entry = awards.entry(slot.clone()).or_insert((0i32, 0u32));
+            entry.0 += hp as i32;
+            entry.1 += 1;
+        }
+    }
+    awards
+}
+
 fn build_inputs<'u>(
     graph: &Graph<'u>,
     state: &CharacterState,
@@ -110,6 +155,10 @@ fn build_inputs<'u>(
         "Character",
         total / 4 + i32::from(total % 4 != 0),
     );
+    let gestalt_awards = (!state.gestalt_levels.is_empty()).then(|| gestalt_hp_awards(graph, state, classes));
+    if gestalt_awards.is_some() {
+        s("gestalt:hit-dice", "Gestalt", 1);
+    }
     for c in classes {
         let Some(n) = c.node else { continue };
         let el = graph.nodes[n].e;
@@ -119,14 +168,20 @@ fn build_inputs<'u>(
         s(&format!("level:{name}:half"), "Class", lvl / 2);
         s(&format!("level:{name}:half:up"), "Class", lvl / 2 + lvl % 2);
         let die = el.hit_die().unwrap_or(8);
-        let hp = levels::class_hit_points_with(
-            die,
-            c.level,
-            c.slot == ClassSlot::Main,
-            average,
-            levels::rolls_for(&state.hp_rolls, &c.slot),
-            graph.tables().fixed_hp(&el.el.name),
-        );
+        let hp = if let Some(awards) = &gestalt_awards {
+            let (hp, dice) = awards.get(&c.slot).copied().unwrap_or_default();
+            s(&format!("gestalt:hit-dice:{}", el.el.id.to_ascii_lowercase()), &el.el.name, dice as i32);
+            hp
+        } else {
+            levels::class_hit_points_with(
+                die,
+                c.level,
+                c.slot == ClassSlot::Main,
+                average,
+                levels::rolls_for(&state.hp_rolls, &c.slot),
+                graph.tables().fixed_hp(&el.el.name),
+            )
+        };
         s(&format!("hp:{name}"), &el.el.name, hp);
         s("hp", &el.el.name, hp);
     }
@@ -177,6 +232,8 @@ fn build_inputs<'u>(
         builtin,
         base_scores: state.abilities.base,
         use_ability_max: use_max,
+        extended_ability_max: (state.has_option(ids::OPT_EXTENDED_LEVELING) || state.has_option(ids::OPT_GESTALT_LEVELING))
+            .then_some(ids::EXTENDED_ABILITY_MAX),
         merges,
     }
 }
@@ -331,7 +388,9 @@ impl<'u> Evaluation<'u> {
                     additional: self.stats.sum(a) + self.stats.sum(&format!("{a}:boon")),
                     override_score: self.stats.sum(&format!("{a}:score:set")),
                     maximum: {
-                        let ordinary = if use_max_has(a) {
+                        let ordinary = if state.has_option(ids::OPT_EXTENDED_LEVELING) || state.has_option(ids::OPT_GESTALT_LEVELING) {
+                            ids::EXTENDED_ABILITY_MAX
+                        } else if use_max_has(a) {
                             self.stats.sum(&format!("{a}:max"))
                         } else {
                             20
@@ -386,6 +445,7 @@ impl<'u> Evaluation<'u> {
 
     fn class_snapshots(&self, state: &CharacterState) -> Vec<ClassSnapshot> {
         let average = state.has_option(ids::OPT_AVERAGE_HP);
+        let gestalt_awards = (!state.gestalt_levels.is_empty()).then(|| gestalt_hp_awards(&self.graph, state, &self.classes));
         self.classes
             .iter()
             .map(|c| {
@@ -412,6 +472,9 @@ impl<'u> Evaluation<'u> {
                     level: c.level,
                     hit_die: die,
                     hit_points: die.map_or(0, |d| {
+                        if let Some(awards) = &gestalt_awards {
+                            return awards.get(&c.slot).map_or(0, |a| a.0);
+                        }
                         levels::class_hit_points_with(
                             d,
                             c.level,
@@ -661,7 +724,7 @@ impl<'u> Evaluation<'u> {
             ));
         }
         let multiclass_slots =
-            spells::multiclass_slots(&self.graph, self.uni, self.hooks, &mut diags);
+            spells::multiclass_slots(&self.graph, self.uni, self.hooks, &spellcasting, &mut diags);
         let free_casts = crate::spell_rules::free_casts(&self.graph, prof, &mods);
         let save_dcs = crate::spell_rules::save_dcs(&self.graph, &mods, prof, &spellcasting);
         let inventory = gear::inventory_snapshot(
@@ -706,7 +769,8 @@ impl<'u> Evaluation<'u> {
             &free_casts,
         ));
         let resource_costs = crate::play_rules::resource_costs(&self.graph);
-        let spell_resource_casts = crate::play_rules::spell_resource_casts(&self.graph, &spellcasting, &resources);
+        let spell_resource_casts =
+            crate::play_rules::spell_resource_casts(&self.graph, &spellcasting, &resources);
         let toggles = crate::play_rules::toggle_snapshots(&self.graph, &self.stats);
         let exhaustion = crate::play_rules::exhaustion_snapshot(&self.graph, &self.stats);
         let defenses = crate::combat::defenses(&self.graph, &toggles);

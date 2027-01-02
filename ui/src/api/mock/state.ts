@@ -92,8 +92,11 @@ export const signed = (n: number): string => (n >= 0 ? `+${n}` : String(n));
 export const d20Tests = (c: MockCharacter): number => (c.ruleset === "dnd2024" ? -2 * (c.play?.exhaustion ?? 0) : 0);
 
 export const levelOf = (c: MockCharacter, slotId: string): number => c.levelOrder.filter((s) => s === slotId).length;
-export const totalLevel = (c: MockCharacter): number => c.levelOrder.length;
+export const totalLevel = (c: MockCharacter): number => c.levelOrder.filter(s => !s.startsWith("gestalt-")).length;
 
 export function pointBuySpent(base: AbilityRecord<number>, keys: readonly AbilityKey[]): number {
   return keys.reduce((sum, k) => sum + (POINT_BUY_COSTS[base[k]] ?? Math.max(0, 19 + (base[k] - 20) * 2)), 0);
 }
+
+export const EXTENDED_LEVELING = "ID_BOREALIS_OPTION_EXTENDED_LEVELING";
+export const levelLimit = (c: MockCharacter): number => c.options.custom[EXTENDED_LEVELING] ? 50 : 20;

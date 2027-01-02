@@ -7,7 +7,7 @@ use crate::ids;
 use crate::state::{CharacterState, ClassSlot, HpRolls, PreparedSpells};
 use borealis_content::{ElementId, Ruleset};
 
-const MAX_LEVEL: u32 = 20;
+const MAX_LEVEL: u32 = ids::STANDARD_CLASS_LEVEL_LIMIT;
 
 /// A fresh level-1 character with the default options (the average hit points option follows
 /// `EngineSettings::default_average_hp`).
@@ -55,9 +55,24 @@ fn level_up(
     roll: Option<u32>,
     derive: bool,
 ) -> CmdResult {
+    if state.has_option(ids::OPT_GESTALT_LEVELING)
+        && (state.gestalt_levels.len() < state.levels.len()
+            || engine.derive_with(state, false).classes.iter().any(|c|
+                matches!(c.slot, ClassSlot::Gestalt { .. }) && c.class.is_none()))
+    {
+        return Err(CommandError::Level("Complete the parallel gestalt track before advancing the primary track.".into()));
+    }
     let new_level = state.level() + 1;
-    if new_level > MAX_LEVEL {
-        return Err(CommandError::Level("the maximum level is 20".into()));
+    if new_level > state.level_limit() {
+        return Err(CommandError::Level(format!(
+            "the maximum character level is {}",
+            state.level_limit()
+        )));
+    }
+    if state.class_level(&slot) >= MAX_LEVEL {
+        return Err(CommandError::Level(
+            "each class has a maximum of 20 levels; choose another class".into(),
+        ));
     }
     let mut next = state.clone();
     next.levels.push(slot.clone());
@@ -134,6 +149,59 @@ pub fn level_up_multiclass(
     level_up(engine, state, slot, hp_roll, false)
 }
 
+/// Add one parallel level without increasing character level.
+pub fn level_up_gestalt(engine: &Engine, state: &CharacterState, slot: Option<u32>) -> CmdResult {
+    if !state.has_option(ids::OPT_GESTALT_LEVELING) || state.gestalt_levels.len() >= state.level() as usize {
+        return Err(CommandError::Level("Gestalt levels cannot exceed character level".into()));
+    }
+    if slot.is_none() && !state.gestalt_levels.is_empty() && !state.has_option(ids::OPT_MULTICLASSING) {
+        return Err(CommandError::Level("Enable multiclassing to choose a second class on the parallel track.".into()));
+    }
+    // A gestalt slot key is stable even when another class loses levels.
+    let start = slot.or_else(|| (1..=50).find(|n| !state.gestalt_levels.contains(&ClassSlot::Gestalt { starting_level: *n })))
+        .ok_or_else(|| CommandError::Level("No free gestalt class slot".into()))?;
+    let class = ClassSlot::Gestalt { starting_level: start };
+    if slot.is_some() && (!state.gestalt_levels.contains(&class) || state.class_level(&class) >= MAX_LEVEL) {
+        return Err(CommandError::Level("Choose a new gestalt class or an existing class below level 20".into()));
+    }
+    let snap = engine.derive_with(state, false);
+    if snap.classes.iter().any(|c| (c.slot == ClassSlot::Main || matches!(c.slot, ClassSlot::Gestalt { .. })) && c.class.is_none()) {
+        return Err(CommandError::Level("Choose the current gestalt class first".into()));
+    }
+    let mut next = state.clone();
+    next.gestalt_levels.push(class);
+    if slot.is_none() {
+        let owner = format!("{}{start}", ids::GESTALT_LEVEL_PREFIX);
+        let prospective = engine.derive(&next);
+        if !prospective.slots.iter().any(|s| s.key.owner == owner && !s.options.is_empty()) {
+            return Err(CommandError::Level("No eligible class is available on the parallel track.".into()));
+        }
+    }
+    Ok(CommandOutcome::new(prune(engine, &next)))
+}
+
+/// Reduce an individual parallel class (zero removes it) without changing XP or primary levels.
+pub fn set_gestalt_levels(engine: &Engine, state: &CharacterState, starting_level: u32, levels: u32) -> CmdResult {
+    let slot = ClassSlot::Gestalt { starting_level };
+    let current = state.class_level(&slot);
+    if current == 0 || levels > current {
+        return Err(CommandError::Level("Select an existing gestalt class and a lower level".into()));
+    }
+    let mut next = state.clone();
+    let mut left = current - levels;
+    for i in (0..next.gestalt_levels.len()).rev() {
+        if left != 0 && next.gestalt_levels[i] == slot {
+            next.gestalt_levels.remove(i);
+            left -= 1;
+        }
+    }
+    for rolls in &mut next.hp_rolls {
+        if rolls.class == slot { rolls.rolls.truncate(levels as usize); }
+    }
+    next.hp_rolls.retain(|r| !r.rolls.is_empty());
+    Ok(CommandOutcome::new(prune(engine, &next)))
+}
+
 /// Remove the last level. Experience becomes the threshold of the new level.
 ///
 /// # Errors
@@ -150,6 +218,16 @@ pub fn level_down(engine: &Engine, state: &CharacterState) -> CmdResult {
             "a character cannot go below level 1".into(),
         ));
     };
+    next.gestalt_levels.truncate(next.levels.len());
+    if next.level() < MAX_LEVEL {
+        next.options.retain(|id| id != ids::OPT_EXTENDED_LEVELING);
+    }
+    for rolls in &mut next.hp_rolls {
+        if matches!(rolls.class, ClassSlot::Gestalt { .. }) {
+            let count = next.gestalt_levels.iter().filter(|c| **c == rolls.class).count();
+            rolls.rolls.truncate(count);
+        }
+    }
     next.experience = engine.xp_threshold(state.ruleset, next.level());
     let remaining = next.class_level(&removed);
     if let Some(r) = next.hp_rolls.iter_mut().find(|r| r.class == removed) {
@@ -175,6 +253,17 @@ pub fn set_experience(state: &CharacterState, xp: u32) -> CharacterState {
 pub fn set_option(engine: &Engine, state: &CharacterState, id: &str, enabled: bool) -> CmdResult {
     if enabled && !engine.has_element(state.ruleset, id) {
         return Err(CommandError::UnknownElement(id.to_string()));
+    }
+    if !enabled && id == ids::OPT_GESTALT_LEVELING && !state.gestalt_levels.is_empty() {
+        return Err(CommandError::Level("Gestalt cannot be disabled while parallel levels exist".into()));
+    }
+    if enabled && id == ids::OPT_EXTENDED_LEVELING && state.level() < MAX_LEVEL && !state.has_option(id) {
+        return Err(CommandError::Level("Extended Leveling requires character level 20.".into()));
+    }
+    if !enabled && id == ids::OPT_EXTENDED_LEVELING && state.level() > MAX_LEVEL {
+        return Err(CommandError::Level(
+            "remove levels above 20 before disabling extended leveling".into(),
+        ));
     }
     let mut next = state.clone();
     next.options.retain(|o| o != id);
