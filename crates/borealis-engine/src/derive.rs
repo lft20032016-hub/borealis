@@ -468,7 +468,12 @@ impl<'u> Evaluation<'u> {
                 // engine-optional-sole-option SO-3: a default, a single option and a choice
                 // (`optional` plays no part; a sole option without a default stays open)
                 let has_default = default.as_deref().is_some_and(|d| !d.trim().is_empty());
-                let locked = include_options && has_default && satisfied && options.len() == 1;
+                // Budget availability can change, so a sole affordable default is not locked.
+                let locked = include_options
+                    && rule.budget.is_none()
+                    && has_default
+                    && satisfied
+                    && options.len() == 1;
                 let all_known = !satisfied
                     && !optional
                     && !rule.is_list()
