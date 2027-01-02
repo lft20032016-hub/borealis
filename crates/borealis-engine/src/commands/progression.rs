@@ -219,6 +219,9 @@ pub fn level_down(engine: &Engine, state: &CharacterState) -> CmdResult {
         ));
     };
     next.gestalt_levels.truncate(next.levels.len());
+    if next.level() < MAX_LEVEL {
+        next.options.retain(|id| id != ids::OPT_EXTENDED_LEVELING);
+    }
     for rolls in &mut next.hp_rolls {
         if matches!(rolls.class, ClassSlot::Gestalt { .. }) {
             let count = next.gestalt_levels.iter().filter(|c| **c == rolls.class).count();
@@ -253,6 +256,9 @@ pub fn set_option(engine: &Engine, state: &CharacterState, id: &str, enabled: bo
     }
     if !enabled && id == ids::OPT_GESTALT_LEVELING && !state.gestalt_levels.is_empty() {
         return Err(CommandError::Level("Gestalt cannot be disabled while parallel levels exist".into()));
+    }
+    if enabled && id == ids::OPT_EXTENDED_LEVELING && state.level() < MAX_LEVEL && !state.has_option(id) {
+        return Err(CommandError::Level("Extended Leveling requires character level 20.".into()));
     }
     if !enabled && id == ids::OPT_EXTENDED_LEVELING && state.level() > MAX_LEVEL {
         return Err(CommandError::Level(

@@ -5,6 +5,7 @@ use serde_json::json;
 use std::path::Path;
 
 const MANUAL: &str = "ID_TEST_MANUAL_PROGRESS";
+const DUAL: &str = "ID_TEST_DUAL_PROGRESS";
 const AUTO: &str = "ID_TEST_AUTO_PROGRESS";
 const RING: &str = "ID_TEST_EVOLVING_RING";
 const SWORD: &str = "ID_TEST_EVOLVING_SWORD";
@@ -21,6 +22,12 @@ fn engine() -> Engine {
             ]
         })
     };
+    let mut transformation = track("manual", true);
+    transformation["id"] = json!("transformation");
+    transformation["name"] = json!("Transformation");
+    let mut job = track("manual", false);
+    job["id"] = json!("job");
+    job["name"] = json!("Job");
     let mut class_track = track("class_level", false);
     class_track["class"] = json!("Wizard");
     let file: ContentFile = serde_json::from_value(json!({
@@ -29,6 +36,8 @@ fn engine() -> Engine {
                 "rules":[{"kind":"stat","name":"strength","value":"1"}]},
             {"id":MANUAL,"name":"Manual growth","type":"Option","source":"Internal",
                 "data":{"progressions":[track("manual", true)]}},
+            {"id":DUAL,"name":"Independent tracks","type":"Option","source":"Internal",
+                "data":{"progressions":[transformation, job]}},
             {"id":AUTO,"name":"Automatic growth","type":"Option","source":"Internal",
                 "data":{"progressions":[track("character_level", false)]}},
             {"id":CLASS_AUTO,"name":"Class growth","type":"Option","source":"Internal",
@@ -192,4 +201,40 @@ fn weapon_evolution_changes_only_the_selected_inventory_instance() {
     assert_eq!(s.inventory.items.iter().find(|i| i.uid == off).unwrap().equipped, None);
     let staged = snap.inventory.items.iter().find(|i| i.uid == uid).unwrap();
     assert_eq!(staged.weapon_stage.two_handed, Some(true));
+}
+
+#[test]
+fn multiple_manual_progressions_run_independently_and_persist() {
+    let e = engine();
+    let original = commands::new_character(&e, Ruleset::Dnd2014);
+    let mut s = commands::set_option(&e, &original, DUAL, true).unwrap().state;
+    s = commands::set_option(&e, &s, MANUAL, true).unwrap().state;
+    let before = e.derive(&s);
+    let pick = |state: &borealis_engine::state::CharacterState, owner: &str, track: &str, stage: &str| {
+        let snap = e.derive(state);
+        let key = commands::slot_key(&snap, owner, track, 1).unwrap();
+        let option = snap.slots.iter().find(|slot| slot.key == key).unwrap()
+            .options.iter().find(|o| o.name == stage).unwrap();
+        commands::select(&e, state, &key, Choice::Element(option.id.clone())).unwrap().state
+    };
+    s = pick(&s, DUAL, "Transformation", "Second");
+    s = pick(&s, DUAL, "Job", "First");
+    s = pick(&s, MANUAL, "Growth", "First");
+    let snap = e.derive(&s);
+    assert_eq!(snap.level, before.level);
+    assert_eq!(snap.proficiency_bonus, before.proficiency_bonus);
+    let chosen = |state: &borealis_engine::state::CharacterState, owner: &str, track: &str| {
+        let snap = e.derive(state);
+        let key = commands::slot_key(&snap, owner, track, 1).unwrap();
+        state.selections.iter().find(|selection| selection.slot == key).unwrap().choice.clone()
+    };
+    let transform = chosen(&s, DUAL, "Transformation");
+    let growth = chosen(&s, MANUAL, "Growth");
+    s = pick(&s, DUAL, "Job", "Second");
+    assert_eq!(chosen(&s, DUAL, "Transformation"), transform);
+    assert_eq!(chosen(&s, MANUAL, "Growth"), growth);
+    let restored = serde_json::from_str(&serde_json::to_string(&s).unwrap()).unwrap();
+    assert_eq!(chosen(&restored, DUAL, "Transformation"), transform);
+    assert_eq!(chosen(&restored, DUAL, "Job"), chosen(&s, DUAL, "Job"));
+    assert_eq!(chosen(&restored, MANUAL, "Growth"), growth);
 }

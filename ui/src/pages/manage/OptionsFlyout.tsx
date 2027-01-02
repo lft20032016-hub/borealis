@@ -20,7 +20,7 @@ function OptionsBody({ onClose }: { onClose: () => void }) {
     <Flyout title="Character options" onClose={onClose}
       footer={<div className="v4-foot"><Button onClick={() => void ok()}>OK</Button><Button onClick={onClose}>Cancel</Button></div>}>
       <div className="mg-flyout" tabIndex={-1} data-autofocus>
-        <OptionCards defs={withBuiltIns(snapshot.availableOptions)} value={value} onToggle={(id, on) => setDraft((d) => ({ ...d, [id]: on }))} />
+        <OptionCards characterLevel={snapshot.level.total} defs={withBuiltIns(snapshot.availableOptions)} value={value} onToggle={(id, on) => setDraft((d) => ({ ...d, [id]: on }))} />
       </div>
     </Flyout>
   );

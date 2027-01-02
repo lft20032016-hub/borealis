@@ -52,6 +52,9 @@ fn optional_ability_cap_is_thirty_without_awarding_scores() {
     let mut h = Hero::new(e, true);
     h.base([35, 10, 10, 10, 10, 10]);
     assert_eq!(h.snap().abilities[0].score, 20);
+    assert!(commands::set_option(e, &h.s, ids::OPT_EXTENDED_LEVELING, true).is_err());
+    h.race_class(RACE_HUMAN, &class("Fighter"));
+    h.level_to(20);
     h.s = commands::set_option(e, &h.s, ids::OPT_EXTENDED_LEVELING, true)
         .unwrap()
         .state;
@@ -60,6 +63,9 @@ fn optional_ability_cap_is_thirty_without_awarding_scores() {
     assert_eq!(a.abilities[0].maximum, 30);
     assert_eq!(a.abilities[1].score, 10);
     assert_eq!(h.s.abilities.base[0], 35);
+    h.s = commands::level_down(e, &h.s).unwrap().state;
+    assert!(!h.s.has_option(ids::OPT_EXTENDED_LEVELING));
+    assert_eq!(h.snap().abilities[0].maximum, 20);
 }
 
 #[test]

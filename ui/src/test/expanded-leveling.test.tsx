@@ -7,8 +7,10 @@ import { renderApp, seededId } from "./utils";
 describe("expanded leveling flyout", () => {
   it("removes an empty expanded class level rather than moving it back into a capped main class", async () => {
     const api = new MockApi({ aiChunkDelayMs: 2, rng: () => 0.5 });
+    api.presetSettings({ confirmRemoveLevel: true });
     const id = await seededId(api, "Seraphine");
     let snap = await api.getSnapshot({ characterId: id });
+    await expect(api.setCharacterOptions({ characterId: id, options: { custom: { ID_BOREALIS_OPTION_EXTENDED_LEVELING: true } } })).rejects.toBeTruthy();
     while (snap.level.total < 20) snap = await api.levelUp({ characterId: id, classSlotId: "c0" });
     await api.setCharacterOptions({ characterId: id, options: { custom: { ...snap.options.custom, ID_BOREALIS_OPTION_EXTENDED_LEVELING: true } } });
     await api.addMulticlass({ characterId: id });
@@ -24,6 +26,6 @@ describe("expanded leveling flyout", () => {
     await waitFor(async () => {
       expect((await api.getSnapshot({ characterId: id })).level.total).toBe(20);
     });
-    expect(within(dialog).getByRole("button", { name: "Take expanded level (new class)" })).toHaveProperty("disabled", false);
+    await waitFor(() => expect(within(dialog).getByRole("button", { name: "Take expanded level (new class)" })).toHaveProperty("disabled", false));
   });
 });

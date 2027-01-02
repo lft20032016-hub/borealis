@@ -18,7 +18,7 @@ import { type MockCharacter, type RuleSettings, d20Tests, signed, totalLevel } f
 export const OPTION_DEFS: OptionDef[] = [
   { id: "ID_BOREALIS_OPTION_GESTALT_LEVELING", name: "Gestalt Leveling", description: "Parallel progression.", locked: false, defaultOn: false },
   { id: "ID_BOREALIS_OPTION_CROSS_EDITION_MULTICLASS", name: "Cross-edition Multiclassing", description: "Multiclass into the other installed edition.", locked: false, defaultOn: false },
-  { id: "ID_BOREALIS_OPTION_EXTENDED_LEVELING", name: "Extended Leveling", description: "Advance through distinct classes up to character level 50, with ability scores capped at 30.", locked: false, defaultOn: false },
+  { id: "ID_BOREALIS_OPTION_EXTENDED_LEVELING", name: "Extended Leveling", description: "Requires character level 20. Advance through distinct classes up to character level 50, with ability scores capped at 30.", locked: false, defaultOn: false },
   { id: "ID_MOCK_OPTION_CUSTOMIZED_LANGUAGE", name: "Customized Language", description: "You may replace each language in your Languages trait with another standard language.", locked: false, defaultOn: false },
   { id: "ID_MOCK_OPTION_FIREARMS", name: "Firearms", description: "You can introduce gunpowder, futuristic, or modern firearms to your campaign.", locked: false, defaultOn: true },
 ];

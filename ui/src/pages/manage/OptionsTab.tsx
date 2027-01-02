@@ -77,20 +77,23 @@ export function orderOptions(defs: OptionDef[]): OptionDef[] {
 }
 
 /** The classic builder's dashed option cards: SemiBold uppercase title, 11 px hint, "custom" / "locked" tags. */
-export function OptionCards({ defs, value, onToggle }: { defs: OptionDef[]; value: (id: string) => boolean; onToggle: (id: string, on: boolean) => void }) {
+export function OptionCards({ defs, value, onToggle, characterLevel = 1 }: { defs: OptionDef[]; value: (id: string) => boolean; onToggle: (id: string, on: boolean) => void; characterLevel?: number }) {
   return (
     <div className="v4-opts mg-opt-cards">
       {orderOptions(defs).map((d) => {
         const builtin = isBuiltInOption(d.id);
+        const expanded = d.id === "ID_BOREALIS_OPTION_EXTENDED_LEVELING";
+        const levelLocked = expanded && (characterLevel < 20 && !value(d.id) || characterLevel > 20 && value(d.id));
+        const locked = d.locked || levelLocked;
         return (
-          <div className={`v4-opt${d.locked ? " locked" : ""}`} key={d.id}>
+          <div className={`v4-opt${locked ? " locked" : ""}`} key={d.id}>
             <label>
-              <CheckBox checked={value(d.id)} disabled={d.locked} onChange={(e) => onToggle(d.id, e.target.checked)} />
+              <CheckBox checked={value(d.id)} disabled={locked} onChange={(e) => onToggle(d.id, e.target.checked)} />
               {d.name}
               {!builtin && <span className="mg-tag">custom</span>}
-              {d.locked && <span className="mg-tag">locked</span>}
+              {locked && <span className="mg-tag">locked</span>}
             </label>
-            <p>{d.description}</p>
+            <p>{expanded && characterLevel < 20 ? "Requires character level 20. " : expanded && characterLevel > 20 ? "Remove expanded levels before disabling. " : ""}{d.description}</p>
           </div>
         );
       })}
