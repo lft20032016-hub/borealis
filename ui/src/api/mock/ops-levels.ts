@@ -1,3 +1,4 @@
+import { gestaltPending } from "./derive-stats";
 import { ELEMENTS, getClass } from "./content";
 import { apiError } from "./errors";
 import { classIdOf } from "./slots";
@@ -7,12 +8,14 @@ export function levelUp(c: MockCharacter, classSlotId: string): MockCharacter {
   if (classSlotId.startsWith("gestalt-")) {
     if (!c.options.custom["ID_BOREALIS_OPTION_GESTALT_LEVELING"] || c.levelOrder.filter(s => s.startsWith("gestalt-")).length >= totalLevel(c)) throw apiError("requirement_failed", "Gestalt levels cannot exceed character level.");
     if (classSlotId === "gestalt-new") {
+      if(c.levelOrder.some(s=>s.startsWith("gestalt-"))&&!c.options.multiclassing)throw apiError("requirement_failed","Enable multiclassing on the parallel track.");
       const slotId = `gestalt-${Array.from({length: 50}, (_,i) => i+1).find(n => !c.classes.some(s => s.slotId === `gestalt-${n}`))}`;
       return { ...c, classes: [...c.classes, { slotId, hpRolls: [0] }], levelOrder: [...c.levelOrder, slotId] };
     }
     if (levelOf(c, classSlotId) >= 20) throw apiError("requirement_failed", "Each class has a maximum of 20 levels.");
     return { ...c, classes: c.classes.map(s => s.slotId === classSlotId ? { ...s, hpRolls: [...s.hpRolls, 0] } : s), levelOrder: [...c.levelOrder, classSlotId] };
   }
+  if (gestaltPending(c)) throw apiError("requirement_failed", "Complete the parallel gestalt track first.");
   if (totalLevel(c) >= levelLimit(c)) throw apiError("requirement_failed", "Maximum level reached.");
   const idx = c.classes.findIndex((x) => x.slotId === classSlotId);
   if (idx < 0) throw apiError("not_found", "Unknown class slot.");
@@ -36,6 +39,7 @@ export function levelDown(c: MockCharacter): MockCharacter {
 }
 
 export function addMulticlass(c: MockCharacter): MockCharacter {
+  if (gestaltPending(c)) throw apiError("requirement_failed", "Complete the parallel gestalt track first.");
   if (!c.options.multiclassing) throw apiError("requirement_failed", "Multiclassing is disabled in the character options.");
   if (totalLevel(c) >= levelLimit(c)) throw apiError("requirement_failed", "Maximum level reached.");
   if (!classIdOf(c, c.classes[0]!.slotId)) throw apiError("requirement_failed", "Choose a main class first.");

@@ -166,17 +166,21 @@ fn with_save_dcs(rows: Vec<crate::dto::Attack>, snap: &Engine) -> Vec<crate::dto
 fn level_state(input: &MapInput<'_>, snap: &Engine) -> LevelState {
     let ruleset = input.character.ruleset();
     let engine = &input.hub.engine;
-    let can_multiclass = snap.can_multiclass;
+    let build = &input.character.build;
+    let parallel_pending = build.has_option(borealis_engine::ids::OPT_GESTALT_LEVELING)
+        && (build.gestalt_levels.len() < build.levels.len()
+            || snap.classes.iter().any(|c| matches!(c.slot, ClassSlot::Gestalt { .. }) && c.class.is_none()));
+    let can_multiclass = snap.can_multiclass && !parallel_pending;
     LevelState {
         total: snap.level,
         xp: snap.experience,
         next_level_xp: snap.next_level_xp,
         current_level_xp: engine.xp_threshold(ruleset, snap.level),
         level_up_available: snap.level_up_available,
-        can_level_up: snap.level < input.character.build.level_limit(),
+        can_level_up: snap.level < input.character.build.level_limit() && !parallel_pending,
         can_level_down: snap.level > 1,
         can_multiclass,
-        multiclass_blocked_reason: (!can_multiclass).then(|| multiclass_reason(input, snap)),
+        multiclass_blocked_reason: (!can_multiclass).then(|| if parallel_pending { "Complete the parallel gestalt track first.".into() } else { multiclass_reason(input, snap) }),
         classes: snap
             .classes
             .iter()
@@ -212,9 +216,8 @@ fn multiclass_reason(input: &MapInput<'_>, snap: &Engine) -> String {
 /// HR3: a multiclass whose pick in its `Multiclass (Level n)` slot does not meet the
 /// prerequisites.
 fn multiclass_prerequisites_unmet(snap: &Engine, c: &ClassSnapshot) -> bool {
-    let (ClassSlot::Multi { .. }, Some(class)) = (&c.slot, &c.class) else {
-        return false;
-    };
+    let Some(class) = &c.class else { return false; };
+    if c.slot == ClassSlot::Main { return false; }
     snap.slots.iter().any(|s| {
         s.ty == "Multiclass"
             && s.prerequisites_unmet
@@ -260,7 +263,7 @@ fn class_info(input: &MapInput<'_>, snap: &Engine, c: &ClassSnapshot) -> ClassLe
         subclass: c.archetypes.first().map(engine_ref),
         hp_rolls,
         hp_average,
-        multiclass_prerequisite: if matches!(c.slot, ClassSlot::Gestalt { .. }) { None } else { prerequisite },
+        multiclass_prerequisite: if input.character.build.gestalt_levels.first() == Some(&c.slot) { None } else { prerequisite },
         prerequisites_unmet: multiclass_prerequisites_unmet(snap, c),
     }
 }
