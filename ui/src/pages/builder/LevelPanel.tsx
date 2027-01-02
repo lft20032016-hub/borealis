@@ -135,11 +135,11 @@ export function LevelPanel({ embedded = false }: { embedded?: boolean }) {
       {lv.classes.map((c) => (
         <section key={c.slotId} className="lvl-class" aria-label={c.name ? `${c.name} ${c.level}` : `Empty ${c.level}`}>
           <header>
-            <h3>{c.name ? `${c.name} (${c.level})${c.slotId.startsWith("gestalt-") ? " · Gestalt" : ""}` : `${phone ? "Empty" : "EMPTY"} (${c.level})`}{c.prerequisitesUnmet && <> <PrereqUnmetMark /></>}</h3>
+            <h3>{c.name ? `${c.name} (${c.level})${c.slotId.startsWith("gestalt-") ? " · Parallel track" : gestalt ? " · Primary track" : ""}` : `${phone ? "Empty" : "EMPTY"} (${c.level})`}{c.prerequisitesUnmet && <> <PrereqUnmetMark /></>}</h3>
             <button type="button" className="lvl-link up" aria-label={`Level up ${c.name ?? "class"}`} disabled={(c.slotId.startsWith("gestalt-") ? !canGestalt : !lv.canLevelUp) || c.level >= 20 || (!c.name && !c.isMain)}
               onClick={() => { haptic("levelUp"); void mutate((api, id) => api.levelUp({ characterId: id, classSlotId: c.slotId })); }}>Level up <BarArrow dir="up" /></button>
           </header>
-          <p className="lvl-sub">{c.name ? ((c.classId && blurbs[c.classId]) || `d${c.hitDie} hit die${c.subclass ? ` - ${c.subclass.name}` : ""}`) : c.slotId.startsWith("gestalt-") ? "Choose any available class in Build → Class. Gestalt has no multiclass prerequisites." : "Select a multiclass from the Multiclass (Level N) selection picker."}</p>
+          <p className="lvl-sub">{c.name ? ((c.classId && blurbs[c.classId]) || `d${c.hitDie} hit die${c.subclass ? ` - ${c.subclass.name}` : ""}`) : c.slotId.startsWith("gestalt-") ? "Choose a class for the parallel track in Build → Class." : "Select a multiclass from the Multiclass (Level N) selection picker."}</p>
           {!c.isMain && !c.slotId.startsWith("gestalt-") && (
             <div className="lvl-class-actions">
               <button type="button" className="lvl-link move" aria-label={`Move levels to or from ${c.name ?? "the empty multiclass"}`} disabled={mainLevel + c.level < 3}
@@ -167,7 +167,7 @@ export function LevelPanel({ embedded = false }: { embedded?: boolean }) {
           )}
         </section>
       ))}
-      {gestalt && <section className="lvl-class"><h3>Gestalt progression: {gestaltLevel} / {lv.total}</h3><button type="button" className="lvl-link up" disabled={!canGestalt} onClick={() => { void mutate((api, id) => api.levelUp({ characterId: id, classSlotId: "gestalt-new" })).then(next => { if (next) toClassTab(); }); }}>Add gestalt class</button></section>}
+      {gestalt && <section className="lvl-class"><h3>Parallel track: {gestaltLevel} / {lv.total}</h3><p className="lvl-sub">Each character level pairs one primary level with one parallel level. Use the higher hit die for each pair. Complete the parallel track before leveling the primary track again.</p><button type="button" className="lvl-link up" disabled={!canGestalt || (gestaltLevel > 0 && !snapshot.options.multiclassing)} onClick={() => { void mutate((api, id) => api.levelUp({ characterId: id, classSlotId: "gestalt-new" })).then(next => { if (next) toClassTab(); }); }}>{gestaltLevel === 0 ? "Choose parallel class" : "Multiclass on parallel track"}</button></section>}
       <MulticlassExpander snapshot={snapshot} onAdded={toClassTab} onSplit={(row) => moves.splitInto(row, toClassTab)} />
       {moves.dialog}
     </div>

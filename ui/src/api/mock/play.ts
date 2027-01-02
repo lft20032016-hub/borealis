@@ -1,3 +1,4 @@
+import { gestaltHitDice } from "./derive-stats";
 import { restCompanions } from "./companions";
 import type { ConversionPreview, PlayAction, PlayCondition, PlayFeature, PlayHitDice, PlayResource, PlayState, PlayToggle, PlayWildShape, SpellcastingState } from "../types";
 import { getClass, getElement, getItem, titleCase } from "./content";
@@ -160,9 +161,10 @@ export function buildPlay(c: MockCharacter, sc: SpellcastingState, conMod = 0, h
 /** Hit dice per class, as the host: the class die plus the Constitution modifier, and the spent count. */
 export function hitDiceOf(c: MockCharacter, conMod: number): PlayHitDice[] {
   const used = playOf(c).hp?.diceUsed ?? {};
+  const paired=c.levelOrder.some(s=>s.startsWith("gestalt-"))?gestaltHitDice(c):null;
   return c.classes.flatMap((cs) => {
     const cls = getClass(classIdOf(c, cs.slotId));
-    const total = levelOf(c, cs.slotId);
+    const total = paired?paired.filter(d=>d.slotId===cs.slotId).length:levelOf(c, cs.slotId);
     if (!cls || total === 0) return [];
     const notation = `1d${cls.hitDie}${conMod === 0 ? "" : signed(conMod)}`;
     return [{ classId: cls.id, className: titleCase(cls.id), die: cls.hitDie, total, used: Math.min(total, used[cls.id] ?? 0), notation }];

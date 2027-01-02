@@ -72,7 +72,7 @@ function classSlots(c: MockCharacter, index: number): SlotDef[] {
     const taken = new Set(c.classes.map((x, i) => (i === index ? "" : (c.choices[`${x.slotId}:${i === 0 ? "class" : "multiclass"}`] ?? "").replace("multi-", ""))));
     out.push(make({
       id: `${cs.slotId}:multiclass`, tab: "class", title: isGestalt ? "Gestalt class" : "Multiclass", elementType: "multiclass", ...group,
-      hint: isGestalt ? "Choose another available class. No multiclass prerequisites apply." : "Only classes whose ability prerequisite you meet are listed.",
+      hint: isGestalt && c.classes.find(s=>s.slotId.startsWith("gestalt-"))?.slotId === cs.slotId ? "Choose the initial parallel class without multiclass prerequisites." : "Choose a class meeting the applicable multiclass prerequisites.",
       candidates: ELEMENTS.filter((e) => e.type === "multiclass" && !taken.has(e.id.slice(6))),
     }));
   }

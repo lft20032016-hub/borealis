@@ -24,11 +24,13 @@ export function preparedLimit(abilityMod: number, classLevel: number): number {
 export function deriveSpellcasting(c: MockCharacter, ab: AbilityState, added: AddedPick[] = []): SpellcastingState {
   const classes: ClassSpellcasting[] = [];
   let casterLevel = 0;
+  const tracks=[0,0];
   for (const cs of c.classes) {
     const cls = getClass(classIdOf(c, cs.slotId));
     if (!cls?.caster) continue;
     const lvl = levelOf(c, cs.slotId);
     casterLevel += lvl;
+    tracks[cs.slotId.startsWith("gestalt-")?1:0]! += lvl;
     const abil = cls.caster.ability;
     const m = ab.modifier[abil];
     const prof = profBonus(totalLevel(c));
@@ -73,7 +75,9 @@ export function deriveSpellcasting(c: MockCharacter, ab: AbilityState, added: Ad
       maxSpellLevel: casterMaxSpellLevel(lvl), pact: null, spells,
     });
   }
-  const row = (SLOT_TABLE[Math.min(20, casterLevel)] ?? []).map((total, i) => ({ level: i + 1, total }));
+  const paired=c.classes.some(s=>s.slotId.startsWith("gestalt-"));
+  const slots=paired?Array.from({length:9},(_,i)=>tracks.reduce((sum,l)=>sum+(SLOT_TABLE[Math.min(20,l)]?.[i]??0),0)):(SLOT_TABLE[Math.min(20,casterLevel)]??[]);
+  const row = slots.map((total, i) => ({ level: i + 1, total }));
   const classCount = classes.length;
   return { classes: [...classes, ...itemBlocks(c)], slots: row, multiclassSlots: classCount >= 2 ? row : null };
 }

@@ -987,6 +987,11 @@ impl<'u> Graph<'u> {
             })
     }
 
+    /// The first active root represents the initial class of the parallel track.
+    fn first_gestalt_owner(&self) -> Option<NodeId> {
+        self.nodes.iter().position(|n| n.alive && n.e.el.id.starts_with(ids::GESTALT_LEVEL_PREFIX))
+    }
+
     /// HR3: is `cand` in the select `rule_index` of `owner` allowed only because a prerequisite
     /// house rule is on? (`existing`: it is the slot's current pick.) Feats and multiclasses
     /// only; a pick the house rule does not need is never marked.
@@ -997,10 +1002,8 @@ impl<'u> Graph<'u> {
         cand: &UElem,
         existing: bool,
     ) -> bool {
-        // Gestalt class selection has no multiclass prerequisite to override.
-        if cand.el.ty == "Multiclass"
-            && self.nodes[owner].e.el.id.starts_with(ids::GESTALT_LEVEL_PREFIX)
-        {
+        // The first parallel class is not a multiclass choice.
+        if cand.el.ty == "Multiclass" && self.first_gestalt_owner() == Some(owner) {
             return false;
         }
         let Some(kind) = PrereqKind::of(cand) else {
@@ -1009,7 +1012,9 @@ impl<'u> Graph<'u> {
         if !self.ignores(kind, PrereqMode::HouseRules) {
             return false;
         }
-        if kind == PrereqKind::Multiclass && self.multiclass_gate_overridden() {
+        if kind == PrereqKind::Multiclass
+            && !self.nodes[owner].e.el.id.starts_with(ids::GESTALT_LEVEL_PREFIX)
+            && self.multiclass_gate_overridden() {
             return true;
         }
         let dyns = SpellDynamics::new(self, owner, rule_index);
@@ -1028,10 +1033,8 @@ impl<'u> Graph<'u> {
         rule_index: usize,
         cand: &UElem,
     ) -> bool {
-        // Gestalt class selection has no multiclass prerequisite to override.
-        if cand.el.ty == "Multiclass"
-            && self.nodes[owner].e.el.id.starts_with(ids::GESTALT_LEVEL_PREFIX)
-        {
+        // The first parallel class is not a multiclass choice.
+        if cand.el.ty == "Multiclass" && self.first_gestalt_owner() == Some(owner) {
             return false;
         }
         let Some(kind) = PrereqKind::of(cand) else {
@@ -1550,10 +1553,23 @@ impl<'u> Graph<'u> {
                 return false;
             }
         }
-        // Gestalt is a parallel class selection, not conventional multiclassing.
-        // Edition, source, support and duplicate filters above still apply.
-        if relax.requirements || gestalt_pick {
+        // The initial gestalt class needs no multiclass prerequisites. Further
+        // classes on that track are ordinary multiclass choices relative to its first class.
+        if relax.requirements || (gestalt_pick && self.first_gestalt_owner() == Some(owner)) {
             return true;
+        }
+        if gestalt_pick {
+            if !self.has(ids::OPT_MULTICLASSING) { return false; }
+            let Some(first) = self.first_gestalt_owner() else { return false; };
+            let Some(first_class) = self.nodes[first].slots.iter().find_map(|slot| slot.chosen) else { return false; };
+            let req = &self.nodes[first_class].e.req;
+            let env = self.env();
+            let first_qualifies = if self.ignores(PrereqKind::Multiclass, relax.prerequisites) {
+                requirement_holds_without_abilities(req, &env)
+            } else {
+                requirement_holds(req, &env)
+            };
+            if !first_qualifies { return false; }
         }
         let ignored = PrereqKind::of(cand).filter(|k| self.ignores(*k, relax.prerequisites));
         // HR3: an ignored feat's requirements and prerequisites are skipped (an unreadable

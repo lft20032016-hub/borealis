@@ -55,6 +55,13 @@ fn level_up(
     roll: Option<u32>,
     derive: bool,
 ) -> CmdResult {
+    if state.has_option(ids::OPT_GESTALT_LEVELING)
+        && (state.gestalt_levels.len() < state.levels.len()
+            || engine.derive_with(state, false).classes.iter().any(|c|
+                matches!(c.slot, ClassSlot::Gestalt { .. }) && c.class.is_none()))
+    {
+        return Err(CommandError::Level("Complete the parallel gestalt track before advancing the primary track.".into()));
+    }
     let new_level = state.level() + 1;
     if new_level > state.level_limit() {
         return Err(CommandError::Level(format!(
@@ -147,6 +154,9 @@ pub fn level_up_gestalt(engine: &Engine, state: &CharacterState, slot: Option<u3
     if !state.has_option(ids::OPT_GESTALT_LEVELING) || state.gestalt_levels.len() >= state.level() as usize {
         return Err(CommandError::Level("Gestalt levels cannot exceed character level".into()));
     }
+    if slot.is_none() && !state.gestalt_levels.is_empty() && !state.has_option(ids::OPT_MULTICLASSING) {
+        return Err(CommandError::Level("Enable multiclassing to choose a second class on the parallel track.".into()));
+    }
     // A gestalt slot key is stable even when another class loses levels.
     let start = slot.or_else(|| (1..=50).find(|n| !state.gestalt_levels.contains(&ClassSlot::Gestalt { starting_level: *n })))
         .ok_or_else(|| CommandError::Level("No free gestalt class slot".into()))?;
@@ -160,6 +170,13 @@ pub fn level_up_gestalt(engine: &Engine, state: &CharacterState, slot: Option<u3
     }
     let mut next = state.clone();
     next.gestalt_levels.push(class);
+    if slot.is_none() {
+        let owner = format!("{}{start}", ids::GESTALT_LEVEL_PREFIX);
+        let prospective = engine.derive(&next);
+        if !prospective.slots.iter().any(|s| s.key.owner == owner && !s.options.is_empty()) {
+            return Err(CommandError::Level("No eligible class is available on the parallel track.".into()));
+        }
+    }
     Ok(CommandOutcome::new(prune(engine, &next)))
 }
 

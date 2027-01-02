@@ -288,11 +288,13 @@ fn hit_dice(snap: &CharacterSnapshot) -> Vec<HitDice> {
     let mut out: Vec<HitDice> = Vec::new();
     for c in &snap.classes {
         let Some(die) = c.hit_die else { continue };
+        let count = borealis_engine::hit_points::class_hit_dice_total(snap, c);
+        if count == 0 { continue; }
         match out.iter_mut().find(|h| h.die == die) {
-            Some(h) => h.count += c.level,
+            Some(h) => h.count += count,
             None => out.push(HitDice {
                 die,
-                count: c.level,
+                count,
             }),
         }
     }

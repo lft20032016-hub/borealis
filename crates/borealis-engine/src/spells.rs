@@ -83,6 +83,9 @@ pub fn multiclass_slots(
     spellcasting: &[SpellcastingSnapshot],
     diags: &mut DiagSink,
 ) -> Option<MulticlassSlots> {
+    if graph.nodes_of_type("Multiclass").any(|(_, n)| matches!(n.mgr, Mgr::Gestalt(_))) {
+        return gestalt_spell_slots(graph, uni, hooks, spellcasting, diags);
+    }
     // A new class begun after character level 20 keeps its own normal spell
     // progression, rather than replacing or inflating the original pooled table.
     let late = |mgr| matches!(mgr, Mgr::Gestalt(_)) || matches!(mgr, Mgr::Multi(n) if n > ids::STANDARD_CLASS_LEVEL_LIMIT);
@@ -146,6 +149,63 @@ pub fn multiclass_slots(
         caster_level,
         slots,
     })
+}
+
+/// Compute each gestalt track independently, then add the ordinary slot pools.
+fn gestalt_spell_slots(
+    graph: &Graph<'_>,
+    uni: &Universe,
+    hooks: &dyn RulesetProfile,
+    spellcasting: &[SpellcastingSnapshot],
+    diags: &mut DiagSink,
+) -> Option<MulticlassSlots> {
+    let sources = slot_sources(graph);
+    let infos = graph.spell_infos();
+    let mut combined = [0; 9];
+    let mut pooled_managers = std::collections::HashSet::new();
+    let mut caster_level = 0;
+    let mut normal_sources = 0;
+    for parallel in [false, true] {
+        let mut managers = std::collections::HashSet::new();
+        let track: Vec<_> = sources.iter().filter_map(|(node, kind)| {
+            let mgr = graph.nodes[*node].mgr;
+            (matches!(mgr, Mgr::Gestalt(_)) == parallel
+                && !matches!(mgr, Mgr::Multi(n) if n > ids::STANDARD_CLASS_LEVEL_LIMIT)
+                && managers.insert(mgr)).then_some((mgr, *kind))
+        }).collect();
+        let level: u32 = track.iter().map(|(mgr, kind)|
+            caster_contribution(kind, graph.mgr_level(*mgr), hooks.half_caster_rounding())).sum();
+        caster_level += level;
+        normal_sources += track.len();
+        if track.len() < 2 { continue; }
+        let Some(table) = uni.get(ids::MULTICLASS_SPELLCASTING) else {
+            diags.push(Diagnostic::new(code::MULTICLASS_NO_SLOT_TABLE, Severity::Warning, "multiclass spell slot table element is missing"));
+            return None;
+        };
+        let stats: Vec<&UStat> = table.rules.iter().filter_map(|r| match r {
+            URule::Stat(s) => Some(&**s), _ => None,
+        }).collect();
+        let mut remaining = level;
+        while remaining > 0 {
+            for (sum, extra) in combined.iter_mut().zip(pooled_slots(remaining.min(20), &stats)) {
+                *sum += extra;
+            }
+            remaining = remaining.saturating_sub(20);
+        }
+        pooled_managers.extend(managers);
+    }
+    // A single caster on a track uses its own class table, not the multiclass table.
+    // Non-pooled sources (including later extended classes) remain additive.
+    for caster in spellcasting {
+        let manager = infos.iter().find(|info| info.sc.extend != Some(true)
+            && info.name.eq_ignore_ascii_case(&caster.name)).map(|info| graph.nodes[info.node].mgr);
+        if manager.is_some_and(|mgr| pooled_managers.contains(&mgr)) { continue; }
+        for (sum, extra) in combined.iter_mut().zip(caster.slots) {
+            *sum += extra;
+        }
+    }
+    (normal_sources >= 2 || spellcasting.iter().filter(|s| s.slots.iter().any(|v| *v > 0)).count() >= 2)
+        .then_some(MulticlassSlots { caster_level, slots: combined })
 }
 
 /// Scaled damage of a cantrip at `level` (cantrips only).

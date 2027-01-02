@@ -69,7 +69,15 @@ pub fn hit_points(play: &PlayState, snap: &CharacterSnapshot) -> HitPointsView {
     }
 }
 
-/// Hit dice per class with a hit die, the spent count clamped to the class level.
+/// Number of hit dice awarded to this class after pairing gestalt levels.
+#[must_use]
+pub fn class_hit_dice_total(snap: &CharacterSnapshot, class: &crate::snapshot::ClassSnapshot) -> u32 {
+    if !snap.stats.contains_key("gestalt:hit-dice") { return class.level; }
+    class.class.as_ref().and_then(|c| snap.stats.get(&format!("gestalt:hit-dice:{}", c.id.to_ascii_lowercase())))
+        .map_or(0, |s| u32::try_from(s.value).unwrap_or(0))
+}
+
+/// Hit dice per class with a hit die, the spent count clamped to the awarded dice.
 #[must_use]
 pub fn hit_dice(play: &PlayState, snap: &CharacterSnapshot) -> Vec<HitDiceUse> {
     snap.classes
@@ -77,17 +85,18 @@ pub fn hit_dice(play: &PlayState, snap: &CharacterSnapshot) -> Vec<HitDiceUse> {
         .filter_map(|c| {
             let die = c.hit_die.filter(|d| *d > 0)?;
             let class = c.class.as_ref()?;
-            (c.level > 0).then(|| HitDiceUse {
+            let total = class_hit_dice_total(snap, c);
+            (total > 0).then(|| HitDiceUse {
                 class_id: class.id.clone(),
                 class_name: class.name.clone(),
                 die,
-                total: c.level,
+                total,
                 used: play
                     .hit_dice_used
                     .get(&class.id)
                     .copied()
                     .unwrap_or(0)
-                    .min(c.level),
+                    .min(total),
             })
         })
         .collect()

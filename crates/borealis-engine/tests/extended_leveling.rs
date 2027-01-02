@@ -78,7 +78,7 @@ fn fifty_is_the_shared_character_ceiling() {
 }
 
 #[test]
-fn gestalt_parallel_levels_are_additive_without_increasing_character_level() {
+fn gestalt_parallel_levels_use_the_highest_hit_die_without_increasing_character_level() {
     let e = engine(Variant::Bundled).expect("bundled content");
     let mut h = Hero::new(e, true);
     h.base([16, 12, 14, 16, 16, 10]).race_class(RACE_HUMAN, &class("Fighter"));
@@ -92,7 +92,10 @@ fn gestalt_parallel_levels_are_additive_without_increasing_character_level() {
     let after = h.snap();
     assert_eq!(after.level, 1);
     assert_eq!(after.proficiency_bonus, before.proficiency_bonus);
-    assert!(after.hit_points > before.hit_points);
+    assert_eq!(after.hit_points, before.hit_points);
+    let dice = borealis_engine::hit_points::hit_dice(&h.s.play, &after);
+    assert_eq!(dice.iter().map(|d| d.total).sum::<u32>(), 1);
+    assert_eq!(dice[0].die, 10);
     assert_eq!(spell_tracker::slot_pools(&after).levels[0], 2);
     assert!(commands::level_up_gestalt(e, &h.s, Some(1)).is_err());
     h.level_to(2);
@@ -144,7 +147,7 @@ fn removing_a_parallel_class_keeps_other_gestalt_choices_and_primary_level() {
     let after = h.snap();
     assert_eq!(after.level, before.level);
     assert_eq!(h.s.experience, xp);
-    assert!(after.hit_points < before.hit_points);
+    assert_eq!(after.hit_points, before.hit_points);
     assert_eq!(after.classes.len(), 2);
     assert_eq!(after.classes[1].slot, ClassSlot::Gestalt { starting_level: 2 });
     assert!(after.classes[1].class.is_some());
@@ -157,7 +160,6 @@ fn gestalt_has_no_multiclass_prerequisites_but_ordinary_multiclass_keeps_them() 
     let e = engine(Variant::Bundled).expect("bundled content");
     let mut h = Hero::new(e, true);
     h.base([16, 10, 14, 8, 8, 8]).race_class(RACE_HUMAN, &class("Fighter"));
-    h.s = commands::set_option(e, &h.s, ids::OPT_GESTALT_LEVELING, true).unwrap().state;
 
     let ordinary = commands::level_up_new_multiclass(e, &h.s, None).unwrap().state;
     let ordinary_snap = e.derive(&ordinary);
@@ -165,6 +167,7 @@ fn gestalt_has_no_multiclass_prerequisites_but_ordinary_multiclass_keeps_them() 
     assert!(!ordinary_snap.slots.iter().find(|s| s.key == ordinary_slot).unwrap()
         .options.iter().any(|o| o.name == "Wizard"));
 
+    h.s = commands::set_option(e, &h.s, ids::OPT_GESTALT_LEVELING, true).unwrap().state;
     h.s = commands::level_up_gestalt(e, &h.s, None).unwrap().state;
     let snap = h.snap();
     let key = commands::slot_key(&snap, "ID_BOREALIS_GESTALT_LEVEL_1", "Gestalt (Level 1)", 1).unwrap();
@@ -176,4 +179,57 @@ fn gestalt_has_no_multiclass_prerequisites_but_ordinary_multiclass_keeps_them() 
     assert_eq!(after.level, 1);
     assert_eq!(after.classes[1].class.as_ref().unwrap().name, "Wizard");
     assert!(!after.slots.iter().find(|s| s.key == key).unwrap().prerequisites_unmet);
+}
+
+#[test]
+fn gestalt_uses_two_tracks_and_pools_spell_slots_within_each() {
+    let e = engine(Variant::Bundled).unwrap();
+    let mut h = Hero::new(e, true);
+    h.base([16; 6]).race_class(RACE_HUMAN, &class("Wizard"));
+    h.level_to(5);
+    let before = h.snap();
+    h.s = commands::set_option(e, &h.s, ids::OPT_GESTALT_LEVELING, true).unwrap().state;
+    assert!(commands::level_up_main(e, &h.s, None).is_err());
+    h.s = commands::level_up_gestalt(e, &h.s, None).unwrap().state;
+    let key = commands::slot_key(&h.snap(), "ID_BOREALIS_GESTALT_LEVEL_1", "Gestalt (Level 1)", 1).unwrap();
+    h.pick_key(&key, "ID_WOTC_PHB_MULTICLASS_RANGER");
+    for _ in 1..4 {
+        h.s = commands::level_up_gestalt(e, &h.s, Some(1)).unwrap().state;
+    }
+    h.s = commands::level_up_gestalt(e, &h.s, None).unwrap().state;
+    let key = commands::slot_key(&h.snap(), "ID_BOREALIS_GESTALT_LEVEL_2", "Gestalt (Level 2)", 1).unwrap();
+    h.pick_key(&key, "ID_WOTC_PHB_MULTICLASS_CLERIC");
+    let after = h.snap();
+    // Wizard 5 = 4/3/2; Ranger 4 + Cleric 1 = caster level 3 = 4/2.
+    assert_eq!(&spell_tracker::slot_pools(&after).levels[..3], &[8, 5, 2]);
+    assert_eq!(after.level, 5);
+    assert!(after.hit_points > before.hit_points);
+    let dice = borealis_engine::hit_points::hit_dice(&h.s.play, &after);
+    assert_eq!(dice.iter().map(|d| d.total).sum::<u32>(), 5);
+    assert_eq!(dice.iter().find(|d| d.die == 10).unwrap().total, 4);
+    h.s = commands::level_up_main(e, &h.s, None).unwrap().state;
+    assert!(commands::level_up_main(e, &h.s, None).is_err());
+    h.s = commands::level_up_gestalt(e, &h.s, Some(2)).unwrap().state;
+    assert_eq!(h.snap().level, 6);
+}
+
+#[test]
+fn gestalt_ranger_wizard_keeps_each_class_spell_progression() {
+    let e = engine(Variant::Bundled).unwrap();
+    let mut h = Hero::new(e, true);
+    h.base([16; 6]).race_class(RACE_HUMAN, &class("Ranger"));
+    h.level_to(5);
+    let before = h.snap();
+    h.s = commands::set_option(e, &h.s, ids::OPT_GESTALT_LEVELING, true).unwrap().state;
+    h.s = commands::level_up_gestalt(e, &h.s, None).unwrap().state;
+    let key = commands::slot_key(&h.snap(), "ID_BOREALIS_GESTALT_LEVEL_1", "Gestalt (Level 1)", 1).unwrap();
+    h.pick_key(&key, "ID_WOTC_PHB_MULTICLASS_WIZARD");
+    for _ in 1..5 {
+        h.s = commands::level_up_gestalt(e, &h.s, Some(1)).unwrap().state;
+    }
+    let snap = h.snap();
+    assert_eq!(&spell_tracker::slot_pools(&snap).levels[..3], &[8, 5, 2]);
+    assert_eq!(snap.hit_points, before.hit_points);
+    assert_eq!(&snap.spellcasting.iter().find(|c| c.name == "Ranger").unwrap().slots[..3], &[4, 2, 0]);
+    assert_eq!(&snap.spellcasting.iter().find(|c| c.name == "Wizard").unwrap().slots[..3], &[4, 3, 2]);
 }
