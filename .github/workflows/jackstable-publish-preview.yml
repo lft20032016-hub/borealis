@@ -1,0 +1,53 @@
+name: Publish tested Jackstable Windows preview
+
+on:
+  push:
+    branches: [jackstable]
+    paths: [.github/workflows/jackstable-publish-preview.yml]
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    if: github.repository == 'lft20032016-hub/borealis'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BUILD_RUN: '53322635326'
+      SOURCE_SHA: '6d084a2a03c45c32f22a31ad0d021a9ea141b4cb'
+      RELEASE_TAG: 'jackstable-2027.01.02'
+    steps:
+      - name: Publish the already-tested Windows artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          actual="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN" --jq '[.head_sha,.head_branch,.conclusion] | join(" ")')"
+          test "$actual" = "$SOURCE_SHA jackstable success"
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite public assets."
+            exit 1
+          fi
+          gh run download "$BUILD_RUN" --repo "$GITHUB_REPOSITORY" --name jackstable-windows-installer --dir dist
+          shopt -s nullglob
+          installers=(dist/*-setup.exe)
+          test "${#installers[@]}" -eq 1
+          test "$(stat -c %s "${installers[0]}")" -gt 1048576
+          (cd dist && sha256sum -- *-setup.exe > SHA256SUMS.txt)
+          cat > release-notes.md <<EOF
+          **Unofficial community preview of the Jackstable fork.** This is not an official TeamBorealis release or an upstream endorsement.
+
+          Windows x64 NSIS installer, built from commit $SOURCE_SHA.
+          [Successful build and automated regression tests](https://github.com/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN).
+
+          Includes reusable selection budgets, universal companions (individual targeting and owner rest synchronization), creator-defined resource tabs, advanced spellcasting, optional extended/gestalt leveling, cross-edition multiclassing, universal stage progressions, and the latest ASI and Play tab fixes.
+
+          The installer is a development preview. Back up character files before upgrading. Code signing has not been verified. SHA256SUMS.txt contains the installer checksum. Use official upstream releases if you want the upstream-supported version.
+
+          Source and licenses are available in the fork at the tagged commit. No third-party homebrew packs are bundled.
+          EOF
+          gh release create "$RELEASE_TAG" "${installers[0]}" dist/SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --target "$SOURCE_SHA" \
+            --title "Jackstable Windows preview — 2027-01-02" \
+            --prerelease --latest=false --notes-file release-notes.md
